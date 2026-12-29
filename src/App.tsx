@@ -1,52 +1,22 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { BottomDock } from './components/BottomDock';
-import {
-  PlayerEditDialog,
-  TacticsLibraryDialog,
-  TextAnnotationDialog,
-} from './components/Dialogs';
-import { PitchCanvas } from './components/PitchCanvas';
-import { TopBar } from './components/TopBar';
-import { useBoardStore } from './store/useBoardStore';
-import type { Point, ToolType } from './types';
-import { exportBoardToPng } from './utils/exportPng';
+import React, { useEffect, useState } from 'react';
+import { PlaySquare, Sliders, Swords } from 'lucide-react';
+import { MatchupPanel } from './components/MatchupPanel';
+import { RoleEditDialog } from './components/RoleEditDialog';
+import { SimulatorPitch } from './components/SimulatorPitch';
+import { TacticsControlPanel } from './components/TacticsControlPanel';
+import { TopHeader } from './components/TopHeader';
+import { useSimulatorStore } from './store/useSimulatorStore';
 
-const SHORTCUT_TOOLS: Record<string, ToolType> = {
-  v: 'select',
-  '1': 'arrow',
-  '2': 'dashed-arrow',
-  '3': 'curved-arrow',
-  '4': 'wavy-arrow',
-  '5': 'zone-rect',
-  '6': 'zone-ellipse',
-  '7': 'freehand',
-  t: 'text',
-};
+type MobileTab = 'pitch' | 'tactics' | 'matchup';
 
 export const App: React.FC = () => {
-  const svgRef = useRef<SVGSVGElement | null>(null);
-  const [libraryOpen, setLibraryOpen] = useState(false);
-  const [pendingTextPoint, setPendingTextPoint] = useState<Point | null>(null);
-  const [isExporting, setIsExporting] = useState(false);
+  const [mobileTab, setMobileTab] = useState<MobileTab>('pitch');
+  const toast = useSimulatorStore((s) => s.toast);
+  const statusMessage = useSimulatorStore((s) => s.statusMessage);
+  const togglePlaying = useSimulatorStore((s) => s.togglePlaying);
+  const jumpToPhase = useSimulatorStore((s) => s.jumpToPhase);
 
-  const title = useBoardStore((s) => s.title);
-  const matchFormat = useBoardStore((s) => s.matchFormat);
-  const homeFormation = useBoardStore((s) => s.homeFormation);
-  const awayFormation = useBoardStore((s) => s.awayFormation);
-  const teamVisibility = useBoardStore((s) => s.teamVisibility);
-  const pitchTheme = useBoardStore((s) => s.pitchTheme);
-  const pitchView = useBoardStore((s) => s.pitchView);
-  const statusMessage = useBoardStore((s) => s.statusMessage);
-  const toastMessage = useBoardStore((s) => s.toastMessage);
-
-  const setActiveTool = useBoardStore((s) => s.setActiveTool);
-  const setSelected = useBoardStore((s) => s.setSelected);
-  const deleteSelected = useBoardStore((s) => s.deleteSelected);
-  const undo = useBoardStore((s) => s.undo);
-  const redo = useBoardStore((s) => s.redo);
-  const notify = useBoardStore((s) => s.notify);
-
-  // Global keyboard shortcuts
+  // Global keyboard shortcuts (Space = Play/Pause, 1-4 = Jump Simulation Phases)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -60,119 +30,118 @@ export const App: React.FC = () => {
         return;
       }
 
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      if (e.code === 'Space') {
         e.preventDefault();
-        if (e.shiftKey) redo();
-        else undo();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-        e.preventDefault();
-        redo();
-        return;
-      }
-
-      if (e.key === 'Escape') {
-        setActiveTool('select');
-        setSelected(null);
-        return;
-      }
-
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        const sel = useBoardStore.getState().selected;
-        if (sel) {
-          e.preventDefault();
-          deleteSelected();
-        }
-        return;
-      }
-
-      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-        const tool = SHORTCUT_TOOLS[e.key.toLowerCase()];
-        if (tool) {
-          e.preventDefault();
-          setActiveTool(tool);
-        }
+        togglePlaying();
+      } else if (e.key === '1') {
+        jumpToPhase('buildup');
+      } else if (e.key === '2') {
+        jumpToPhase('progression');
+      } else if (e.key === '3') {
+        jumpToPhase('finishing');
+      } else if (e.key === '4') {
+        jumpToPhase('oop-transition');
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [deleteSelected, redo, setActiveTool, setSelected, undo]);
-
-  const handleExportPng = async () => {
-    if (!svgRef.current || isExporting) return;
-    setIsExporting(true);
-    try {
-      const cleanHome = homeFormation.replace(/^[57]-/, '');
-      const cleanAway = awayFormation.replace(/^[57]-/, '');
-      const subtitle =
-        teamVisibility === 'both'
-          ? `${matchFormat} · 主 ${cleanHome} vs 客 ${cleanAway}`
-          : teamVisibility === 'home'
-            ? `${matchFormat} · 主队 ${cleanHome}`
-            : `${matchFormat} · 客队 ${cleanAway}`;
-
-      await exportBoardToPng(svgRef.current, {
-        title,
-        subtitle,
-        theme: pitchTheme,
-        view: pitchView,
-        scale: 2,
-      });
-      notify('高清竖版 PNG 战术图已导出');
-    } catch {
-      notify('导出失败，请稍后重试');
-    } finally {
-      setIsExporting(false);
-    }
-  };
+  }, [jumpToPhase, togglePlaying]);
 
   return (
     <div className="h-[100dvh] w-full flex flex-col overflow-hidden">
-      {/* Top Header Controls */}
-      <TopBar
-        onOpenLibrary={() => setLibraryOpen(true)}
-        onExportPng={handleExportPng}
-        isExporting={isExporting}
-      />
+      {/* Top Command Header */}
+      <TopHeader />
 
-      {/* Main Stage: Centered Vertical Classic Green Pitch */}
-      <main className="flex-1 min-h-0 w-full flex flex-col">
-        <PitchCanvas
-          svgRef={svgRef}
-          onRequestNewText={(pt) => setPendingTextPoint(pt)}
-        />
+      {/* Main 3-Column Desktop Tactical Cockpit / Tabbed Mobile View */}
+      <main className="flex-1 min-h-0 w-full px-2.5 sm:px-4 pb-2.5 pt-1 flex gap-3 overflow-hidden">
+        {/* Left Column: FM26 Mentality, Instructions & 11-Man IP/OOP Role Roster */}
+        <div
+          className={`${
+            mobileTab === 'tactics' ? 'flex w-full' : 'hidden'
+          } lg:flex lg:w-[318px] xl:w-[336px] shrink-0 h-full min-h-0 flex-col`}
+        >
+          <TacticsControlPanel />
+        </div>
+
+        {/* Center Column: Sunlit Fresh-Green Vertical 2D Pitch & Simulator */}
+        <div
+          className={`${
+            mobileTab === 'pitch' ? 'flex' : 'hidden'
+          } lg:flex flex-1 min-w-0 h-full min-h-0 flex-col`}
+        >
+          <SimulatorPitch />
+        </div>
+
+        {/* Right Column: Opponent Matchup Breakdown & 1-Click Counter Advice */}
+        <div
+          className={`${
+            mobileTab === 'matchup' ? 'flex w-full' : 'hidden'
+          } lg:flex lg:w-[318px] xl:w-[336px] shrink-0 h-full min-h-0 flex-col`}
+        >
+          <MatchupPanel />
+        </div>
       </main>
 
-      {/* Bottom Floating Tool Dock */}
-      <BottomDock />
+      {/* Mobile Bottom Navigation Bar (< 1024px) */}
+      <nav
+        aria-label="移动端视图切换"
+        className="lg:hidden shrink-0 px-3 pb-2 pt-1"
+      >
+        <div className="studio-pill rounded-2xl p-1 grid grid-cols-3 gap-1">
+          <button
+            type="button"
+            aria-pressed={mobileTab === 'pitch'}
+            onClick={() => setMobileTab('pitch')}
+            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+              mobileTab === 'pitch' ? 'bg-[#0f2557] text-white' : 'text-slate-600'
+            }`}
+          >
+            <PlaySquare className="w-4 h-4" aria-hidden="true" />
+            2D 球场
+          </button>
+          <button
+            type="button"
+            aria-pressed={mobileTab === 'tactics'}
+            onClick={() => setMobileTab('tactics')}
+            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+              mobileTab === 'tactics' ? 'bg-[#0f2557] text-white' : 'text-slate-600'
+            }`}
+          >
+            <Sliders className="w-4 h-4" aria-hidden="true" />
+            指令/角色
+          </button>
+          <button
+            type="button"
+            aria-pressed={mobileTab === 'matchup'}
+            onClick={() => setMobileTab('matchup')}
+            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+              mobileTab === 'matchup' ? 'bg-[#0f2557] text-white' : 'text-slate-600'
+            }`}
+          >
+            <Swords className="w-4 h-4" aria-hidden="true" />
+            对位破局
+          </button>
+        </div>
+      </nav>
 
-      {/* Subtle status toast above bottom dock */}
-      {toastMessage && (
+      {/* Floating Toast Notification */}
+      {toast && (
         <div
           aria-hidden="true"
-          className="glass-popover animate-pop-up pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full text-xs font-medium text-emerald-200 border border-emerald-400/30"
+          className="animate-fade-slide pointer-events-none fixed bottom-24 lg:bottom-[88px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#0f2557] text-white text-xs font-semibold shadow-lg ring-1 ring-white/15"
         >
-          {toastMessage}
+          {toast}
         </div>
       )}
 
-      {/* Persistent live region for screen reader announcements */}
+      {/* Accessible Screen Reader Live Region */}
       <p role="status" aria-live="polite" className="sr-only">
         {statusMessage}
       </p>
 
-      {/* Native Accessible Modals */}
-      <PlayerEditDialog />
-      <TextAnnotationDialog
-        pendingPoint={pendingTextPoint}
-        onCloseNew={() => setPendingTextPoint(null)}
-      />
-      <TacticsLibraryDialog
-        isOpen={libraryOpen}
-        onClose={() => setLibraryOpen(false)}
-      />
+      {/* Native FM26 Dual-Phase Role Editor Modal */}
+      <RoleEditDialog />
     </div>
   );
 };
