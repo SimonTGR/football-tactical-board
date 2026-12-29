@@ -2,14 +2,12 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
     --font-display: "Barlow Condensed", "DIN Alternate", "Arial Narrow", "PingFang SC", sans-serif;
     --font-sans: "Plus Jakarta Sans", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", system-ui, sans-serif;
-    --bg-canvas: #0b0e14;
-    --bg-panel: #11151d;
-    --bg-elevated: #171c27;
-    --border-hairline: rgba(255, 255, 255, 0.075);
-    --border-strong: rgba(255, 255, 255, 0.14);
+    --bg-stage: #f4f7f9;
+    --bg-panel: #ffffff;
+    --border-hairline: #e5eaf0;
   }
 
   html,
@@ -21,12 +19,12 @@
     padding: 0;
     overflow: hidden;
     font-family: var(--font-sans);
-    background: #0b0e14;
-    color: #f4f4f5;
+    background: var(--bg-stage);
+    color: #0f172a;
   }
 
   :where(button, input, select, textarea, a, [tabindex]):focus-visible {
-    outline: 2px solid #22c55e;
+    outline: 2px solid #16a34a;
     outline-offset: 2px;
   }
 }
@@ -37,11 +35,10 @@
   letter-spacing: 0.03em;
 }
 
-/* Sleek dark studio stage background (neutral obsidian, zero murky green) */
+/* Bright, airy daylight stage backdrop (clean snow-gray, zero clutter) */
 .stage-backdrop {
   background:
-    radial-gradient(ellipse 68% 58% at 50% 48%, rgba(46, 204, 113, 0.075) 0%, transparent 72%),
-    #0b0e14;
+    radial-gradient(ellipse 75% 65% at 50% 45%, #ffffff 0%, #f1f5f9 75%, #e9eff5 100%);
 }
 
 .panel-surface {
@@ -49,25 +46,26 @@
   border-color: var(--border-hairline);
 }
 
+/* Bright frosted Apple-style floating glass dock */
 .glass-dock {
-  background: rgba(17, 21, 29, 0.88);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
-/* Clean minimal scrollbar */
+/* Minimal crisp light scrollbar */
 .panel-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  scrollbar-color: rgba(15, 23, 42, 0.14) transparent;
 }
 .panel-scroll::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
 .panel-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.15);
   border-radius: 999px;
 }
 .panel-scroll::-webkit-scrollbar-track {
@@ -99,42 +97,42 @@
   }
 }
 
-/* Modern ultra-clean dark range scrubber */
+/* Clean modern light range scrubber */
 input[type="range"].fm-range {
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: #e2e8f0;
   cursor: pointer;
 }
 input[type="range"].fm-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   border-radius: 999px;
-  background: #22c55e;
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
+  background: #16a34a;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 6px rgba(22, 163, 74, 0.45);
 }
 input[type="range"].fm-range::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   border-radius: 999px;
-  background: #22c55e;
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
+  background: #16a34a;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 6px rgba(22, 163, 74, 0.45);
 }
 
-/* Native accessible modal dialog (dark pro studio theme) */
+/* Crisp bright native accessible modal dialog */
 dialog.fm-dialog {
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid #e2e8f0;
   border-radius: 1rem;
-  background: #131720;
-  color: #f4f4f5;
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.68);
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18), 0 4px 16px rgba(15, 23, 42, 0.06);
   max-width: min(92vw, 500px);
   width: 100%;
   margin: auto;
@@ -143,8 +141,8 @@ dialog.fm-dialog:modal {
   overscroll-behavior: contain;
 }
 dialog.fm-dialog::backdrop {
-  background: rgba(5, 7, 11, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(5px);
   overflow: hidden;
   overscroll-behavior: contain;
 }

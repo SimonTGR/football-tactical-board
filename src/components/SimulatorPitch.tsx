@@ -164,7 +164,7 @@ export const SimulatorPitch: React.FC = () => {
             title="5 通道肋部网格"
             aria-label="切换 5 通道肋部网格"
             className={`p-2 rounded-lg cursor-pointer transition-colors ${
-              showZones ? 'bg-emerald-500/20 text-emerald-400' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/6'
+              showZones ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <Grid3X3 className="w-4 h-4" aria-hidden="true" />
@@ -176,7 +176,7 @@ export const SimulatorPitch: React.FC = () => {
             title="传跑箭头与魔方高亮"
             aria-label="切换传跑箭头与魔方高亮"
             className={`p-2 rounded-lg cursor-pointer transition-colors ${
-              showTrails ? 'bg-emerald-500/20 text-emerald-400' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/6'
+              showTrails ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <Route className="w-4 h-4" aria-hidden="true" />
@@ -188,7 +188,7 @@ export const SimulatorPitch: React.FC = () => {
             title="显示/隐藏对手"
             aria-label="切换对手阵型显示"
             className={`p-2 rounded-lg cursor-pointer transition-colors ${
-              showOpponent ? 'bg-rose-500/20 text-rose-400' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/6'
+              showOpponent ? 'bg-rose-50 text-rose-600' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             {showOpponent ? (
@@ -199,9 +199,9 @@ export const SimulatorPitch: React.FC = () => {
           </button>
         </div>
 
-        {/* Pitch Container — fills full vertical space with broad 0.83 ratio */}
+        {/* Pitch Container — bright crisp elevation frame on daylight stage */}
         <div
-          className="relative h-full max-w-full rounded-2xl overflow-hidden shadow-[0_24px_65px_rgba(0,0,0,0.65)] ring-1 ring-white/15"
+          className="relative h-full max-w-full rounded-2xl overflow-hidden shadow-[0_18px_48px_rgba(15,23,42,0.16),0_4px_12px_rgba(22,163,74,0.14)] ring-4 ring-white"
           style={{
             aspectRatio: `${PITCH.WIDTH} / ${PITCH.HEIGHT}`,
             backgroundColor: '#259B43',
@@ -637,7 +637,7 @@ export const SimulatorPitch: React.FC = () => {
         </div>
       </div>
 
-      {/* Slim Floating Bottom Playback + Live Commentary Bar (Only ~54px tall!) */}
+      {/* Slim Floating Bright Glass Playback + Live Commentary Bar */}
       <div className="glass-dock rounded-2xl px-3 py-1.5 mt-2 w-full max-w-[780px] shrink-0 flex flex-col gap-1">
         {/* Row 1: Play + Phases + Live Commentary Snippet + Speed */}
         <div className="flex items-center gap-2">
@@ -645,7 +645,7 @@ export const SimulatorPitch: React.FC = () => {
             type="button"
             onClick={togglePlaying}
             aria-label={isPlaying && boardMode === 'simulate' ? '暂停 2D 演练' : '播放 2D 演练'}
-            className="w-7 h-7 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-zinc-950 flex items-center justify-center cursor-pointer shrink-0 transition-all"
+            className="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white flex items-center justify-center shadow-xs cursor-pointer shrink-0 transition-all"
           >
             {isPlaying && boardMode === 'simulate' ? (
               <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
@@ -665,9 +665,9 @@ export const SimulatorPitch: React.FC = () => {
                   className={`px-2 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     active
                       ? ph.id === 'oop-transition'
-                        ? 'bg-blue-500/20 text-blue-300 ring-1 ring-blue-400/40'
-                        : 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40'
-                      : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/6'
+                        ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-500/35'
+                        : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/35'
+                      : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                   }`}
                 >
                   {ph.short}
@@ -676,18 +676,18 @@ export const SimulatorPitch: React.FC = () => {
             })}
           </div>
 
-          {/* Live 1-line commentary ticker tucked cleanly inline on wide screens */}
-          <div className="hidden xl:flex items-center gap-1.5 flex-1 min-w-0 pl-2 border-l border-white/10">
+          {/* Live 1-line commentary ticker */}
+          <div className="hidden xl:flex items-center gap-1.5 flex-1 min-w-0 pl-2 border-l border-slate-200">
             <span
               className={`font-display text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
                 isDisplayingOop
-                  ? 'bg-blue-500/20 text-blue-300'
-                  : 'bg-emerald-500/20 text-emerald-300'
+                  ? 'bg-blue-50 text-blue-700'
+                  : 'bg-emerald-50 text-emerald-700'
               }`}
             >
               {isDisplayingOop ? 'OOP' : 'IP'}
             </span>
-            <span className="text-[11px] text-zinc-300 truncate">
+            <span className="text-[11px] text-slate-600 font-medium truncate">
               {boardMode === 'simulate'
                 ? simSample.frame.commentary
                 : boardMode === 'morph'
@@ -702,7 +702,7 @@ export const SimulatorPitch: React.FC = () => {
               setPlaybackSpeed(playbackSpeed === 0.5 ? 1 : playbackSpeed === 1 ? 1.5 : 0.5)
             }
             title="切换 2D 动画播放倍速"
-            className="font-display ml-auto px-2 py-0.5 rounded-md bg-white/8 hover:bg-white/14 text-zinc-200 text-xs font-bold cursor-pointer shrink-0"
+            className="font-display ml-auto px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer shrink-0"
           >
             {playbackSpeed}x
           </button>
@@ -723,7 +723,7 @@ export const SimulatorPitch: React.FC = () => {
             aria-label="2D 战术动画进度条"
             className="fm-range flex-1"
           />
-          <span className="font-display text-[10.5px] text-zinc-500 font-bold w-9 text-right">
+          <span className="font-display text-[10.5px] text-slate-400 font-bold w-9 text-right">
             {boardMode === 'simulate'
               ? `${simSample.frameIndex + 1}/${frames.length}`
               : 'STATIC'}

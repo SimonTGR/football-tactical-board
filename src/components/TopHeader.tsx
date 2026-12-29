@@ -42,7 +42,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const resetCurrentPreset = useSimulatorStore((s) => s.resetCurrentPreset);
 
   return (
-    <header className="shrink-0 h-12 w-full bg-[#11151d] border-b border-white/[0.08] px-3 flex items-center justify-between gap-2 z-30">
+    <header className="shrink-0 h-12 w-full bg-white border-b border-slate-200/90 px-3 flex items-center justify-between gap-2 z-30">
       {/* Left: Sidebar Toggle + Brand + Preston Tactic Presets */}
       <div className="flex items-center gap-2 min-w-0">
         <button
@@ -52,17 +52,19 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           title={leftOpen ? '收起左侧战术指令栏' : '展开左侧战术指令栏'}
           aria-label={leftOpen ? '收起左侧战术指令栏' : '展开左侧战术指令栏'}
           className={`hidden lg:inline-flex p-1.5 rounded-lg cursor-pointer transition-colors ${
-            leftOpen ? 'bg-white/10 text-zinc-100' : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/5'
+            leftOpen
+              ? 'bg-slate-100 text-slate-900'
+              : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100/70'
           }`}
         >
           <PanelLeft className="w-4 h-4" aria-hidden="true" />
         </button>
 
-        <div className="flex items-center gap-2 shrink-0 pr-2 border-r border-white/[0.08]">
-          <span className="font-display text-xs font-extrabold px-1.5 py-0.5 rounded bg-emerald-500 text-zinc-950 tracking-wider">
+        <div className="flex items-center gap-2 shrink-0 pr-2.5 border-r border-slate-200">
+          <span className="font-display text-xs font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-600 text-white tracking-wider">
             FM26
           </span>
-          <h1 className="text-[13px] font-bold text-zinc-100 tracking-tight whitespace-nowrap hidden sm:block">
+          <h1 className="text-[13px] font-bold text-slate-900 tracking-tight whitespace-nowrap hidden sm:block">
             普雷斯顿 3-2-4-1
           </h1>
         </div>
@@ -70,7 +72,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         <div
           role="group"
           aria-label="普雷斯顿实战方案切换"
-          className="flex items-center gap-0.5 bg-black/30 p-0.5 rounded-lg border border-white/[0.06] overflow-x-auto no-scrollbar"
+          className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg overflow-x-auto no-scrollbar"
         >
           {TACTIC_PRESET_LIST.map((preset) => {
             const active = activePresetId === preset.id;
@@ -82,8 +84,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 onClick={() => selectPreset(preset.id)}
                 className={`px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                   active
-                    ? 'bg-zinc-100 text-zinc-950 shadow-xs'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/5'
+                    ? 'bg-white text-slate-950 shadow-xs ring-1 ring-slate-900/5'
+                    : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
                 {preset.shortName}
@@ -93,11 +95,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </div>
       </div>
 
-      {/* Center: View Modes (Moved right into slim header to maximize pitch height!) */}
+      {/* Center: View Modes (Integrated in slim bright header) */}
       <div
         role="group"
         aria-label="战术板视图模式"
-        className="hidden md:flex items-center gap-0.5 bg-black/30 p-0.5 rounded-lg border border-white/[0.06] shrink-0"
+        className="hidden md:flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg shrink-0"
       >
         {MODES.map((m) => {
           const active = boardMode === m.id;
@@ -110,9 +112,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 active
                   ? m.id === 'oop'
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-emerald-500 text-zinc-950'
-                  : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/5'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-950'
               }`}
             >
               {m.icon}
@@ -124,13 +126,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
       {/* Right: Opponent Switcher + Reset + Right Sidebar Toggle */}
       <div className="flex items-center gap-1.5 shrink-0">
-        <span className="hidden 2xl:inline text-[11px] font-semibold text-zinc-500 mr-0.5">
+        <span className="hidden 2xl:inline text-[11px] font-semibold text-slate-400 mr-0.5">
           对手
         </span>
         <div
           role="group"
           aria-label="选择对手阵型"
-          className="flex items-center gap-0.5 bg-black/30 p-0.5 rounded-lg border border-white/[0.06] overflow-x-auto no-scrollbar"
+          className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg overflow-x-auto no-scrollbar"
         >
           {OPPONENT_LIST.map((opp) => {
             const active = opponentId === opp.id;
@@ -142,8 +144,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 onClick={() => setOpponentId(opp.id)}
                 className={`font-display px-2 py-1 rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                   active
-                    ? 'bg-rose-500 text-white'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/5'
+                    ? 'bg-rose-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-950'
                 }`}
               >
                 {opp.label}
@@ -157,7 +159,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           onClick={resetCurrentPreset}
           title="重置当前方案默认配置"
           aria-label="重置当前方案默认配置"
-          className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/8 cursor-pointer transition-colors"
+          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer transition-colors"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
@@ -169,7 +171,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           title={rightOpen ? '收起右侧对位分析栏' : '展开右侧对位分析栏'}
           aria-label={rightOpen ? '收起右侧对位分析栏' : '展开右侧对位分析栏'}
           className={`hidden lg:inline-flex p-1.5 rounded-lg cursor-pointer transition-colors ${
-            rightOpen ? 'bg-white/10 text-zinc-100' : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/5'
+            rightOpen
+              ? 'bg-slate-100 text-slate-900'
+              : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100/70'
           }`}
         >
           <PanelRight className="w-4 h-4" aria-hidden="true" />

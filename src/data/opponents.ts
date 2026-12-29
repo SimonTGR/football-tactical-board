@@ -121,7 +121,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
     recommendedPresetId: 'pne-possession',
     headline: '3-2-4-1 天生克制 4-2-3-1：双10号钉死双后腰，边中卫自由推进',
     midfieldBattle: '魔方 4 vs 3 占优',
-    buildupBattle: '后场 3+2 破 2人逼抢',
+    buildupBattle: '3+2 破 2人逼抢',
     flankRisk: '中',
     counterThreat: '中',
     keyPoints: [

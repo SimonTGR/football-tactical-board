@@ -29,13 +29,13 @@ function SegmentedScale<T extends number>({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-[11px]">
-        <span className="font-medium text-zinc-400">{label}</span>
-        <span className={tone === 'blue' ? 'font-semibold text-blue-400' : 'font-semibold text-emerald-400'}>
+        <span className="font-medium text-slate-500">{label}</span>
+        <span className={tone === 'blue' ? 'font-bold text-blue-600' : 'font-bold text-emerald-700'}>
           {options[value - 1]}
         </span>
       </div>
       <div
-        className="grid gap-1 bg-black/30 p-0.5 rounded-lg border border-white/[0.05]"
+        className="grid gap-1 bg-slate-100 p-0.5 rounded-lg"
         style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
       >
         {options.map((opt, idx) => {
@@ -50,9 +50,9 @@ function SegmentedScale<T extends number>({
               className={`py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-all truncate ${
                 active
                   ? tone === 'blue'
-                    ? 'bg-blue-500 text-white shadow-xs'
-                    : 'bg-emerald-500 text-zinc-950 shadow-xs'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
               {opt}
@@ -74,18 +74,18 @@ const ToggleChip: React.FC<{
     type="button"
     aria-pressed={active}
     onClick={onClick}
-    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium border cursor-pointer transition-all text-left flex items-center justify-between gap-1 ${
+    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition-all text-left flex items-center justify-between gap-1 ${
       active
         ? tone === 'blue'
-          ? 'bg-blue-500/15 border-blue-400/40 text-blue-200'
-          : 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
-        : 'bg-white/[0.02] border-white/[0.07] text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05]'
+          ? 'bg-blue-50 border-blue-500/40 text-blue-800'
+          : 'bg-emerald-50 border-emerald-500/45 text-emerald-800'
+        : 'bg-slate-50/70 border-slate-200/80 text-slate-500 hover:text-slate-800 hover:bg-slate-100/70'
     }`}
   >
     <span className="truncate">{label}</span>
     <span
       className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-        active ? (tone === 'blue' ? 'bg-blue-400' : 'bg-emerald-400') : 'bg-zinc-700'
+        active ? (tone === 'blue' ? 'bg-blue-600' : 'bg-emerald-600') : 'bg-slate-300'
       }`}
     />
   </button>
@@ -109,17 +109,17 @@ export const TacticsControlPanel: React.FC = () => {
 
   return (
     <aside className="panel-surface border-r flex flex-col h-full min-h-0 overflow-hidden">
-      {/* Clean Top Tabs */}
-      <div className="px-3 py-2.5 border-b border-white/[0.07] shrink-0">
-        <div className="grid grid-cols-2 gap-1 bg-black/35 p-0.5 rounded-lg border border-white/[0.06]">
+      {/* Crisp Apple-style Segmented Top Tabs */}
+      <div className="px-3 py-2.5 border-b border-slate-200/80 shrink-0">
+        <div className="grid grid-cols-2 gap-1 bg-slate-100 p-0.5 rounded-lg">
           <button
             type="button"
             aria-pressed={tab === 'instructions'}
             onClick={() => setTab('instructions')}
-            className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-semibold cursor-pointer transition-all ${
+            className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-bold cursor-pointer transition-all ${
               tab === 'instructions'
-                ? 'bg-zinc-100 text-zinc-950'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-white text-slate-950 shadow-xs ring-1 ring-slate-900/5'
+                : 'text-slate-500 hover:text-slate-900'
             }`}
           >
             <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
@@ -129,10 +129,10 @@ export const TacticsControlPanel: React.FC = () => {
             type="button"
             aria-pressed={tab === 'roles'}
             onClick={() => setTab('roles')}
-            className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-semibold cursor-pointer transition-all ${
+            className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-bold cursor-pointer transition-all ${
               tab === 'roles'
-                ? 'bg-zinc-100 text-zinc-950'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-white text-slate-950 shadow-xs ring-1 ring-slate-900/5'
+                : 'text-slate-500 hover:text-slate-900'
             }`}
           >
             <Users className="w-3.5 h-3.5" aria-hidden="true" />
@@ -142,30 +142,30 @@ export const TacticsControlPanel: React.FC = () => {
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto panel-scroll px-3.5 py-3 space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto panel-scroll px-3.5 py-3.5 space-y-5">
         {tab === 'instructions' ? (
           <>
-            {/* Mentality (Sleek restrained dark 7-step bar) */}
+            {/* Mentality (Clean disciplined light 7-step selector) */}
             <section className="space-y-2">
               <div className="flex items-center justify-between">
-                <h2 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   球队心态 Mentality
                 </h2>
-                <span className="text-xs font-bold text-emerald-400">
+                <span className="text-xs font-bold text-emerald-700">
                   {mentalMeta.label}
                 </span>
               </div>
 
-              <div className="grid grid-cols-7 gap-1 bg-black/30 p-1 rounded-lg border border-white/[0.06]">
+              <div className="grid grid-cols-7 gap-1 bg-slate-100 p-1 rounded-lg">
                 {([1, 2, 3, 4, 5, 6, 7] as MentalityLevel[]).map((lvl) => {
                   const m = MENTALITY_META[lvl];
                   const active = tactic.mentality === lvl;
                   const activeBg =
                     lvl <= 3
-                      ? 'bg-blue-500 text-white'
+                      ? 'bg-blue-600 text-white shadow-xs'
                       : lvl <= 5
-                        ? 'bg-emerald-500 text-zinc-950'
-                        : 'bg-amber-400 text-zinc-950';
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'bg-amber-500 text-white shadow-xs';
                   return (
                     <button
                       key={lvl}
@@ -177,7 +177,7 @@ export const TacticsControlPanel: React.FC = () => {
                       className={`h-7 rounded-md font-display text-xs font-extrabold cursor-pointer transition-all ${
                         active
                           ? activeBg
-                          : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05]'
+                          : 'text-slate-500 hover:text-slate-900 hover:bg-white/70'
                       }`}
                     >
                       {lvl}
@@ -185,17 +185,15 @@ export const TacticsControlPanel: React.FC = () => {
                   );
                 })}
               </div>
-              <p className="text-[11px] text-zinc-500 leading-relaxed">{mentalMeta.desc}</p>
+              <p className="text-[11px] text-slate-500 leading-relaxed">{mentalMeta.desc}</p>
             </section>
 
             {/* In Possession */}
-            <section className="space-y-3 pt-4 border-t border-white/[0.07]">
-              <div className="flex items-center justify-between">
-                <h2 className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 inline-flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  有球阶段 · IP {tactic.ipFormationName.split(' ')[0]}
-                </h2>
-              </div>
+            <section className="space-y-3 pt-4 border-t border-slate-200/80">
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                有球阶段 · IP {tactic.ipFormationName.split(' ')[0]}
+              </h2>
 
               <SegmentedScale<Scale5>
                 label="传球方式"
@@ -250,21 +248,21 @@ export const TacticsControlPanel: React.FC = () => {
               </div>
             </section>
 
-            {/* In Transition (Restrained dark zinc segmented switches — zero color clash!) */}
-            <section className="space-y-2.5 pt-4 border-t border-white/[0.07]">
-              <h2 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+            {/* In Transition (Ultra-clean monochrome segmented controls — zero color noise!) */}
+            <section className="space-y-2.5 pt-4 border-t border-slate-200/80">
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 攻防转换 Transition
               </h2>
 
-              <div className="grid grid-cols-2 gap-1 bg-black/30 p-0.5 rounded-lg border border-white/[0.06]">
+              <div className="grid grid-cols-2 gap-1 bg-slate-100 p-0.5 rounded-lg">
                 <button
                   type="button"
                   aria-pressed={tr.onLoss === 'counter-press'}
                   onClick={() => patchTransition({ onLoss: 'counter-press' })}
                   className={`py-1.5 rounded-md text-[11px] font-semibold cursor-pointer transition-all ${
                     tr.onLoss === 'counter-press'
-                      ? 'bg-zinc-100 text-zinc-950'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-white text-slate-950 shadow-xs ring-1 ring-slate-900/5'
+                      : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   丢球 · 立即反抢
@@ -275,23 +273,23 @@ export const TacticsControlPanel: React.FC = () => {
                   onClick={() => patchTransition({ onLoss: 'regroup' })}
                   className={`py-1.5 rounded-md text-[11px] font-semibold cursor-pointer transition-all ${
                     tr.onLoss === 'regroup'
-                      ? 'bg-zinc-100 text-zinc-950'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-white text-slate-950 shadow-xs ring-1 ring-slate-900/5'
+                      : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   丢球 · 重整阵型
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-1 bg-black/30 p-0.5 rounded-lg border border-white/[0.06]">
+              <div className="grid grid-cols-2 gap-1 bg-slate-100 p-0.5 rounded-lg">
                 <button
                   type="button"
                   aria-pressed={tr.onWin === 'counter'}
                   onClick={() => patchTransition({ onWin: 'counter' })}
                   className={`py-1.5 rounded-md text-[11px] font-semibold cursor-pointer transition-all ${
                     tr.onWin === 'counter'
-                      ? 'bg-zinc-100 text-zinc-950'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-white text-slate-950 shadow-xs ring-1 ring-slate-900/5'
+                      : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   断球 · 快速反击
@@ -302,15 +300,15 @@ export const TacticsControlPanel: React.FC = () => {
                   onClick={() => patchTransition({ onWin: 'hold-shape' })}
                   className={`py-1.5 rounded-md text-[11px] font-semibold cursor-pointer transition-all ${
                     tr.onWin === 'hold-shape'
-                      ? 'bg-zinc-100 text-zinc-950'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-white text-slate-950 shadow-xs ring-1 ring-slate-900/5'
+                      : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   断球 · 保持控球
                 </button>
               </div>
 
-              <div className="grid grid-cols-3 gap-1 bg-black/30 p-0.5 rounded-lg border border-white/[0.06]">
+              <div className="grid grid-cols-3 gap-1 bg-slate-100 p-0.5 rounded-lg">
                 {(
                   [
                     { id: 'cb', label: '门将→中卫' },
@@ -325,8 +323,8 @@ export const TacticsControlPanel: React.FC = () => {
                     onClick={() => patchTransition({ gkDistribution: g.id })}
                     className={`py-1 rounded-md text-[10.5px] font-semibold cursor-pointer transition-all ${
                       tr.gkDistribution === g.id
-                        ? 'bg-white/15 text-white'
-                        : 'text-zinc-500 hover:text-zinc-300'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     {g.label}
@@ -336,9 +334,9 @@ export const TacticsControlPanel: React.FC = () => {
             </section>
 
             {/* Out of Possession */}
-            <section className="space-y-3 pt-4 border-t border-white/[0.07]">
-              <h2 className="text-[11px] font-bold uppercase tracking-wider text-blue-400 inline-flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+            <section className="space-y-3 pt-4 border-t border-slate-200/80">
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-blue-700 inline-flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
                 无球阶段 · OOP {tactic.oopFormationName}
               </h2>
 
@@ -389,12 +387,12 @@ export const TacticsControlPanel: React.FC = () => {
         ) : (
           /* 11-Slot Pure FM26 IP / OOP Role Table */
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[11px] text-zinc-500">
+            <div className="flex items-center justify-between text-[11px] text-slate-400">
               <span>点击任意位置自定义角色</span>
               <span>绿=有球 · 蓝=无球</span>
             </div>
 
-            <div className="divide-y divide-white/[0.06] border-t border-b border-white/[0.06]">
+            <div className="divide-y divide-slate-100 border-t border-b border-slate-100">
               {tactic.slots.map((slot, idx) => {
                 const ipDef = getRoleDef(slot.ipRole, 'ip');
                 const oopDef = getRoleDef(slot.oopRole, 'oop');
@@ -408,27 +406,27 @@ export const TacticsControlPanel: React.FC = () => {
                       setSelectedSlotIndex(idx);
                       setEditingSlotIndex(idx);
                     }}
-                    className={`w-full flex items-center justify-between gap-2 py-2.5 px-2 text-left cursor-pointer transition-colors ${
-                      isSelected ? 'bg-emerald-500/10' : 'hover:bg-white/[0.04]'
+                    className={`w-full flex items-center justify-between gap-2 py-2.5 px-2 text-left cursor-pointer transition-colors rounded-lg ${
+                      isSelected ? 'bg-emerald-50' : 'hover:bg-slate-50'
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-zinc-100 truncate">
+                      <div className="text-xs font-bold text-slate-900 truncate">
                         {slot.slotLabel}
                       </div>
-                      <div className="text-[10.5px] text-zinc-500 truncate mt-0.5">
+                      <div className="text-[10.5px] text-slate-500 truncate mt-0.5">
                         {ipDef?.nameZh ?? slot.ipRole} → {oopDef?.nameZh ?? slot.oopRole}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1 shrink-0">
-                      <span className="font-display text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      <span className="font-display text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                         {slot.ipRole}
                       </span>
-                      <span className="font-display text-xs font-extrabold px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                      <span className="font-display text-xs font-extrabold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
                         {slot.oopRole}
                       </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-zinc-600" aria-hidden="true" />
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />
                     </div>
                   </button>
                 );

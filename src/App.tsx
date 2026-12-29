@@ -61,7 +61,7 @@ export const App: React.FC = () => {
   }, [jumpToPhase, togglePlaying]);
 
   return (
-    <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#0b0e14]">
+    <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#f4f7f9]">
       {/* Slim Seamless Top Studio Bar */}
       <TopHeader
         leftOpen={leftOpen}
@@ -71,8 +71,8 @@ export const App: React.FC = () => {
       />
 
       {/* Mobile Compact Mode Strip (< md) */}
-      <div className="md:hidden shrink-0 px-3 pt-1.5 pb-0.5 flex justify-center bg-[#0b0e14]">
-        <div className="flex items-center gap-1 bg-white/[0.05] p-0.5 rounded-lg border border-white/[0.07]">
+      <div className="md:hidden shrink-0 px-3 pt-1.5 pb-0.5 flex justify-center bg-[#f4f7f9]">
+        <div className="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg">
           {MOBILE_MODES.map((m) => (
             <button
               key={m.id}
@@ -82,9 +82,9 @@ export const App: React.FC = () => {
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
                 boardMode === m.id
                   ? m.id === 'oop'
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-emerald-500 text-zinc-950'
-                  : 'text-zinc-400'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-emerald-600 text-white'
+                  : 'text-slate-600'
               }`}
             >
               {m.icon}
@@ -125,14 +125,14 @@ export const App: React.FC = () => {
       </main>
 
       {/* Mobile Bottom Navigation (< 1024px) */}
-      <nav aria-label="移动端视图切换" className="lg:hidden shrink-0 px-3 pb-2 pt-1 bg-[#0b0e14]">
+      <nav aria-label="移动端视图切换" className="lg:hidden shrink-0 px-3 pb-2 pt-1 bg-[#f4f7f9]">
         <div className="glass-dock rounded-xl p-1 grid grid-cols-3 gap-1">
           <button
             type="button"
             aria-pressed={mobileTab === 'pitch'}
             onClick={() => setMobileTab('pitch')}
             className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
-              mobileTab === 'pitch' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400'
+              mobileTab === 'pitch' ? 'bg-slate-900 text-white' : 'text-slate-500'
             }`}
           >
             <PlaySquare className="w-4 h-4" aria-hidden="true" />
@@ -143,7 +143,7 @@ export const App: React.FC = () => {
             aria-pressed={mobileTab === 'tactics'}
             onClick={() => setMobileTab('tactics')}
             className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
-              mobileTab === 'tactics' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400'
+              mobileTab === 'tactics' ? 'bg-slate-900 text-white' : 'text-slate-500'
             }`}
           >
             <Sliders className="w-4 h-4" aria-hidden="true" />
@@ -154,7 +154,7 @@ export const App: React.FC = () => {
             aria-pressed={mobileTab === 'matchup'}
             onClick={() => setMobileTab('matchup')}
             className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
-              mobileTab === 'matchup' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400'
+              mobileTab === 'matchup' ? 'bg-slate-900 text-white' : 'text-slate-500'
             }`}
           >
             <Swords className="w-4 h-4" aria-hidden="true" />
@@ -167,7 +167,7 @@ export const App: React.FC = () => {
       {toast && (
         <div
           aria-hidden="true"
-          className="animate-fade-slide pointer-events-none fixed bottom-24 lg:bottom-[86px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-zinc-100 text-zinc-950 text-xs font-bold shadow-xl"
+          className="animate-fade-slide pointer-events-none fixed bottom-24 lg:bottom-[86px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold shadow-lg"
         >
           {toast}
         </div>
