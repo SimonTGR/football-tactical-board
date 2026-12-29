@@ -1,32 +1,31 @@
 import type { Point } from '../types/fm26';
 
+/**
+ * Broad, bold FM26 broadcast vertical pitch geometry (860 x 1040, aspect ~0.83)
+ * with tight outer apron so the fresh green pitch fills the center viewport generously
+ * and player role badges render huge & effortlessly readable.
+ */
 export const PITCH = {
-  WIDTH: 768,
-  HEIGHT: 1162,
-  FIELD_LEFT: 44,
-  FIELD_RIGHT: 724,
-  FIELD_TOP: 56,
-  FIELD_BOTTOM: 1106,
-  FIELD_W: 680,
-  FIELD_H: 1050,
-  CX: 384,
-  CY: 581,
-  CENTER_RADIUS: 91.5,
-  PENALTY_W: 403.2,
-  PENALTY_H: 165,
-  GOAL_AREA_W: 183.2,
-  GOAL_AREA_H: 55,
-  PENALTY_SPOT_OFFSET: 110,
-  GOAL_W: 73.2,
-  GOAL_DEPTH: 26,
+  WIDTH: 860,
+  HEIGHT: 1040,
+  FIELD_LEFT: 30,
+  FIELD_RIGHT: 830,
+  FIELD_TOP: 42,
+  FIELD_BOTTOM: 998,
+  FIELD_W: 800,
+  FIELD_H: 956,
+  CX: 430,
+  CY: 520,
+  CENTER_RADIUS: 92,
+  PENALTY_W: 446,
+  PENALTY_H: 152,
+  GOAL_AREA_W: 204,
+  GOAL_AREA_H: 52,
+  PENALTY_SPOT_OFFSET: 104,
+  GOAL_W: 86,
+  GOAL_DEPTH: 24,
 } as const;
 
-/**
- * Converts normalized pitch coordinates:
- *  - x: 0 (left touchline) -> 1 (right touchline)
- *  - y: 0 (home/bottom goal line) -> 1 (away/top goal line)
- * into SVG pixel coordinates.
- */
 export function normToSvg(p: Point): Point {
   return {
     x: PITCH.FIELD_LEFT + p.x * PITCH.FIELD_W,
@@ -55,7 +54,7 @@ export function computeArrowHead(
   fromY: number,
   tipX: number,
   tipY: number,
-  size = 12
+  size = 15
 ): { polygon: string; shaftEndX: number; shaftEndY: number } {
   const dx = tipX - fromX;
   const dy = tipY - fromY;
@@ -64,7 +63,7 @@ export function computeArrowHead(
   const uy = dy / len;
 
   const headLen = size;
-  const headHalfW = size * 0.54;
+  const headHalfW = size * 0.56;
   const baseX = tipX - ux * headLen;
   const baseY = tipY - uy * headLen;
   const leftX = baseX - uy * headHalfW;

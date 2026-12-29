@@ -1,22 +1,34 @@
 import React, { useEffect, useState } from 'react';
-import { PlaySquare, Sliders, Swords } from 'lucide-react';
+import { GitCompareArrows, Play, PlaySquare, Shield, Sliders, Sparkles, Swords } from 'lucide-react';
 import { MatchupPanel } from './components/MatchupPanel';
 import { RoleEditDialog } from './components/RoleEditDialog';
 import { SimulatorPitch } from './components/SimulatorPitch';
 import { TacticsControlPanel } from './components/TacticsControlPanel';
 import { TopHeader } from './components/TopHeader';
 import { useSimulatorStore } from './store/useSimulatorStore';
+import type { BoardMode } from './types/fm26';
 
 type MobileTab = 'pitch' | 'tactics' | 'matchup';
 
+const MOBILE_MODES: { id: BoardMode; label: string; icon: React.ReactNode }[] = [
+  { id: 'simulate', label: '2D 演练', icon: <Play className="w-3 h-3" aria-hidden="true" /> },
+  { id: 'ip', label: '有球 IP', icon: <Sparkles className="w-3 h-3" aria-hidden="true" /> },
+  { id: 'oop', label: '无球 OOP', icon: <Shield className="w-3 h-3" aria-hidden="true" /> },
+  { id: 'morph', label: '变形', icon: <GitCompareArrows className="w-3 h-3" aria-hidden="true" /> },
+];
+
 export const App: React.FC = () => {
   const [mobileTab, setMobileTab] = useState<MobileTab>('pitch');
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
+
+  const boardMode = useSimulatorStore((s) => s.boardMode);
+  const setBoardMode = useSimulatorStore((s) => s.setBoardMode);
   const toast = useSimulatorStore((s) => s.toast);
   const statusMessage = useSimulatorStore((s) => s.statusMessage);
   const togglePlaying = useSimulatorStore((s) => s.togglePlaying);
   const jumpToPhase = useSimulatorStore((s) => s.jumpToPhase);
 
-  // Global keyboard shortcuts (Space = Play/Pause, 1-4 = Jump Simulation Phases)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -49,22 +61,51 @@ export const App: React.FC = () => {
   }, [jumpToPhase, togglePlaying]);
 
   return (
-    <div className="h-[100dvh] w-full flex flex-col overflow-hidden">
-      {/* Top Command Header */}
-      <TopHeader />
+    <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#0b0e14]">
+      {/* Slim Seamless Top Studio Bar */}
+      <TopHeader
+        leftOpen={leftOpen}
+        rightOpen={rightOpen}
+        onToggleLeft={() => setLeftOpen((v) => !v)}
+        onToggleRight={() => setRightOpen((v) => !v)}
+      />
 
-      {/* Main 3-Column Desktop Tactical Cockpit / Tabbed Mobile View */}
-      <main className="flex-1 min-h-0 w-full px-2.5 sm:px-4 pb-2.5 pt-1 flex gap-3 overflow-hidden">
-        {/* Left Column: FM26 Mentality, Instructions & 11-Man IP/OOP Role Roster */}
+      {/* Mobile Compact Mode Strip (< md) */}
+      <div className="md:hidden shrink-0 px-3 pt-1.5 pb-0.5 flex justify-center bg-[#0b0e14]">
+        <div className="flex items-center gap-1 bg-white/[0.05] p-0.5 rounded-lg border border-white/[0.07]">
+          {MOBILE_MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={boardMode === m.id}
+              onClick={() => setBoardMode(m.id)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
+                boardMode === m.id
+                  ? m.id === 'oop'
+                    ? 'bg-blue-500 text-white'
+                    : 'bg-emerald-500 text-zinc-950'
+                  : 'text-zinc-400'
+              }`}
+            >
+              {m.icon}
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Seamless Edge-to-Edge Pro Studio Workspace */}
+      <main className="flex-1 min-h-0 w-full flex overflow-hidden">
+        {/* Left Sidebar: FM26 Mentality, Instructions & Roles */}
         <div
           className={`${
             mobileTab === 'tactics' ? 'flex w-full' : 'hidden'
-          } lg:flex lg:w-[318px] xl:w-[336px] shrink-0 h-full min-h-0 flex-col`}
+          } ${leftOpen ? 'lg:flex' : 'lg:hidden'} lg:w-[292px] xl:w-[308px] shrink-0 h-full min-h-0 flex-col`}
         >
           <TacticsControlPanel />
         </div>
 
-        {/* Center Column: Sunlit Fresh-Green Vertical 2D Pitch & Simulator */}
+        {/* Center Main Stage: Oversized Fresh-Green Vertical Pitch */}
         <div
           className={`${
             mobileTab === 'pitch' ? 'flex' : 'hidden'
@@ -73,28 +114,25 @@ export const App: React.FC = () => {
           <SimulatorPitch />
         </div>
 
-        {/* Right Column: Opponent Matchup Breakdown & 1-Click Counter Advice */}
+        {/* Right Sidebar: Opponent Matchup & Counter Playbook */}
         <div
           className={`${
             mobileTab === 'matchup' ? 'flex w-full' : 'hidden'
-          } lg:flex lg:w-[318px] xl:w-[336px] shrink-0 h-full min-h-0 flex-col`}
+          } ${rightOpen ? 'lg:flex' : 'lg:hidden'} lg:w-[292px] xl:w-[310px] shrink-0 h-full min-h-0 flex-col`}
         >
           <MatchupPanel />
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation Bar (< 1024px) */}
-      <nav
-        aria-label="移动端视图切换"
-        className="lg:hidden shrink-0 px-3 pb-2 pt-1"
-      >
-        <div className="studio-pill rounded-2xl p-1 grid grid-cols-3 gap-1">
+      {/* Mobile Bottom Navigation (< 1024px) */}
+      <nav aria-label="移动端视图切换" className="lg:hidden shrink-0 px-3 pb-2 pt-1 bg-[#0b0e14]">
+        <div className="glass-dock rounded-xl p-1 grid grid-cols-3 gap-1">
           <button
             type="button"
             aria-pressed={mobileTab === 'pitch'}
             onClick={() => setMobileTab('pitch')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-              mobileTab === 'pitch' ? 'bg-[#0f2557] text-white' : 'text-slate-600'
+            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
+              mobileTab === 'pitch' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400'
             }`}
           >
             <PlaySquare className="w-4 h-4" aria-hidden="true" />
@@ -104,8 +142,8 @@ export const App: React.FC = () => {
             type="button"
             aria-pressed={mobileTab === 'tactics'}
             onClick={() => setMobileTab('tactics')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-              mobileTab === 'tactics' ? 'bg-[#0f2557] text-white' : 'text-slate-600'
+            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
+              mobileTab === 'tactics' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400'
             }`}
           >
             <Sliders className="w-4 h-4" aria-hidden="true" />
@@ -115,8 +153,8 @@ export const App: React.FC = () => {
             type="button"
             aria-pressed={mobileTab === 'matchup'}
             onClick={() => setMobileTab('matchup')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-              mobileTab === 'matchup' ? 'bg-[#0f2557] text-white' : 'text-slate-600'
+            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
+              mobileTab === 'matchup' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400'
             }`}
           >
             <Swords className="w-4 h-4" aria-hidden="true" />
@@ -125,22 +163,22 @@ export const App: React.FC = () => {
         </div>
       </nav>
 
-      {/* Floating Toast Notification */}
+      {/* Subtle Toast Positioned Above Bottom Bar */}
       {toast && (
         <div
           aria-hidden="true"
-          className="animate-fade-slide pointer-events-none fixed bottom-24 lg:bottom-[88px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#0f2557] text-white text-xs font-semibold shadow-lg ring-1 ring-white/15"
+          className="animate-fade-slide pointer-events-none fixed bottom-24 lg:bottom-[86px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-zinc-100 text-zinc-950 text-xs font-bold shadow-xl"
         >
           {toast}
         </div>
       )}
 
-      {/* Accessible Screen Reader Live Region */}
+      {/* Accessible Live Region */}
       <p role="status" aria-live="polite" className="sr-only">
         {statusMessage}
       </p>
 
-      {/* Native FM26 Dual-Phase Role Editor Modal */}
+      {/* FM26 Dual-Phase Role Modal */}
       <RoleEditDialog />
     </div>
   );

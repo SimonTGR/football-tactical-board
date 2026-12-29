@@ -5,12 +5,14 @@ interface FreshPitchSvgProps {
   showZones: boolean;
 }
 
-const STRIPE_COUNT = 12;
+const STRIPE_COUNT = 10;
 const STRIPE_H = PITCH.FIELD_H / STRIPE_COUNT;
-const ARC_DX = 73.125;
+
+// Exact penalty arc half-span: sqrt(92^2 - (152 - 104)^2) = sqrt(8464 - 2304) = 78.485
+const ARC_DX = 78.49;
 
 /**
- * Vivid sunlit fresh-green FIFA vertical stadium pitch ("鲜绿"风格 — bright, crisp, broadcast quality).
+ * Vivid sunlit fresh-green FM26 broadcast vertical pitch ("鲜绿草坪").
  */
 export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZones }) => {
   const penLeft = PITCH.CX - PITCH.PENALTY_W / 2;
@@ -18,7 +20,7 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
   const goalLeft = PITCH.CX - PITCH.GOAL_W / 2;
   const topPenY = PITCH.FIELD_TOP + PITCH.PENALTY_H;
   const botPenY = PITCH.FIELD_BOTTOM - PITCH.PENALTY_H;
-  const cornerR = 13;
+  const cornerR = 14;
 
   const channelXs = [
     penLeft,
@@ -31,22 +33,10 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
 
   return (
     <g className="pointer-events-none">
-      {/* Vibrant fresh emerald apron */}
-      <rect x={0} y={0} width={PITCH.WIDTH} height={PITCH.HEIGHT} fill="#2B9846" />
+      {/* Vivid fresh grass apron */}
+      <rect x={0} y={0} width={PITCH.WIDTH} height={PITCH.HEIGHT} fill="#259B43" />
 
-      {/* Crisp subtle stadium frame */}
-      <rect
-        x={12}
-        y={12}
-        width={PITCH.WIDTH - 24}
-        height={PITCH.HEIGHT - 24}
-        rx={14}
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.24)"
-        strokeWidth={1.5}
-      />
-
-      {/* Fresh mowed spring-green horizontal stripes */}
+      {/* Mowed vivid spring-green alternating horizontal turf bands */}
       <g>
         {Array.from({ length: STRIPE_COUNT }).map((_, i) => (
           <rect
@@ -54,13 +44,13 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
             x={PITCH.FIELD_LEFT}
             y={PITCH.FIELD_TOP + i * STRIPE_H}
             width={PITCH.FIELD_W}
-            height={STRIPE_H + 0.5}
-            fill={i % 2 === 0 ? '#3EC25B' : '#34B150'}
+            height={STRIPE_H + 0.6}
+            fill={i % 2 === 0 ? '#39C85B' : '#2FB950'}
           />
         ))}
       </g>
 
-      {/* Gentle sunlit stadium warmth gradient */}
+      {/* Crisp daylight stadium sheen */}
       <rect
         x={PITCH.FIELD_LEFT}
         y={PITCH.FIELD_TOP}
@@ -69,7 +59,7 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
         fill="url(#sunlit-glow)"
       />
 
-      {/* 5-Channel Half-Space & Thirds Tactical Grid */}
+      {/* Optional 5-Channel & Thirds Tactical Grid */}
       {showZones && (
         <g>
           {channelXs.map((cx, i) => (
@@ -79,9 +69,9 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
               y1={PITCH.FIELD_TOP}
               x2={cx}
               y2={PITCH.FIELD_BOTTOM}
-              stroke="rgba(255, 255, 255, 0.30)"
-              strokeWidth={1.5}
-              strokeDasharray="6 6"
+              stroke="rgba(255, 255, 255, 0.28)"
+              strokeWidth={1.6}
+              strokeDasharray="7 7"
             />
           ))}
           {[thirdY1, thirdY2].map((ty, i) => (
@@ -91,9 +81,9 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
               y1={ty}
               x2={PITCH.FIELD_RIGHT}
               y2={ty}
-              stroke="rgba(255, 255, 255, 0.28)"
-              strokeWidth={1.5}
-              strokeDasharray="8 6"
+              stroke="rgba(255, 255, 255, 0.24)"
+              strokeWidth={1.6}
+              strokeDasharray="9 7"
             />
           ))}
           {[
@@ -106,10 +96,10 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
             <text
               key={item.label}
               x={item.x}
-              y={PITCH.FIELD_BOTTOM + 41}
+              y={PITCH.FIELD_BOTTOM + 37}
               textAnchor="middle"
-              fill="rgba(255, 255, 255, 0.82)"
-              fontSize={10.5}
+              fill="rgba(255, 255, 255, 0.84)"
+              fontSize={11}
               fontWeight={700}
             >
               {item.label}
@@ -118,17 +108,17 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
         </g>
       )}
 
-      {/* Goal Nets (Top = Opponent Goal, Bottom = Preston Goal) */}
+      {/* Top & Bottom Goals with Crisp Mesh Net */}
       <g>
         <rect
           x={goalLeft}
           y={PITCH.FIELD_TOP - PITCH.GOAL_DEPTH}
           width={PITCH.GOAL_W}
           height={PITCH.GOAL_DEPTH}
-          rx={3}
+          rx={4}
           fill="url(#fresh-goal-net)"
           stroke="rgba(255, 255, 255, 0.94)"
-          strokeWidth={2.5}
+          strokeWidth={2.8}
         />
         <line
           x1={goalLeft}
@@ -136,7 +126,7 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
           x2={goalLeft + PITCH.GOAL_W}
           y2={PITCH.FIELD_TOP}
           stroke="#FFFFFF"
-          strokeWidth={4.2}
+          strokeWidth={4.8}
           strokeLinecap="round"
         />
 
@@ -145,10 +135,10 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
           y={PITCH.FIELD_BOTTOM}
           width={PITCH.GOAL_W}
           height={PITCH.GOAL_DEPTH}
-          rx={3}
+          rx={4}
           fill="url(#fresh-goal-net)"
           stroke="rgba(255, 255, 255, 0.94)"
-          strokeWidth={2.5}
+          strokeWidth={2.8}
         />
         <line
           x1={goalLeft}
@@ -156,13 +146,13 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
           x2={goalLeft + PITCH.GOAL_W}
           y2={PITCH.FIELD_BOTTOM}
           stroke="#FFFFFF"
-          strokeWidth={4.2}
+          strokeWidth={4.8}
           strokeLinecap="round"
         />
       </g>
 
-      {/* Pure Chalk White FIFA Pitch Markings */}
-      <g fill="none" stroke="rgba(255, 255, 255, 0.96)" strokeWidth={2.7} strokeLinejoin="round">
+      {/* Pure White Chalk Pitch Markings */}
+      <g fill="none" stroke="rgba(255, 255, 255, 0.95)" strokeWidth={3} strokeLinejoin="round">
         <rect
           x={PITCH.FIELD_LEFT}
           y={PITCH.FIELD_TOP}
@@ -171,7 +161,7 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
         />
         <line x1={PITCH.FIELD_LEFT} y1={PITCH.CY} x2={PITCH.FIELD_RIGHT} y2={PITCH.CY} />
         <circle cx={PITCH.CX} cy={PITCH.CY} r={PITCH.CENTER_RADIUS} />
-        <circle cx={PITCH.CX} cy={PITCH.CY} r={4.5} fill="#FFFFFF" stroke="none" />
+        <circle cx={PITCH.CX} cy={PITCH.CY} r={5} fill="#FFFFFF" stroke="none" />
 
         {/* Top Penalty & Goal Box */}
         <rect x={penLeft} y={PITCH.FIELD_TOP} width={PITCH.PENALTY_W} height={PITCH.PENALTY_H} />
@@ -184,7 +174,7 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
         <circle
           cx={PITCH.CX}
           cy={PITCH.FIELD_TOP + PITCH.PENALTY_SPOT_OFFSET}
-          r={4}
+          r={4.5}
           fill="#FFFFFF"
           stroke="none"
         />
@@ -203,7 +193,7 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
         <circle
           cx={PITCH.CX}
           cy={PITCH.FIELD_BOTTOM - PITCH.PENALTY_SPOT_OFFSET}
-          r={4}
+          r={4.5}
           fill="#FFFFFF"
           stroke="none"
         />
@@ -226,25 +216,25 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
         />
       </g>
 
-      {/* Direction badges on outer apron */}
+      {/* Subtle top edge labels */}
       <text
         x={PITCH.FIELD_LEFT + 6}
-        y={PITCH.FIELD_TOP - 15}
+        y={PITCH.FIELD_TOP - 13}
         fill="rgba(255, 255, 255, 0.85)"
-        fontSize={11.5}
+        fontSize={12.5}
         fontWeight={700}
       >
         对手半场 ↓
       </text>
       <text
         x={PITCH.FIELD_RIGHT - 6}
-        y={PITCH.FIELD_TOP - 15}
+        y={PITCH.FIELD_TOP - 13}
         textAnchor="end"
-        fill="rgba(255, 255, 255, 0.78)"
-        fontSize={11}
-        fontWeight={600}
+        fill="rgba(255, 255, 255, 0.85)"
+        fontSize={12.5}
+        fontWeight={700}
       >
-        进攻方向 ▲
+        普雷斯顿进攻方向 ▲
       </text>
     </g>
   );

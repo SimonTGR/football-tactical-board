@@ -2,13 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Eye,
   EyeOff,
-  GitCompareArrows,
   Grid3X3,
   Pause,
   Play,
   Route,
-  Shield,
-  Sparkles,
 } from 'lucide-react';
 import { getRoleDef } from '../data/fm26Roles';
 import { OPPONENT_FORMATIONS } from '../data/opponents';
@@ -23,15 +20,8 @@ import {
   SIM_PHASES,
 } from '../engine/simulator';
 import { useSimulatorStore } from '../store/useSimulatorStore';
-import type { BoardMode, Point } from '../types/fm26';
+import type { Point } from '../types/fm26';
 import { FreshPitchSvg } from './FreshPitchSvg';
-
-const MODES: { id: BoardMode; label: string; icon: React.ReactNode }[] = [
-  { id: 'simulate', label: '2D 动态演练', icon: <Play className="w-3.5 h-3.5" aria-hidden="true" /> },
-  { id: 'ip', label: '有球 IP', icon: <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> },
-  { id: 'oop', label: '无球 OOP', icon: <Shield className="w-3.5 h-3.5" aria-hidden="true" /> },
-  { id: 'morph', label: '变形透视', icon: <GitCompareArrows className="w-3.5 h-3.5" aria-hidden="true" /> },
-];
 
 export const SimulatorPitch: React.FC = () => {
   const tactic = useSimulatorStore((s) => s.tactic);
@@ -57,7 +47,6 @@ export const SimulatorPitch: React.FC = () => {
 
   const opponent = OPPONENT_FORMATIONS[opponentId];
 
-  // Build reactive 2D simulation frames whenever tactic OR opponent changes
   const frames = useMemo(() => buildSimulationFrames(tactic, opponentId), [tactic, opponentId]);
   const totalDurationMs = useMemo(() => getTotalDurationMs(frames), [frames]);
 
@@ -65,13 +54,11 @@ export const SimulatorPitch: React.FC = () => {
   const elapsedRef = useRef(0);
   const lastTsRef = useRef<number | null>(null);
 
-  // Reset elapsed smoothly when switching opponent or preset
   useEffect(() => {
     elapsedRef.current = 0;
     setElapsedMs(0);
   }, [opponentId, tactic.id]);
 
-  // Honor explicit phase jumps
   useEffect(() => {
     if (!seekPhaseRequest) return;
     const start = getPhaseStartMs(frames, seekPhaseRequest.phase);
@@ -79,7 +66,6 @@ export const SimulatorPitch: React.FC = () => {
     setElapsedMs(start);
   }, [frames, seekPhaseRequest]);
 
-  // 60fps requestAnimationFrame playback loop
   useEffect(() => {
     if (boardMode !== 'simulate' || !isPlaying) {
       lastTsRef.current = null;
@@ -88,9 +74,7 @@ export const SimulatorPitch: React.FC = () => {
 
     let rafId = 0;
     const tick = (ts: number) => {
-      if (lastTsRef.current === null) {
-        lastTsRef.current = ts;
-      }
+      if (lastTsRef.current === null) lastTsRef.current = ts;
       const dt = Math.min(64, ts - lastTsRef.current) * playbackSpeed;
       lastTsRef.current = ts;
       elapsedRef.current = (elapsedRef.current + dt) % totalDurationMs;
@@ -107,7 +91,6 @@ export const SimulatorPitch: React.FC = () => {
     [frames, elapsedMs]
   );
 
-  // Compute displayed positions based on boardMode
   const ipPositions = useMemo(() => getAdjustedHomeIpPositions(tactic), [tactic]);
   const oopPositions = useMemo(() => getAdjustedHomeOopPositions(tactic), [tactic]);
 
@@ -136,7 +119,6 @@ export const SimulatorPitch: React.FC = () => {
         : { x: 0.50, y: 0.45 }
   );
 
-  // Defensive line & engagement line Y guides in OOP mode
   const oopDefLineY = useMemo(() => {
     const cbAvg = (oopPositions[1].y + oopPositions[2].y + oopPositions[3].y) / 3;
     return normToSvg({ x: 0.5, y: cbAvg }).y;
@@ -147,16 +129,14 @@ export const SimulatorPitch: React.FC = () => {
     return normToSvg({ x: 0.5, y: frontMax }).y;
   }, [oopPositions]);
 
-  // Polygon highlight (box midfield / 3-2 buildup)
   const boxHighlightPoints = useMemo(() => {
     let indices: number[] | null = null;
     if (boardMode === 'simulate' && simSample.frame.highlightBoxIndices) {
       indices = simSample.frame.highlightBoxIndices;
     } else if (boardMode === 'ip') {
-      indices = [4, 5, 8, 7]; // Iconic 2+2 Box Midfield (DLP-DM-AM-AP)
+      indices = [4, 5, 8, 7];
     }
     if (!indices) return null;
-    // Order polygon vertices cleanly around centroid so polygon never self-intersects
     const pts = indices.map((i) => normToSvg(displayHomeNorm[i]));
     const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
     const cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
@@ -172,40 +152,19 @@ export const SimulatorPitch: React.FC = () => {
   };
 
   return (
-    <section className="flex flex-col h-full min-h-0 flex-1 items-center gap-2 px-2 py-1">
-      {/* Top Mode & Overlay Strip */}
-      <div className="studio-pill rounded-2xl px-2 py-1.5 flex items-center justify-between gap-2 w-full max-w-[600px] shrink-0">
-        <div role="group" aria-label="视图模式" className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-          {MODES.map((m) => {
-            const active = boardMode === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setBoardMode(m.id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
-                  active
-                    ? 'bg-[#0f2557] text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                {m.icon}
-                <span>{m.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0 border-l border-slate-200 pl-2">
+    <section className="stage-backdrop relative flex flex-col h-full min-h-0 flex-1 items-center justify-between px-3 py-2 overflow-hidden">
+      {/* Main Oversized Fresh-Green Vertical Pitch (Maximizes 100% of available stage height!) */}
+      <div className="relative flex-1 min-h-0 w-full flex items-center justify-center">
+        {/* Compact vertical overlay toggle buttons tucked cleanly at top-right of stage */}
+        <div className="glass-dock absolute top-1 right-1 z-20 rounded-xl p-1 flex flex-col gap-1">
           <button
             type="button"
             aria-pressed={showZones}
             onClick={toggleZones}
-            title="显示/隐藏 5 通道肋部网格"
+            title="5 通道肋部网格"
             aria-label="切换 5 通道肋部网格"
-            className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
-              showZones ? 'bg-emerald-100 text-emerald-800' : 'text-slate-500 hover:bg-slate-100'
+            className={`p-2 rounded-lg cursor-pointer transition-colors ${
+              showZones ? 'bg-emerald-500/20 text-emerald-400' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/6'
             }`}
           >
             <Grid3X3 className="w-4 h-4" aria-hidden="true" />
@@ -214,10 +173,10 @@ export const SimulatorPitch: React.FC = () => {
             type="button"
             aria-pressed={showTrails}
             onClick={toggleTrails}
-            title="显示/隐藏传跑箭头与魔方高亮"
+            title="传跑箭头与魔方高亮"
             aria-label="切换传跑箭头与魔方高亮"
-            className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
-              showTrails ? 'bg-emerald-100 text-emerald-800' : 'text-slate-500 hover:bg-slate-100'
+            className={`p-2 rounded-lg cursor-pointer transition-colors ${
+              showTrails ? 'bg-emerald-500/20 text-emerald-400' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/6'
             }`}
           >
             <Route className="w-4 h-4" aria-hidden="true" />
@@ -226,10 +185,10 @@ export const SimulatorPitch: React.FC = () => {
             type="button"
             aria-pressed={showOpponent}
             onClick={toggleOpponent}
-            title="显示/隐藏对手阵型棋子"
+            title="显示/隐藏对手"
             aria-label="切换对手阵型显示"
-            className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
-              showOpponent ? 'bg-rose-100 text-rose-700' : 'text-slate-500 hover:bg-slate-100'
+            className={`p-2 rounded-lg cursor-pointer transition-colors ${
+              showOpponent ? 'bg-rose-500/20 text-rose-400' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/6'
             }`}
           >
             {showOpponent ? (
@@ -239,48 +198,13 @@ export const SimulatorPitch: React.FC = () => {
             )}
           </button>
         </div>
-      </div>
 
-      {/* Live Commentary / Phase Status Bar */}
-      <div className="studio-card rounded-xl px-3 py-2 w-full max-w-[600px] shrink-0 flex items-start gap-2.5">
-        <span
-          className={`font-display text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md shrink-0 mt-0.5 ${
-            isDisplayingOop
-              ? 'bg-[#0f2557] text-amber-300'
-              : 'bg-emerald-600 text-white'
-          }`}
-        >
-          {boardMode === 'morph'
-            ? 'IP ↔ OOP'
-            : isDisplayingOop
-              ? `OOP · ${tactic.oopFormationName.split(' ')[0]}`
-              : `IP · ${tactic.ipFormationName.split(' ')[0]}`}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold text-slate-900 leading-snug">
-            {boardMode === 'simulate'
-              ? simSample.frame.commentary
-              : boardMode === 'ip'
-                ? `有球进攻阵型 ${tactic.ipFormationName} · 点击任意蓝色棋子可直接切换 FM26 角色`
-                : boardMode === 'oop'
-                  ? `无球防守阵型 ${tactic.oopFormationName} · 防线与逼抢线随左侧指令实时联动`
-                  : `FM26 双阶段变形透视：实心白盘 = 有球 ${tactic.ipFormationName}，虚线蓝盘 = 无球 ${tactic.oopFormationName}`}
-          </div>
-          <div className="text-[11px] text-slate-500 leading-snug mt-0.5 truncate">
-            {boardMode === 'simulate'
-              ? simSample.frame.subHint
-              : `当前对阵：普雷斯顿（下 ↑）VS 对手 ${opponent.label}（上 ↓）`}
-          </div>
-        </div>
-      </div>
-
-      {/* Center Fresh-Green Vertical FIFA Pitch SVG */}
-      <div className="relative flex-1 min-h-0 w-full flex items-center justify-center py-0.5">
+        {/* Pitch Container — fills full vertical space with broad 0.83 ratio */}
         <div
-          className="relative h-full max-w-full rounded-2xl overflow-hidden shadow-[0_14px_40px_rgba(20,90,42,0.28)] ring-2 ring-emerald-700/20"
+          className="relative h-full max-w-full rounded-2xl overflow-hidden shadow-[0_24px_65px_rgba(0,0,0,0.65)] ring-1 ring-white/15"
           style={{
             aspectRatio: `${PITCH.WIDTH} / ${PITCH.HEIGHT}`,
-            backgroundColor: '#2B9846',
+            backgroundColor: '#259B43',
           }}
         >
           <svg
@@ -291,26 +215,25 @@ export const SimulatorPitch: React.FC = () => {
           >
             <defs>
               <filter id="disc-shadow" x="-35%" y="-35%" width="170%" height="170%">
-                <feDropShadow dx="0" dy="3" stdDeviation="3.2" floodColor="#0b2e16" floodOpacity="0.34" />
+                <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#072811" floodOpacity="0.42" />
               </filter>
 
               <filter id="arrow-shadow" x="-25%" y="-25%" width="150%" height="150%">
-                <feDropShadow dx="0" dy="1.5" stdDeviation="1.6" floodColor="#082410" floodOpacity="0.35" />
+                <feDropShadow dx="0" dy="2" stdDeviation="2.2" floodColor="#06220e" floodOpacity="0.42" />
               </filter>
 
-              {/* Bright sunlit warmth on fresh grass */}
-              <radialGradient id="sunlit-glow" cx="50%" cy="42%" r="65%">
-                <stop offset="0%" stopColor="#FFFDE4" stopOpacity="0.14" />
-                <stop offset="65%" stopColor="#FFFFFF" stopOpacity="0" />
-                <stop offset="100%" stopColor="#135E28" stopOpacity="0.14" />
+              <radialGradient id="sunlit-glow" cx="50%" cy="44%" r="65%">
+                <stop offset="0%" stopColor="#FFFEE8" stopOpacity="0.14" />
+                <stop offset="68%" stopColor="#FFFFFF" stopOpacity="0" />
+                <stop offset="100%" stopColor="#0E5A23" stopOpacity="0.14" />
               </radialGradient>
 
-              <pattern id="fresh-goal-net" width="7" height="7" patternUnits="userSpaceOnUse">
+              <pattern id="fresh-goal-net" width="8" height="8" patternUnits="userSpaceOnUse">
                 <path
-                  d="M 7 0 L 0 0 0 7"
+                  d="M 8 0 L 0 0 0 8"
                   fill="none"
                   stroke="rgba(255, 255, 255, 0.55)"
-                  strokeWidth="0.95"
+                  strokeWidth="1"
                 />
               </pattern>
             </defs>
@@ -327,25 +250,25 @@ export const SimulatorPitch: React.FC = () => {
                   x2={PITCH.FIELD_RIGHT}
                   y2={oopDefLineY}
                   stroke="#0F2557"
-                  strokeOpacity={0.75}
-                  strokeWidth={2.2}
-                  strokeDasharray="10 6"
+                  strokeOpacity={0.85}
+                  strokeWidth={2.8}
+                  strokeDasharray="11 7"
                 />
                 <rect
-                  x={PITCH.FIELD_RIGHT - 96}
-                  y={oopDefLineY - 22}
-                  width={90}
-                  height={18}
-                  rx={6}
-                  fill="rgba(15, 37, 87, 0.88)"
+                  x={PITCH.FIELD_RIGHT - 110}
+                  y={oopDefLineY - 26}
+                  width={104}
+                  height={22}
+                  rx={7}
+                  fill="rgba(15, 23, 42, 0.9)"
                 />
                 <text
-                  x={PITCH.FIELD_RIGHT - 51}
-                  y={oopDefLineY - 12.5}
+                  x={PITCH.FIELD_RIGHT - 58}
+                  y={oopDefLineY - 14.5}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fill="#FFFFFF"
-                  fontSize={10}
+                  fill="#93C5FD"
+                  fontSize={12.5}
                   fontWeight={700}
                 >
                   防线高度线
@@ -356,26 +279,26 @@ export const SimulatorPitch: React.FC = () => {
                   y1={oopEngageLineY}
                   x2={PITCH.FIELD_RIGHT}
                   y2={oopEngageLineY}
-                  stroke="#F59E0B"
-                  strokeOpacity={0.85}
-                  strokeWidth={2.2}
-                  strokeDasharray="10 6"
+                  stroke="#FDE047"
+                  strokeOpacity={0.92}
+                  strokeWidth={2.8}
+                  strokeDasharray="11 7"
                 />
                 <rect
-                  x={PITCH.FIELD_RIGHT - 96}
-                  y={oopEngageLineY - 22}
-                  width={90}
-                  height={18}
-                  rx={6}
-                  fill="rgba(217, 119, 6, 0.92)"
+                  x={PITCH.FIELD_RIGHT - 110}
+                  y={oopEngageLineY - 26}
+                  width={104}
+                  height={22}
+                  rx={7}
+                  fill="rgba(15, 23, 42, 0.9)"
                 />
                 <text
-                  x={PITCH.FIELD_RIGHT - 51}
-                  y={oopEngageLineY - 12.5}
+                  x={PITCH.FIELD_RIGHT - 58}
+                  y={oopEngageLineY - 14.5}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fill="#FFFFFF"
-                  fontSize={10}
+                  fill="#FDE047"
+                  fontSize={12.5}
                   fontWeight={700}
                 >
                   逼抢启动线
@@ -387,10 +310,10 @@ export const SimulatorPitch: React.FC = () => {
             {showTrails && boxHighlightPoints && (
               <polygon
                 points={boxHighlightPoints}
-                fill="rgba(250, 204, 21, 0.20)"
-                stroke="rgba(254, 240, 138, 0.82)"
-                strokeWidth={2}
-                strokeDasharray="7 5"
+                fill="rgba(254, 240, 138, 0.22)"
+                stroke="rgba(254, 240, 138, 0.90)"
+                strokeWidth={2.5}
+                strokeDasharray="8 6"
                 className="pointer-events-none"
               />
             )}
@@ -405,48 +328,43 @@ export const SimulatorPitch: React.FC = () => {
                   const isFocus = selectedSlotIndex === i;
 
                   return (
-                    <g key={`morph-${slot.id}`} opacity={selectedSlotIndex !== null && !isFocus ? 0.32 : 1}>
-                      {distPx > 14 && (
-                        <>
-                          {(() => {
-                            const head = computeArrowHead(pIp.x, pIp.y, pOop.x, pOop.y, 10);
-                            return (
-                              <>
-                                <line
-                                  x1={pIp.x}
-                                  y1={pIp.y}
-                                  x2={head.shaftEndX}
-                                  y2={head.shaftEndY}
-                                  stroke={isFocus ? '#FDE047' : '#0F2557'}
-                                  strokeWidth={isFocus ? 3.2 : 2.2}
-                                  strokeDasharray="6 4"
-                                  strokeLinecap="round"
-                                />
-                                <polygon
-                                  points={head.polygon}
-                                  fill={isFocus ? '#FDE047' : '#0F2557'}
-                                />
-                              </>
-                            );
-                          })()}
-                        </>
-                      )}
+                    <g key={`morph-${slot.id}`} opacity={selectedSlotIndex !== null && !isFocus ? 0.3 : 1}>
+                      {distPx > 16 && (() => {
+                        const head = computeArrowHead(pIp.x, pIp.y, pOop.x, pOop.y, 13);
+                        return (
+                          <>
+                            <line
+                              x1={pIp.x}
+                              y1={pIp.y}
+                              x2={head.shaftEndX}
+                              y2={head.shaftEndY}
+                              stroke={isFocus ? '#FDE047' : '#0F172A'}
+                              strokeWidth={isFocus ? 3.8 : 2.8}
+                              strokeDasharray="7 5"
+                              strokeLinecap="round"
+                            />
+                            <polygon
+                              points={head.polygon}
+                              fill={isFocus ? '#FDE047' : '#0F172A'}
+                            />
+                          </>
+                        );
+                      })()}
 
-                      {/* OOP Ghost Token */}
                       <g transform={`translate(${pOop.x}, ${pOop.y})`} className="pointer-events-none">
                         <circle
-                          r={19}
-                          fill="rgba(15, 37, 87, 0.72)"
+                          r={27}
+                          fill="rgba(15, 23, 42, 0.78)"
                           stroke="#FDE047"
-                          strokeWidth={2}
-                          strokeDasharray="4 3"
+                          strokeWidth={2.4}
+                          strokeDasharray="5 3"
                         />
                         <text
-                          y={0.5}
+                          y={1}
                           textAnchor="middle"
                           dominantBaseline="central"
                           fill="#FEF08A"
-                          fontSize={12}
+                          fontSize={16.5}
                           fontWeight={800}
                           className="font-display"
                         >
@@ -465,8 +383,8 @@ export const SimulatorPitch: React.FC = () => {
                 {simSample.frame.runArrows?.map((ra, idx) => {
                   const a = normToSvg(ra.from);
                   const b = normToSvg(ra.to);
-                  if (Math.hypot(b.x - a.x, b.y - a.y) < 10) return null;
-                  const head = computeArrowHead(a.x, a.y, b.x, b.y, 11);
+                  if (Math.hypot(b.x - a.x, b.y - a.y) < 12) return null;
+                  const head = computeArrowHead(a.x, a.y, b.x, b.y, 14);
                   return (
                     <g key={`run-${idx}`} filter="url(#arrow-shadow)">
                       <line
@@ -475,12 +393,12 @@ export const SimulatorPitch: React.FC = () => {
                         x2={head.shaftEndX}
                         y2={head.shaftEndY}
                         stroke="#FFFFFF"
-                        strokeOpacity={0.88}
-                        strokeWidth={2.8}
-                        strokeDasharray="7 5"
+                        strokeOpacity={0.92}
+                        strokeWidth={3.4}
+                        strokeDasharray="8 6"
                         strokeLinecap="round"
                       />
-                      <polygon points={head.polygon} fill="#FFFFFF" fillOpacity={0.92} />
+                      <polygon points={head.polygon} fill="#FFFFFF" />
                     </g>
                   );
                 })}
@@ -488,24 +406,24 @@ export const SimulatorPitch: React.FC = () => {
                 {simSample.frame.passArrow && (() => {
                   const a = normToSvg(simSample.frame.passArrow.from);
                   const b = normToSvg(simSample.frame.passArrow.to);
-                  if (Math.hypot(b.x - a.x, b.y - a.y) < 10) return null;
+                  if (Math.hypot(b.x - a.x, b.y - a.y) < 12) return null;
                   const strokeCol = simSample.frame.isShot
-                    ? '#F97316'
+                    ? '#FB923C'
                     : simSample.frame.isOopPhase
                       ? '#FCA5A5'
                       : '#FDE047';
 
                   if (simSample.frame.passArrow.curved) {
                     const mx = (a.x + b.x) / 2;
-                    const my = (a.y + b.y) / 2 - 42;
-                    const head = computeArrowHead(mx, my, b.x, b.y, 13);
+                    const my = (a.y + b.y) / 2 - 48;
+                    const head = computeArrowHead(mx, my, b.x, b.y, 16);
                     return (
                       <g filter="url(#arrow-shadow)">
                         <path
                           d={`M ${a.x} ${a.y} Q ${mx} ${my} ${head.shaftEndX} ${head.shaftEndY}`}
                           fill="none"
                           stroke={strokeCol}
-                          strokeWidth={3.8}
+                          strokeWidth={4.6}
                           strokeLinecap="round"
                         />
                         <polygon points={head.polygon} fill={strokeCol} />
@@ -513,7 +431,7 @@ export const SimulatorPitch: React.FC = () => {
                     );
                   }
 
-                  const head = computeArrowHead(a.x, a.y, b.x, b.y, 13);
+                  const head = computeArrowHead(a.x, a.y, b.x, b.y, 16);
                   return (
                     <g filter="url(#arrow-shadow)">
                       <line
@@ -522,8 +440,8 @@ export const SimulatorPitch: React.FC = () => {
                         x2={head.shaftEndX}
                         y2={head.shaftEndY}
                         stroke={strokeCol}
-                        strokeWidth={simSample.frame.isShot ? 4.4 : 3.6}
-                        strokeDasharray={simSample.frame.passArrow.dashed ? '8 5' : undefined}
+                        strokeWidth={simSample.frame.isShot ? 5.2 : 4.4}
+                        strokeDasharray={simSample.frame.passArrow.dashed ? '9 6' : undefined}
                         strokeLinecap="round"
                       />
                       <polygon points={head.polygon} fill={strokeCol} />
@@ -531,40 +449,44 @@ export const SimulatorPitch: React.FC = () => {
                   );
                 })()}
 
-                {/* Pressing trap radar ring during OOP phase */}
+                {/* OOP Pressing Trigger Pulse */}
                 {simSample.frame.pressTarget && (() => {
                   const pt = normToSvg(simSample.frame.pressTarget);
                   return (
                     <g transform={`translate(${pt.x}, ${pt.y})`}>
-                      <circle r={42} fill="rgba(239, 68, 68, 0.14)" stroke="#FCA5A5" strokeWidth={2} strokeDasharray="6 4" />
-                      <circle r={26} fill="none" stroke="#EF4444" strokeWidth={2.2} />
+                      <circle r={54} fill="rgba(239, 68, 68, 0.16)" stroke="#FCA5A5" strokeWidth={2.5} strokeDasharray="7 5" />
+                      <circle r={34} fill="none" stroke="#EF4444" strokeWidth={2.8} />
                     </g>
                   );
                 })()}
               </g>
             )}
 
-            {/* Layer 6: Opponent Tokens (Crimson Red, Pure Role Labels) */}
+            {/* Layer 6: Opponent Tokens (Bold Crimson Red, Huge Legible Role Codes) */}
             {showOpponent && (
               <g className="pointer-events-none">
                 {opponent.players.map((op, i) => {
                   const pos = normToSvg(displayAwayNorm[i]);
                   const isGk = i === 0;
                   return (
-                    <g key={op.id} transform={`translate(${pos.x}, ${pos.y})`} opacity={boardMode === 'morph' ? 0.45 : 0.94}>
+                    <g
+                      key={op.id}
+                      transform={`translate(${pos.x}, ${pos.y})`}
+                      opacity={boardMode === 'morph' ? 0.42 : 0.96}
+                    >
                       <circle
-                        r={19}
+                        r={25}
                         fill={isGk ? '#334155' : '#DC2626'}
                         stroke="#FFFFFF"
-                        strokeWidth={2.4}
+                        strokeWidth={3}
                         filter="url(#disc-shadow)"
                       />
                       <text
-                        y={0.5}
+                        y={1}
                         textAnchor="middle"
                         dominantBaseline="central"
                         fill="#FFFFFF"
-                        fontSize={12.5}
+                        fontSize={16.5}
                         fontWeight={800}
                         className="font-display"
                       >
@@ -576,7 +498,7 @@ export const SimulatorPitch: React.FC = () => {
               </g>
             )}
 
-            {/* Layer 7: Preston North End Tokens (Pure FM26 Roles, Clickable to Customize!) */}
+            {/* Layer 7: Preston North End Tokens (LARGE, ULTRA-LEGIBLE FM26 ROLE BADGES) */}
             <g>
               {tactic.slots.map((slot, i) => {
                 const pos = normToSvg(displayHomeNorm[i]);
@@ -588,21 +510,21 @@ export const SimulatorPitch: React.FC = () => {
                 const discFill = isGk
                   ? '#FACC15'
                   : isDisplayingOop
-                    ? '#0F2557'
+                    ? '#111827'
                     : '#FFFFFF';
                 const discStroke = isGk
-                  ? '#0F2557'
+                  ? '#0F172A'
                   : isDisplayingOop
-                    ? '#93C5FD'
-                    : '#0F2557';
+                    ? '#60A5FA'
+                    : '#0F172A';
                 const discText = isGk
-                  ? '#0F2557'
+                  ? '#0F172A'
                   : isDisplayingOop
                     ? '#FFFFFF'
-                    : '#0F2557';
+                    : '#0F172A';
 
                 const tagText = roleDef?.nameZh ?? slot.slotLabel;
-                const tagW = Math.max(44, tagText.length * 10.2 + 12);
+                const tagW = Math.max(60, tagText.length * 13.5 + 18);
 
                 return (
                   <g
@@ -626,61 +548,61 @@ export const SimulatorPitch: React.FC = () => {
                   >
                     {isSelected && (
                       <circle
-                        r={27}
-                        fill="rgba(250, 204, 21, 0.25)"
+                        r={38}
+                        fill="rgba(250, 204, 21, 0.28)"
                         stroke="#FDE047"
-                        strokeWidth={2.8}
+                        strokeWidth={3.5}
                       />
                     )}
 
-                    {/* Main Lilywhite / Royal Navy Role Disc */}
+                    {/* Bold Large Player Disc (r=31) */}
                     <circle
-                      r={22}
+                      r={31}
                       fill={discFill}
                       stroke={discStroke}
-                      strokeWidth={3}
+                      strokeWidth={3.8}
                       filter="url(#disc-shadow)"
                     />
                     <circle
-                      r={18}
+                      r={25.5}
                       fill="none"
                       stroke={discText}
                       strokeOpacity={0.14}
-                      strokeWidth={1.1}
+                      strokeWidth={1.4}
                     />
 
-                    {/* Crisp Condensed FM26 Role Code */}
+                    {/* Giant Condensed FM26 Role Code */}
                     <text
-                      y={0.8}
+                      y={1}
                       textAnchor="middle"
                       dominantBaseline="central"
                       fill={discText}
-                      fontSize={roleCode.length >= 4 ? 11.8 : 14.5}
+                      fontSize={roleCode.length >= 4 ? 17.5 : 21.5}
                       fontWeight={800}
                       className="font-display"
                     >
                       {roleCode}
                     </text>
 
-                    {/* Micro Chinese Role Pill Below */}
-                    <g transform="translate(0, 31)">
+                    {/* Crisp High-Contrast Chinese Role Pill Below */}
+                    <g transform="translate(0, 42)">
                       <rect
                         x={-tagW / 2}
-                        y={-8.5}
+                        y={-11.5}
                         width={tagW}
-                        height={17}
-                        rx={8.5}
-                        fill={isDisplayingOop ? 'rgba(15, 37, 87, 0.88)' : 'rgba(9, 44, 22, 0.80)'}
-                        stroke="rgba(255, 255, 255, 0.28)"
-                        strokeWidth={0.8}
+                        height={23}
+                        rx={11.5}
+                        fill={isDisplayingOop ? 'rgba(15, 23, 42, 0.92)' : 'rgba(9, 25, 15, 0.86)'}
+                        stroke={isDisplayingOop ? 'rgba(96, 165, 250, 0.5)' : 'rgba(255, 255, 255, 0.3)'}
+                        strokeWidth={1.1}
                       />
                       <text
-                        y={0.5}
+                        y={0.8}
                         textAnchor="middle"
                         dominantBaseline="central"
                         fill="#FFFFFF"
-                        fontSize={9.6}
-                        fontWeight={600}
+                        fontSize={13}
+                        fontWeight={700}
                       >
                         {tagText}
                       </text>
@@ -693,46 +615,46 @@ export const SimulatorPitch: React.FC = () => {
             {/* Layer 8: Match Ball */}
             <g transform={`translate(${displayBallSvg.x}, ${displayBallSvg.y})`} className="pointer-events-none">
               {boardMode === 'simulate' && simSample.frame.isShot && (
-                <circle r={24} fill="rgba(249, 115, 22, 0.35)" stroke="#FDE047" strokeWidth={2.5} />
+                <circle r={30} fill="rgba(251, 146, 60, 0.35)" stroke="#FDE047" strokeWidth={3} />
               )}
               <circle
-                r={11.5}
+                r={14.5}
                 fill="#FFFFFF"
                 stroke="#0F172A"
-                strokeWidth={1.6}
+                strokeWidth={2}
                 filter="url(#disc-shadow)"
               />
-              <polygon points="0,-4.6 4.4,-1.4 2.7,3.8 -2.7,3.8 -4.4,-1.4" fill="#0F172A" />
-              <g stroke="#0F172A" strokeWidth={1}>
-                <line x1={0} y1={-4.6} x2={0} y2={-10.8} />
-                <line x1={4.4} y1={-1.4} x2={10.2} y2={-3.4} />
-                <line x1={2.7} y1={3.8} x2={6.4} y2={8.8} />
-                <line x1={-2.7} y1={3.8} x2={-6.4} y2={8.8} />
-                <line x1={-4.4} y1={-1.4} x2={-10.2} y2={-3.4} />
+              <polygon points="0,-5.8 5.5,-1.8 3.4,4.8 -3.4,4.8 -5.5,-1.8" fill="#0F172A" />
+              <g stroke="#0F172A" strokeWidth={1.3}>
+                <line x1={0} y1={-5.8} x2={0} y2={-13.5} />
+                <line x1={5.5} y1={-1.8} x2={12.8} y2={-4.2} />
+                <line x1={3.4} y1={4.8} x2={8} y2={11} />
+                <line x1={-3.4} y1={4.8} x2={-8} y2={11} />
+                <line x1={-5.5} y1={-1.8} x2={-12.8} y2={-4.2} />
               </g>
             </g>
           </svg>
         </div>
       </div>
 
-      {/* Bottom 2D Animation Transport Bar */}
-      <div className="studio-pill rounded-2xl px-2.5 py-1.5 w-full max-w-[600px] shrink-0 flex flex-col gap-1.5">
+      {/* Slim Floating Bottom Playback + Live Commentary Bar (Only ~54px tall!) */}
+      <div className="glass-dock rounded-2xl px-3 py-1.5 mt-2 w-full max-w-[780px] shrink-0 flex flex-col gap-1">
+        {/* Row 1: Play + Phases + Live Commentary Snippet + Speed */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={togglePlaying}
             aria-label={isPlaying && boardMode === 'simulate' ? '暂停 2D 演练' : '播放 2D 演练'}
-            className="w-8 h-8 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white flex items-center justify-center shadow-sm cursor-pointer shrink-0 transition-all"
+            className="w-7 h-7 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-zinc-950 flex items-center justify-center cursor-pointer shrink-0 transition-all"
           >
             {isPlaying && boardMode === 'simulate' ? (
-              <Pause className="w-4 h-4" aria-hidden="true" />
+              <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             ) : (
-              <Play className="w-4 h-4 ml-0.5" aria-hidden="true" />
+              <Play className="w-3.5 h-3.5 ml-0.5 fill-current" aria-hidden="true" />
             )}
           </button>
 
-          {/* Phase Jump Pills */}
-          <div className="flex-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
             {SIM_PHASES.map((ph) => {
               const active = boardMode === 'simulate' && simSample.frame.phase === ph.id;
               return (
@@ -743,9 +665,9 @@ export const SimulatorPitch: React.FC = () => {
                   className={`px-2 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     active
                       ? ph.id === 'oop-transition'
-                        ? 'bg-[#0f2557] text-amber-300'
-                        : 'bg-emerald-600/15 text-emerald-800 ring-1 ring-emerald-500/40'
-                      : 'text-slate-600 hover:bg-slate-100'
+                        ? 'bg-blue-500/20 text-blue-300 ring-1 ring-blue-400/40'
+                        : 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40'
+                      : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/6'
                   }`}
                 >
                   {ph.short}
@@ -754,21 +676,40 @@ export const SimulatorPitch: React.FC = () => {
             })}
           </div>
 
-          {/* Speed Selector */}
+          {/* Live 1-line commentary ticker tucked cleanly inline on wide screens */}
+          <div className="hidden xl:flex items-center gap-1.5 flex-1 min-w-0 pl-2 border-l border-white/10">
+            <span
+              className={`font-display text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                isDisplayingOop
+                  ? 'bg-blue-500/20 text-blue-300'
+                  : 'bg-emerald-500/20 text-emerald-300'
+              }`}
+            >
+              {isDisplayingOop ? 'OOP' : 'IP'}
+            </span>
+            <span className="text-[11px] text-zinc-300 truncate">
+              {boardMode === 'simulate'
+                ? simSample.frame.commentary
+                : boardMode === 'morph'
+                  ? `实心白 = 有球 ${tactic.ipFormationName} · 虚线 = 无球 ${tactic.oopFormationName}`
+                  : `点击场上任意角色棋子可立即更换 FM26 有球/无球角色`}
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={() =>
               setPlaybackSpeed(playbackSpeed === 0.5 ? 1 : playbackSpeed === 1 ? 1.5 : 0.5)
             }
             title="切换 2D 动画播放倍速"
-            className="font-display px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer shrink-0"
+            className="font-display ml-auto px-2 py-0.5 rounded-md bg-white/8 hover:bg-white/14 text-zinc-200 text-xs font-bold cursor-pointer shrink-0"
           >
             {playbackSpeed}x
           </button>
         </div>
 
-        {/* Scrubber */}
-        <div className="flex items-center gap-2 px-0.5">
+        {/* Row 2: Ultra-thin Scrubber */}
+        <div className="flex items-center gap-2">
           <input
             type="range"
             min={0}
@@ -782,7 +723,7 @@ export const SimulatorPitch: React.FC = () => {
             aria-label="2D 战术动画进度条"
             className="fm-range flex-1"
           />
-          <span className="font-display text-[11px] text-slate-500 font-bold w-10 text-right">
+          <span className="font-display text-[10.5px] text-zinc-500 font-bold w-9 text-right">
             {boardMode === 'simulate'
               ? `${simSample.frameIndex + 1}/${frames.length}`
               : 'STATIC'}
