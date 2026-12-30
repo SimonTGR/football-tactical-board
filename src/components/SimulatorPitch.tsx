@@ -504,7 +504,7 @@ export const SimulatorPitch: React.FC = () => {
                 const pos = normToSvg(displayHomeNorm[i]);
                 const roleCode = isDisplayingOop ? slot.oopRole : slot.ipRole;
                 const roleDef = getRoleDef(roleCode, isDisplayingOop ? 'oop' : 'ip');
-                const isGk = slot.group === 'GK';
+                const isGk = slot.ipPosGroup === 'GK';
                 const isSelected = selectedSlotIndex === i;
 
                 const discFill = isGk
@@ -523,7 +523,7 @@ export const SimulatorPitch: React.FC = () => {
                     ? '#FFFFFF'
                     : '#0F172A';
 
-                const tagText = roleDef?.nameZh ?? slot.slotLabel;
+                const tagText = roleDef?.shortZh ?? roleDef?.nameZh ?? slot.slotLabel;
                 const tagW = Math.max(60, tagText.length * 13.5 + 18);
 
                 return (

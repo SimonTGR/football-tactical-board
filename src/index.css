@@ -125,6 +125,13 @@ input[type="range"].fm-range::-moz-range-thumb {
   box-shadow: 0 1px 6px rgba(22, 163, 74, 0.45);
 }
 
+/* Draggable pitch tokens (Modern Web Guidance: touch-action none + webkit-user-select) */
+.drag-token {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* Crisp bright native accessible modal dialog */
 dialog.fm-dialog {
   padding: 0;
@@ -133,9 +140,12 @@ dialog.fm-dialog {
   background: #ffffff;
   color: #0f172a;
   box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18), 0 4px 16px rgba(15, 23, 42, 0.06);
-  max-width: min(92vw, 500px);
+  max-width: min(92vw, 540px);
   width: 100%;
   margin: auto;
+}
+dialog.fm-dialog.fm-dialog-wide {
+  max-width: min(94vw, 720px);
 }
 dialog.fm-dialog:modal {
   overscroll-behavior: contain;

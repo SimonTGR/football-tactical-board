@@ -42,12 +42,12 @@ export const MatchupPanel: React.FC = () => {
             {opp.styleTag}
           </span>
         </div>
-        <div className="flex items-baseline justify-between">
-          <div className="font-display text-2xl font-extrabold tracking-wide text-slate-900 leading-none">
-            3-2-4-1 <span className="text-slate-300 text-lg mx-1">VS</span>{' '}
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="font-display text-xl font-extrabold tracking-wide text-slate-900 leading-none whitespace-nowrap">
+            3-2-4-1 <span className="text-slate-300 text-base mx-0.5">VS</span>{' '}
             <span className="text-rose-600">{opp.label}</span>
           </div>
-          <span className="text-[11px] text-blue-600 font-bold">
+          <span className="text-[11px] text-blue-600 font-bold whitespace-nowrap shrink-0">
             无球 {tactic.oopFormationName.split(' ')[0]}
           </span>
         </div>

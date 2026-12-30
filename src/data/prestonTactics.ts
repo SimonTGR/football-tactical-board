@@ -1,390 +1,423 @@
 import type { TacticConfig, TacticPresetId } from '../types/fm26';
 
+/**
+ * Preston North End FM26 Wing-Back 3-2-4-1 Tactical Suite
+ * 100% authentic FM26 roles, exact in-game pills (BGK, BCB, AWB, WB, DLP, BBM, BBP, SS, AP, DLF, CHF, CFD, SK, LGK, HFB, PFB, HWB, PWB, SCB, CCB, WCB, SWCB, CWCB, SDM, PDM, WCDM, TW, TAM, TCF, COCF...)
+ * and exact FM26 2-tab (18 IP + 9 OOP) Team Instructions.
+ */
 export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
   'pne-possession': {
     id: 'pne-possession',
-    name: '3-2-4-1 美丽传控·主攻版',
+    name: '翼卫版 3-2-4-1 · 美丽传控',
     shortName: '美丽传控',
     badge: '主战术',
-    tagline: '魔方中场统治肋部 + 高位 4-4-2 丢球反抢',
-    ipFormationName: '3-2-4-1',
-    oopFormationName: '4-4-2 高位压迫',
+    tagline: '有球双翼卫狂压成 3-2-4-1 五走廊 ↔ 无球原位 5-2-3 高位绞杀',
+    ipFormationName: '3-2-4-1 (翼卫版)',
+    oopFormationName: '5-2-3 高位压迫',
     mentality: 5, // 积极进取
     philosophy:
-      '模仿瓜迪奥拉/马雷斯卡位置足球：后场 3+2 稳健破逼抢，中路 DLP+DM 与双 10 号 AP+AM 组成 4 人魔方中场压制英冠绝大多数三中场，双边锋拉满宽度撕开肋部通道。',
-    whenToUse: '主场作战、实力占优或势均力敌的英冠常规赛，追求 60%+ 控球与高预期进球（xG）。',
+      '基于普雷斯顿真实三中卫+双翼卫班底：有球由 BGK + BCB/CB/WCB + DLP/BBM 稳健破逼抢，左 AWB 与右 WB 沿边线狂压与双 10 号（SS+AP）组成五走廊 3-2-4-1，DLF 回撤吸中卫喂 SS 直插禁区；丢球后双翼卫原位深撤成五后卫（HFB/PFB），搭配 SDM+PDM 与 TW/W 高位反抢！',
+    whenToUse: '英冠常规主场及实力相当/占优场次，追求主动控球、流畅肋部渗透与高位二次反抢。',
     instructions: {
       inPossession: {
-        passingDirectness: 2, // 短传
-        tempo: 3, // 标准节奏（稳中带穿透）
-        width: 4, // 偏宽（拉扯防线给双10留空间）
-        playOutOfDefence: true,
-        workBallIntoBox: true,
-        focusThroughMiddle: true,
-        overlapWings: false,
-        lowCrosses: true,
-        beMoreExpressive: true,
-      },
-      transition: {
-        onLoss: 'counter-press',
-        onWin: 'hold-shape',
-        gkDistribution: 'cb',
+        passingDirectness: 2, // 尽量短传
+        tempo: 4, // 加快节奏
+        timeWasting: 'standard',
+        attackingTransition: 'counter', // 防守反击
+        attackingWidth: 4, // 相对拉开
+        playForSetPieces: 'keep',
+        creativeFreedom: 'balanced',
+        buildUpStrategy: 'play-through', // 穿透压迫
+        goalKicks: 'short', // 短传
+        gkDistribution: 'cb', // 中后卫
+        supportingRuns: 'underlap-both', // 两侧肋部（翼卫外扩、双10内插）
+        dribbling: 'balanced',
+        progressThrough: 'middle', // 中路
+        passReception: 'space', // 多传空当
+        patience: 'standard',
+        shotsFromDistance: 'balanced',
+        crossingStyle: 'low', // 低平球传中
+        gkDistributionSpeed: 'balanced',
       },
       outOfPossession: {
-        lineOfEngagement: 3, // 高位逼抢
-        defensiveLine: 3, // 高位防线
-        triggerPress: 3, // 更频繁
-        preventShortGk: true,
-        trapOutside: true,
-        stepUpMore: true,
+        lineOfEngagement: 'high', // 高位逼抢
+        defensiveLine: 4, // 更加压上
+        triggerPress: 4, // 更多紧逼
+        defensiveTransition: 'counter-press', // 立刻反抢
+        tackling: 'standard',
+        crossEngagement: 'balanced',
+        pressingTrap: 'outside', // 逼走边路
+        preventShortGk: false,
+        defensiveLineBehaviour: 'balanced',
       },
     },
     slots: [
       {
-        id: 'gk', slotIndex: 0, slotLabel: '门将', group: 'GK',
-        ipPosLabel: 'GK', ipRole: 'SK', ipPos: { x: 0.50, y: 0.065 },
-        oopPosLabel: 'GK', oopRole: 'SK', oopPos: { x: 0.50, y: 0.08 },
+        id: 'gk', slotIndex: 0, slotLabel: '门将', lineGroup: 'GK',
+        ipPosGroup: 'GK', ipPosLabel: 'GK', ipRole: 'BGK', ipPos: { x: 0.50, y: 0.065 },
+        oopPosGroup: 'GK', oopPosLabel: 'GK', oopRole: 'SK', oopPos: { x: 0.50, y: 0.08 },
       },
       {
-        id: 'lcb', slotIndex: 1, slotLabel: '左中卫', group: 'WCB',
-        ipPosLabel: 'DCL', ipRole: 'WCB', ipPos: { x: 0.25, y: 0.21 },
-        oopPosLabel: 'DL', oopRole: 'PFB', oopPos: { x: 0.16, y: 0.28 },
+        id: 'lcb', slotIndex: 1, slotLabel: '左中卫', lineGroup: 'DEF',
+        ipPosGroup: 'DC', ipPosLabel: 'D(CL)', ipRole: 'BCB', ipPos: { x: 0.27, y: 0.21 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(CL)', oopRole: 'WCB', oopPos: { x: 0.31, y: 0.22 },
       },
       {
-        id: 'ccb', slotIndex: 2, slotLabel: '拖后中卫', group: 'CB',
-        ipPosLabel: 'DC', ipRole: 'BPD', ipPos: { x: 0.50, y: 0.19 },
-        oopPosLabel: 'DCL', oopRole: 'CCB', oopPos: { x: 0.39, y: 0.25 },
+        id: 'ccb', slotIndex: 2, slotLabel: '中路中卫', lineGroup: 'DEF',
+        ipPosGroup: 'DC', ipPosLabel: 'D(C)', ipRole: 'CB', ipPos: { x: 0.50, y: 0.19 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(C)', oopRole: 'SCB', oopPos: { x: 0.50, y: 0.24 },
       },
       {
-        id: 'rcb', slotIndex: 3, slotLabel: '右中卫', group: 'WCB',
-        ipPosLabel: 'DCR', ipRole: 'WCB', ipPos: { x: 0.75, y: 0.21 },
-        oopPosLabel: 'DCR', oopRole: 'SCB', oopPos: { x: 0.61, y: 0.25 },
+        id: 'rcb', slotIndex: 3, slotLabel: '右中卫', lineGroup: 'DEF',
+        ipPosGroup: 'DC', ipPosLabel: 'D(CR)', ipRole: 'WCB', ipPos: { x: 0.73, y: 0.21 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(CR)', oopRole: 'WCB', oopPos: { x: 0.69, y: 0.22 },
       },
       {
-        id: 'ldm', slotIndex: 4, slotLabel: '左后腰(节拍器)', group: 'DM',
-        ipPosLabel: 'DML', ipRole: 'DLP', ipPos: { x: 0.37, y: 0.36 },
-        oopPosLabel: 'MCL', oopRole: 'SDM', oopPos: { x: 0.39, y: 0.43 },
+        id: 'ldm', slotIndex: 4, slotLabel: '左后腰(节拍器)', lineGroup: 'MID',
+        ipPosGroup: 'DM', ipPosLabel: 'DM(L)', ipRole: 'DLP', ipPos: { x: 0.38, y: 0.36 },
+        oopPosGroup: 'DM', oopPosLabel: 'DM(L)', oopRole: 'SDM', oopPos: { x: 0.39, y: 0.36 },
       },
       {
-        id: 'rdm', slotIndex: 5, slotLabel: '右后腰(扫荡)', group: 'DM',
-        ipPosLabel: 'DMR', ipRole: 'DM', ipPos: { x: 0.63, y: 0.36 },
-        oopPosLabel: 'DR', oopRole: 'PFB', oopPos: { x: 0.84, y: 0.28 },
+        id: 'rdm', slotIndex: 5, slotLabel: '右后腰(引擎)', lineGroup: 'MID',
+        ipPosGroup: 'DM', ipPosLabel: 'DM(R)', ipRole: 'BBM', ipPos: { x: 0.62, y: 0.37 },
+        oopPosGroup: 'DM', oopPosLabel: 'DM(R)', oopRole: 'PDM', oopPos: { x: 0.61, y: 0.37 },
       },
       {
-        id: 'lw', slotIndex: 6, slotLabel: '左边锋', group: 'WIDE',
-        ipPosLabel: 'AML', ipRole: 'W', ipPos: { x: 0.12, y: 0.57 },
-        oopPosLabel: 'ML', oopRole: 'TW', oopPos: { x: 0.15, y: 0.46 },
+        id: 'lwb', slotIndex: 6, slotLabel: '左边翼卫', lineGroup: 'DEF',
+        ipPosGroup: 'WB', ipPosLabel: 'WB(L)', ipRole: 'AWB', ipPos: { x: 0.11, y: 0.54 },
+        oopPosGroup: 'FB', oopPosLabel: 'D(L)', oopRole: 'HFB', oopPos: { x: 0.13, y: 0.23 },
       },
       {
-        id: 'lam', slotIndex: 7, slotLabel: '左肋前腰', group: 'AM',
-        ipPosLabel: 'AMCL', ipRole: 'AP', ipPos: { x: 0.36, y: 0.55 },
-        oopPosLabel: 'MCR', oopRole: 'PM', oopPos: { x: 0.61, y: 0.43 },
+        id: 'lam', slotIndex: 7, slotLabel: '左肋前腰(影锋)', lineGroup: 'ATT',
+        ipPosGroup: 'AMC', ipPosLabel: 'AM(CL)', ipRole: 'SS', ipPos: { x: 0.35, y: 0.57 },
+        oopPosGroup: 'AMLR', oopPosLabel: 'AM(L)', oopRole: 'TW', oopPos: { x: 0.21, y: 0.48 },
       },
       {
-        id: 'ram', slotIndex: 8, slotLabel: '右肋前腰', group: 'AM',
-        ipPosLabel: 'AMCR', ipRole: 'AM', ipPos: { x: 0.64, y: 0.55 },
-        oopPosLabel: 'STR', oopRole: 'PF', oopPos: { x: 0.61, y: 0.61 },
+        id: 'ram', slotIndex: 8, slotLabel: '右肋前腰(大脑)', lineGroup: 'ATT',
+        ipPosGroup: 'AMC', ipPosLabel: 'AM(CR)', ipRole: 'AP', ipPos: { x: 0.64, y: 0.56 },
+        oopPosGroup: 'AMLR', oopPosLabel: 'AM(R)', oopRole: 'W', oopPos: { x: 0.79, y: 0.50 },
       },
       {
-        id: 'rw', slotIndex: 9, slotLabel: '右边锋', group: 'WIDE',
-        ipPosLabel: 'AMR', ipRole: 'W', ipPos: { x: 0.88, y: 0.57 },
-        oopPosLabel: 'MR', oopRole: 'TW', oopPos: { x: 0.85, y: 0.46 },
+        id: 'rwb', slotIndex: 9, slotLabel: '右边翼卫', lineGroup: 'DEF',
+        ipPosGroup: 'WB', ipPosLabel: 'WB(R)', ipRole: 'WB', ipPos: { x: 0.89, y: 0.52 },
+        oopPosGroup: 'FB', oopPosLabel: 'D(R)', oopRole: 'PFB', oopPos: { x: 0.87, y: 0.26 },
       },
       {
-        id: 'st', slotIndex: 10, slotLabel: '中锋', group: 'ST',
-        ipPosLabel: 'ST', ipRole: 'AF', ipPos: { x: 0.50, y: 0.72 },
-        oopPosLabel: 'STL', oopRole: 'PF', oopPos: { x: 0.39, y: 0.61 },
+        id: 'st', slotIndex: 10, slotLabel: '中锋', lineGroup: 'ATT',
+        ipPosGroup: 'ST', ipPosLabel: 'ST(C)', ipRole: 'DLF', ipPos: { x: 0.50, y: 0.71 },
+        oopPosGroup: 'ST', oopPosLabel: 'ST(C)', oopRole: 'CFD', oopPos: { x: 0.50, y: 0.61 },
       },
     ],
   },
 
   'pne-pragmatic': {
     id: 'pne-pragmatic',
-    name: '3-2-4-1 务实控场·强队版',
+    name: '翼卫版 3-2-4-1 · 务实抗强',
     shortName: '务实抗强',
     badge: '打强队',
-    tagline: '有球保留3-2-4-1传控基因 ↔ 无球严密 5-4-1 中位锁肋',
-    ipFormationName: '3-2-4-1',
-    oopFormationName: '5-4-1 中位锁肋',
-    mentality: 4, // 平衡
+    tagline: '有球双留守后腰稳控 3-2-4-1 ↔ 无球 5-2-2-1 边补锁肋',
+    ipFormationName: '3-2-4-1 (稳固底座)',
+    oopFormationName: '5-2-2-1 中位锁肋',
+    mentality: 4, // 攻守平衡
     philosophy:
-      '面对降班马或冲超强队时，有球依然坚持 3-2-4-1 稳健倒脚不盲目开大脚，但把右后腰换成锚人（A）巩固剩余防守；丢球后双边锋（TW→HFB）深撤落成 5-4-1 双层中位铁链，锁死对方最致命的肋部直塞。',
-    whenToUse: '客战英冠前六、杯赛踢英超中上游球队，或领先后需要稳控局面防反扑。',
+      '客战强队与冲超对手的务实方案：IP 右后腰改回纯留守 DM 与 DLP 组成铁血 3+2 底座，双翼卫改为更讲纪律的 WB，锋线改 CHF 斜插打强队身后；OOP 启用双 CWCB + 双 HWB + WCDM 补边后腰，彻底锁死强队两翼爆点与 10 号肋部。',
+    whenToUse: '客战英冠前六、强强对话或领先后需要稳固局面防对手反扑。',
     instructions: {
       inPossession: {
-        passingDirectness: 3, // 标准传球（短传为主，有机会敢直传）
-        tempo: 3, // 标准节奏
-        width: 3, // 标准宽度（保持队形紧凑防丢失）
-        playOutOfDefence: true,
-        workBallIntoBox: false,
-        focusThroughMiddle: true,
-        overlapWings: false,
-        lowCrosses: true,
-        beMoreExpressive: false,
-      },
-      transition: {
-        onLoss: 'regroup',
-        onWin: 'counter',
-        gkDistribution: 'dm',
+        passingDirectness: 3, // 标准
+        tempo: 3, // 标准
+        timeWasting: 'standard',
+        attackingTransition: 'counter', // 防守反击
+        attackingWidth: 3, // 标准
+        playForSetPieces: 'keep',
+        creativeFreedom: 'balanced',
+        buildUpStrategy: 'play-through', // 穿透压迫
+        goalKicks: 'short',
+        gkDistribution: 'cb',
+        supportingRuns: 'balanced',
+        dribbling: 'balanced',
+        progressThrough: 'balanced',
+        passReception: 'space', // 多传空当
+        patience: 'standard',
+        shotsFromDistance: 'balanced',
+        crossingStyle: 'low',
+        gkDistributionSpeed: 'balanced',
       },
       outOfPossession: {
-        lineOfEngagement: 2, // 中位防线
-        defensiveLine: 2, // 标准防线
-        triggerPress: 2, // 标准压迫（不乱扑）
+        lineOfEngagement: 'mid', // 中位逼抢
+        defensiveLine: 3, // 标准
+        triggerPress: 3, // 标准
+        defensiveTransition: 'regroup', // 重整阵型
+        tackling: 'standard',
+        crossEngagement: 'stop', // 阻止传中
+        pressingTrap: 'outside', // 逼走边路
         preventShortGk: false,
-        trapOutside: true,
-        stepUpMore: false,
+        defensiveLineBehaviour: 'drop-off', // 收缩更多防身后
       },
     },
     slots: [
       {
-        id: 'gk', slotIndex: 0, slotLabel: '门将', group: 'GK',
-        ipPosLabel: 'GK', ipRole: 'SK', ipPos: { x: 0.50, y: 0.065 },
-        oopPosLabel: 'GK', oopRole: 'LHK', oopPos: { x: 0.50, y: 0.06 },
+        id: 'gk', slotIndex: 0, slotLabel: '门将', lineGroup: 'GK',
+        ipPosGroup: 'GK', ipPosLabel: 'GK', ipRole: 'BGK', ipPos: { x: 0.50, y: 0.065 },
+        oopPosGroup: 'GK', oopPosLabel: 'GK', oopRole: 'SK', oopPos: { x: 0.50, y: 0.075 },
       },
       {
-        id: 'lcb', slotIndex: 1, slotLabel: '左中卫', group: 'WCB',
-        ipPosLabel: 'DCL', ipRole: 'WCB', ipPos: { x: 0.27, y: 0.20 },
-        oopPosLabel: 'DCL', oopRole: 'CWCB', oopPos: { x: 0.31, y: 0.20 },
+        id: 'lcb', slotIndex: 1, slotLabel: '左中卫', lineGroup: 'DEF',
+        ipPosGroup: 'DC', ipPosLabel: 'D(CL)', ipRole: 'WCB', ipPos: { x: 0.27, y: 0.20 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(CL)', oopRole: 'CWCB', oopPos: { x: 0.31, y: 0.20 },
       },
       {
-        id: 'ccb', slotIndex: 2, slotLabel: '拖后中卫', group: 'CB',
-        ipPosLabel: 'DC', ipRole: 'BPD', ipPos: { x: 0.50, y: 0.18 },
-        oopPosLabel: 'DC', oopRole: 'CCB', oopPos: { x: 0.50, y: 0.18 },
+        id: 'ccb', slotIndex: 2, slotLabel: '拖后中卫', lineGroup: 'DEF',
+        ipPosGroup: 'DC', ipPosLabel: 'D(C)', ipRole: 'BCB', ipPos: { x: 0.50, y: 0.18 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(C)', oopRole: 'CCB', oopPos: { x: 0.50, y: 0.18 },
       },
       {
-        id: 'rcb', slotIndex: 3, slotLabel: '右中卫', group: 'WCB',
-        ipPosLabel: 'DCR', ipRole: 'WCB', ipPos: { x: 0.73, y: 0.20 },
-        oopPosLabel: 'DCR', oopRole: 'CWCB', oopPos: { x: 0.69, y: 0.20 },
+        id: 'rcb', slotIndex: 3, slotLabel: '右中卫', lineGroup: 'DEF',
+        ipPosGroup: 'DC', ipPosLabel: 'D(CR)', ipRole: 'WCB', ipPos: { x: 0.73, y: 0.20 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(CR)', oopRole: 'CWCB', oopPos: { x: 0.69, y: 0.20 },
       },
       {
-        id: 'ldm', slotIndex: 4, slotLabel: '左后腰(组织)', group: 'DM',
-        ipPosLabel: 'DML', ipRole: 'DLP', ipPos: { x: 0.38, y: 0.34 },
-        oopPosLabel: 'MCL', oopRole: 'SDM', oopPos: { x: 0.40, y: 0.36 },
+        id: 'ldm', slotIndex: 4, slotLabel: '左后腰(组织)', lineGroup: 'MID',
+        ipPosGroup: 'DM', ipPosLabel: 'DM(L)', ipRole: 'DLP', ipPos: { x: 0.38, y: 0.34 },
+        oopPosGroup: 'DM', oopPosLabel: 'DM(L)', oopRole: 'WCDM', oopPos: { x: 0.39, y: 0.34 },
       },
       {
-        id: 'rdm', slotIndex: 5, slotLabel: '右后腰(锚人)', group: 'DM',
-        ipPosLabel: 'DMR', ipRole: 'A', ipPos: { x: 0.62, y: 0.33 },
-        oopPosLabel: 'MCR', oopRole: 'SDM', oopPos: { x: 0.60, y: 0.36 },
+        id: 'rdm', slotIndex: 5, slotLabel: '右后腰(保险丝)', lineGroup: 'MID',
+        ipPosGroup: 'DM', ipPosLabel: 'DM(R)', ipRole: 'DM', ipPos: { x: 0.62, y: 0.34 },
+        oopPosGroup: 'DM', oopPosLabel: 'DM(R)', oopRole: 'SDM', oopPos: { x: 0.61, y: 0.33 },
       },
       {
-        id: 'lw', slotIndex: 6, slotLabel: '左边翼', group: 'WIDE',
-        ipPosLabel: 'AML', ipRole: 'W', ipPos: { x: 0.13, y: 0.54 },
-        oopPosLabel: 'DL', oopRole: 'HFB', oopPos: { x: 0.13, y: 0.23 },
+        id: 'lwb', slotIndex: 6, slotLabel: '左边翼卫', lineGroup: 'DEF',
+        ipPosGroup: 'WB', ipPosLabel: 'WB(L)', ipRole: 'WB', ipPos: { x: 0.12, y: 0.49 },
+        oopPosGroup: 'WB', oopPosLabel: 'WB(L)', oopRole: 'HWB', oopPos: { x: 0.13, y: 0.24 },
       },
       {
-        id: 'lam', slotIndex: 7, slotLabel: '左肋前腰', group: 'AM',
-        ipPosLabel: 'AMCL', ipRole: 'AP', ipPos: { x: 0.36, y: 0.52 },
-        oopPosLabel: 'ML', oopRole: 'TM', oopPos: { x: 0.21, y: 0.38 },
+        id: 'lam', slotIndex: 7, slotLabel: '左肋组织核', lineGroup: 'ATT',
+        ipPosGroup: 'AMC', ipPosLabel: 'AM(CL)', ipRole: 'AP', ipPos: { x: 0.35, y: 0.54 },
+        oopPosGroup: 'AMC', oopPosLabel: 'AM(CL)', oopRole: 'TAM', oopPos: { x: 0.34, y: 0.44 },
       },
       {
-        id: 'ram', slotIndex: 8, slotLabel: '右肋影锋', group: 'AM',
-        ipPosLabel: 'AMCR', ipRole: 'SS', ipPos: { x: 0.64, y: 0.54 },
-        oopPosLabel: 'MR', oopRole: 'TM', oopPos: { x: 0.79, y: 0.38 },
+        id: 'ram', slotIndex: 8, slotLabel: '右肋突击手', lineGroup: 'ATT',
+        ipPosGroup: 'AMC', ipPosLabel: 'AM(CR)', ipRole: 'CHM', ipPos: { x: 0.65, y: 0.55 },
+        oopPosGroup: 'AMC', oopPosLabel: 'AM(CR)', oopRole: 'COAM', oopPos: { x: 0.64, y: 0.50 },
       },
       {
-        id: 'rw', slotIndex: 9, slotLabel: '右边翼', group: 'WIDE',
-        ipPosLabel: 'AMR', ipRole: 'IW', ipPos: { x: 0.87, y: 0.54 },
-        oopPosLabel: 'DR', oopRole: 'HFB', oopPos: { x: 0.87, y: 0.23 },
+        id: 'rwb', slotIndex: 9, slotLabel: '右边翼卫', lineGroup: 'DEF',
+        ipPosGroup: 'WB', ipPosLabel: 'WB(R)', ipRole: 'WB', ipPos: { x: 0.88, y: 0.49 },
+        oopPosGroup: 'WB', oopPosLabel: 'WB(R)', oopRole: 'HWB', oopPos: { x: 0.87, y: 0.24 },
       },
       {
-        id: 'st', slotIndex: 10, slotLabel: '反击支点中锋', group: 'ST',
-        ipPosLabel: 'ST', ipRole: 'DLF', ipPos: { x: 0.50, y: 0.68 },
-        oopPosLabel: 'ST', oopRole: 'CO', oopPos: { x: 0.50, y: 0.53 },
+        id: 'st', slotIndex: 10, slotLabel: '肋部突击中锋', lineGroup: 'ATT',
+        ipPosGroup: 'ST', ipPosLabel: 'ST(C)', ipRole: 'CHF', ipPos: { x: 0.50, y: 0.71 },
+        oopPosGroup: 'ST', oopPosLabel: 'ST(C)', oopRole: 'TCF', oopPos: { x: 0.50, y: 0.56 },
       },
     ],
   },
 
   'pne-counter': {
     id: 'pne-counter',
-    name: '3-2-4-1 豪门客场·低位防反',
+    name: '翼卫版 3-2-4-1 · 低位防反',
     shortName: '低位防反',
     badge: '抗豪门',
-    tagline: '低位 5-3-2 双层铁桶 + CO/SO 双反击支点直捣身后',
-    ipFormationName: '3-2-4-1 快速纵深',
-    oopFormationName: '5-3-2 低位防反',
-    mentality: 3, // 谨慎
+    tagline: '低位 5-4-1 铁桶门线防守 + COCF 单箭头极速反击',
+    ipFormationName: '3-2-4-1 (快速纵深)',
+    oopFormationName: '5-4-1 低位铁桶',
+    mentality: 3, // 小心谨慎
     philosophy:
-      '升超踢 Big6 或足总杯遇豪门时的救命套路！无球彻底回收 5-3-2 低位封死禁区，门将改 LHK 专注门线，前场故意保留 AF(CO) 与 SS(SO) 两大反击支点不参与深防，一断球立刻由 DLP 长传直击对手高位边卫身后！',
-    whenToUse: '实力明显弱于对手的客场硬仗、杯赛打英超豪门、或 75 分钟后死守 1 球领先。',
+      '足总杯踢英超 Big6 或客场守 1-0 救命套路！无球彻底收回 5-4-1 双层低位大巴，门将切 LGK 专注门线扑救，双翼卫变 HFB 固守边线，双前腰全回追成 TW 填满边前卫线；前场单留 COCF 中路支点中锋不深防，一断球立刻直塞/长传反击！',
+    whenToUse: '客战英超豪门、杯赛以弱胜强，或最后 20 分钟守住领先优势。',
     instructions: {
       inPossession: {
-        passingDirectness: 4, // 偏直接（抓反击纵深）
-        tempo: 4, // 偏快节奏
-        width: 3, // 标准宽度
-        playOutOfDefence: false,
-        workBallIntoBox: false,
-        focusThroughMiddle: false,
-        overlapWings: false,
-        lowCrosses: true,
-        beMoreExpressive: false,
-      },
-      transition: {
-        onLoss: 'regroup',
-        onWin: 'counter',
-        gkDistribution: 'long-counter',
+        passingDirectness: 4, // 尽量直传
+        tempo: 4, // 加快节奏
+        timeWasting: 'standard',
+        attackingTransition: 'counter', // 防守反击
+        attackingWidth: 3,
+        playForSetPieces: 'set-pieces', // 造定位球
+        creativeFreedom: 'disciplined', // 严守纪律
+        buildUpStrategy: 'bypass', // 越过压迫
+        goalKicks: 'long', // 长传
+        gkDistribution: 'flanks', // 两翼
+        supportingRuns: 'balanced',
+        dribbling: 'balanced',
+        progressThrough: 'flanks', // 两翼
+        passReception: 'space', // 多传空当
+        patience: 'early-crosses', // 尽早传中
+        shotsFromDistance: 'balanced',
+        crossingStyle: 'low',
+        gkDistributionSpeed: 'quick', // 快速分球
       },
       outOfPossession: {
-        lineOfEngagement: 1, // 低位收缩
-        defensiveLine: 1, // 低位防线
-        triggerPress: 2, // 进区再上抢
+        lineOfEngagement: 'low', // 低位逼抢
+        defensiveLine: 2, // 更加靠后
+        triggerPress: 2, // 减少紧逼
+        defensiveTransition: 'regroup', // 重整阵型
+        tackling: 'stay-on-feet', // 站位防守
+        crossEngagement: 'invite', // 放任传中（缩禁区）
+        pressingTrap: 'outside', // 逼走边路
         preventShortGk: false,
-        trapOutside: true,
-        stepUpMore: false,
+        defensiveLineBehaviour: 'drop-off', // 收缩更多
       },
     },
     slots: [
       {
-        id: 'gk', slotIndex: 0, slotLabel: '门线门将', group: 'GK',
-        ipPosLabel: 'GK', ipRole: 'BPGK', ipPos: { x: 0.50, y: 0.06 },
-        oopPosLabel: 'GK', oopRole: 'LHK', oopPos: { x: 0.50, y: 0.055 },
+        id: 'gk', slotIndex: 0, slotLabel: '门线门将', lineGroup: 'GK',
+        ipPosGroup: 'GK', ipPosLabel: 'GK', ipRole: 'GK', ipPos: { x: 0.50, y: 0.06 },
+        oopPosGroup: 'GK', oopPosLabel: 'GK', oopRole: 'LGK', oopPos: { x: 0.50, y: 0.055 },
       },
       {
-        id: 'lcb', slotIndex: 1, slotLabel: '左中卫', group: 'WCB',
-        ipPosLabel: 'DCL', ipRole: 'CB', ipPos: { x: 0.28, y: 0.18 },
-        oopPosLabel: 'DCL', oopRole: 'CWCB', oopPos: { x: 0.31, y: 0.165 },
+        id: 'lcb', slotIndex: 1, slotLabel: '左中卫', lineGroup: 'DEF',
+        ipPosGroup: 'DC', ipPosLabel: 'D(CL)', ipRole: 'CB', ipPos: { x: 0.28, y: 0.18 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(CL)', oopRole: 'CWCB', oopPos: { x: 0.31, y: 0.17 },
       },
       {
-        id: 'ccb', slotIndex: 2, slotLabel: '中路清道夫', group: 'CB',
-        ipPosLabel: 'DC', ipRole: 'BPD', ipPos: { x: 0.50, y: 0.165 },
-        oopPosLabel: 'DC', oopRole: 'CCB', oopPos: { x: 0.50, y: 0.15 },
+        id: 'ccb', slotIndex: 2, slotLabel: '中路清道夫', lineGroup: 'DEF',
+        ipPosGroup: 'DC', ipPosLabel: 'D(C)', ipRole: 'BCB', ipPos: { x: 0.50, y: 0.165 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(C)', oopRole: 'CCB', oopPos: { x: 0.50, y: 0.155 },
       },
       {
-        id: 'rcb', slotIndex: 3, slotLabel: '右中卫', group: 'WCB',
-        ipPosLabel: 'DCR', ipRole: 'CB', ipPos: { x: 0.72, y: 0.18 },
-        oopPosLabel: 'DCR', oopRole: 'CWCB', oopPos: { x: 0.69, y: 0.165 },
+        id: 'rcb', slotIndex: 3, slotLabel: '右中卫', lineGroup: 'DEF',
+        ipPosGroup: 'DC', ipPosLabel: 'D(CR)', ipRole: 'CB', ipPos: { x: 0.72, y: 0.18 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(CR)', oopRole: 'CWCB', oopPos: { x: 0.69, y: 0.17 },
       },
       {
-        id: 'ldm', slotIndex: 4, slotLabel: '长传发牌手', group: 'DM',
-        ipPosLabel: 'DML', ipRole: 'DLP', ipPos: { x: 0.38, y: 0.32 },
-        oopPosLabel: 'MCL', oopRole: 'SDM', oopPos: { x: 0.34, y: 0.31 },
+        id: 'ldm', slotIndex: 4, slotLabel: '长传发牌手', lineGroup: 'MID',
+        ipPosGroup: 'DM', ipPosLabel: 'DM(L)', ipRole: 'DLP', ipPos: { x: 0.38, y: 0.32 },
+        oopPosGroup: 'DM', oopPosLabel: 'DM(L)', oopRole: 'SDM', oopPos: { x: 0.39, y: 0.31 },
       },
       {
-        id: 'rdm', slotIndex: 5, slotLabel: '弧顶绞肉机', group: 'DM',
-        ipPosLabel: 'DMR', ipRole: 'BWM', ipPos: { x: 0.62, y: 0.31 },
-        oopPosLabel: 'MC', oopRole: 'SDM', oopPos: { x: 0.50, y: 0.29 },
+        id: 'rdm', slotIndex: 5, slotLabel: '补防后腰', lineGroup: 'MID',
+        ipPosGroup: 'DM', ipPosLabel: 'DM(R)', ipRole: 'DM', ipPos: { x: 0.62, y: 0.31 },
+        oopPosGroup: 'DM', oopPosLabel: 'DM(R)', oopRole: 'WCDM', oopPos: { x: 0.61, y: 0.31 },
       },
       {
-        id: 'lw', slotIndex: 6, slotLabel: '左边翼卫', group: 'WIDE',
-        ipPosLabel: 'AML', ipRole: 'W', ipPos: { x: 0.13, y: 0.51 },
-        oopPosLabel: 'DL', oopRole: 'HFB', oopPos: { x: 0.14, y: 0.19 },
+        id: 'lwb', slotIndex: 6, slotLabel: '左边翼卫', lineGroup: 'DEF',
+        ipPosGroup: 'WB', ipPosLabel: 'WB(L)', ipRole: 'WB', ipPos: { x: 0.12, y: 0.48 },
+        oopPosGroup: 'FB', oopPosLabel: 'D(L)', oopRole: 'HFB', oopPos: { x: 0.14, y: 0.19 },
       },
       {
-        id: 'lam', slotIndex: 7, slotLabel: '左肋推进器', group: 'AM',
-        ipPosLabel: 'AMCL', ipRole: 'AP', ipPos: { x: 0.36, y: 0.50 },
-        oopPosLabel: 'MCR', oopRole: 'PDM', oopPos: { x: 0.66, y: 0.31 },
+        id: 'lam', slotIndex: 7, slotLabel: '左肋推进器', lineGroup: 'ATT',
+        ipPosGroup: 'AMC', ipPosLabel: 'AM(CL)', ipRole: 'AP', ipPos: { x: 0.35, y: 0.50 },
+        oopPosGroup: 'MLR', oopPosLabel: 'M(L)', oopRole: 'TWM', oopPos: { x: 0.19, y: 0.34 },
       },
       {
-        id: 'ram', slotIndex: 8, slotLabel: '右肋拉边支点', group: 'AM',
-        ipPosLabel: 'AMCR', ipRole: 'SS', ipPos: { x: 0.65, y: 0.56 },
-        oopPosLabel: 'STR', oopRole: 'SO', oopPos: { x: 0.67, y: 0.48 },
+        id: 'ram', slotIndex: 8, slotLabel: '右肋反击快马', lineGroup: 'ATT',
+        ipPosGroup: 'AMC', ipPosLabel: 'AM(CR)', ipRole: 'SS', ipPos: { x: 0.65, y: 0.56 },
+        oopPosGroup: 'MLR', oopPosLabel: 'M(R)', oopRole: 'WOWM', oopPos: { x: 0.81, y: 0.39 },
       },
       {
-        id: 'rw', slotIndex: 9, slotLabel: '右边翼卫', group: 'WIDE',
-        ipPosLabel: 'AMR', ipRole: 'W', ipPos: { x: 0.87, y: 0.51 },
-        oopPosLabel: 'DR', oopRole: 'HFB', oopPos: { x: 0.86, y: 0.19 },
+        id: 'rwb', slotIndex: 9, slotLabel: '右边翼卫', lineGroup: 'DEF',
+        ipPosGroup: 'WB', ipPosLabel: 'WB(R)', ipRole: 'WB', ipPos: { x: 0.88, y: 0.48 },
+        oopPosGroup: 'FB', oopPosLabel: 'D(R)', oopRole: 'HFB', oopPos: { x: 0.86, y: 0.19 },
       },
       {
-        id: 'st', slotIndex: 10, slotLabel: '单刀快马', group: 'ST',
-        ipPosLabel: 'ST', ipRole: 'AF', ipPos: { x: 0.50, y: 0.71 },
-        oopPosLabel: 'STL', oopRole: 'CO', oopPos: { x: 0.42, y: 0.51 },
+        id: 'st', slotIndex: 10, slotLabel: '反击单刀中锋', lineGroup: 'ATT',
+        ipPosGroup: 'ST', ipPosLabel: 'ST(C)', ipRole: 'CHF', ipPos: { x: 0.50, y: 0.72 },
+        oopPosGroup: 'ST', oopPosLabel: 'ST(C)', oopRole: 'COCF', oopPos: { x: 0.50, y: 0.52 },
       },
     ],
   },
 
   'pne-breaker': {
     id: 'pne-breaker',
-    name: '3-2-4-1 破大巴·极端压迫',
-    shortName: '破大巴攻坚',
+    name: '翼卫版 3-2-4-1 · 破大巴攻坚',
+    shortName: '破大巴',
     badge: '攻坚战',
-    tagline: '套上边中卫 OCB + 前插后腰 VOL 化身 3-1-5-1 围攻禁区',
-    ipFormationName: '3-2-4-1 (攻击态3-1-5-1)',
-    oopFormationName: '3-2-5 极限反抢',
+    tagline: '双 AWB + 套边中卫 OCB + BBP 后插上围攻铁桶禁区',
+    ipFormationName: '3-2-4-1 (全员压上)',
+    oopFormationName: '5-2-2-1 极限反抢',
     mentality: 6, // 进攻
     philosophy:
-      '专治弱队摆 5-4-1 / 5-3-2 铁桶阵！边中卫升级为套上中卫（OCB）与边锋打边路 2v1，右后腰改为全能前插（VOL）与双 10 号（AP+SS）一起冲击禁区形成 5 点包抄，丢球 5 秒内极限围抢把对手按死在 30 米区域。',
-    whenToUse: '主场打保级队铁桶阵迟迟打不开局面、或比分落后急需强攻扳平。',
+      '专治保级队 5-3-2 / 5-4-1 密集大巴！双翼卫全部升级 AWB 拉到极限边线，右侧中卫改 OCB 套边形成局部 2v1，右后腰升 BBP 全能组织核心前插弧顶连线并延迟进禁区，锋线切 P 抢点型前锋专吃低平球倒三角！',
+    whenToUse: '主场面对深度铁桶阵久攻不下，或下半场比分落后全力反扑。',
     instructions: {
       inPossession: {
-        passingDirectness: 1, // 极短渗透
-        tempo: 4, // 偏快转移调动铁桶
-        width: 5, // 极宽拉散五后卫
-        playOutOfDefence: true,
-        workBallIntoBox: true,
-        focusThroughMiddle: false,
-        overlapWings: true,
-        lowCrosses: true,
-        beMoreExpressive: true,
-      },
-      transition: {
-        onLoss: 'counter-press',
-        onWin: 'counter',
+        passingDirectness: 1, // 极短传
+        tempo: 4, // 加快节奏
+        timeWasting: 'less', // 减少拖延
+        attackingTransition: 'standard',
+        attackingWidth: 5, // 大幅拉开
+        playForSetPieces: 'keep',
+        creativeFreedom: 'expressive', // 更富表现
+        buildUpStrategy: 'play-through', // 穿透压迫
+        goalKicks: 'short',
         gkDistribution: 'cb',
+        supportingRuns: 'underlap-both', // 两侧肋部
+        dribbling: 'encourage', // 鼓励盘带
+        progressThrough: 'balanced',
+        passReception: 'feet', // 传脚下破铁桶
+        patience: 'work-box', // 做入禁区
+        shotsFromDistance: 'discourage', // 劝止盲目远射
+        crossingStyle: 'low', // 低平球传中
+        gkDistributionSpeed: 'quick',
       },
       outOfPossession: {
-        lineOfEngagement: 3,
-        defensiveLine: 4, // 极高防线
-        triggerPress: 4, // 极限压迫
-        preventShortGk: true,
-        trapOutside: false,
-        stepUpMore: true,
+        lineOfEngagement: 'high', // 高位逼抢
+        defensiveLine: 5, // 大幅压上
+        triggerPress: 5, // 大幅增加
+        defensiveTransition: 'counter-press', // 立刻反抢
+        tackling: 'standard',
+        crossEngagement: 'stop',
+        pressingTrap: 'balanced',
+        preventShortGk: true, // 干扰门将短传
+        defensiveLineBehaviour: 'step-up', // 积极前压造越位
       },
     },
     slots: [
       {
-        id: 'gk', slotIndex: 0, slotLabel: '门将', group: 'GK',
-        ipPosLabel: 'GK', ipRole: 'SK', ipPos: { x: 0.50, y: 0.08 },
-        oopPosLabel: 'GK', oopRole: 'SK', oopPos: { x: 0.50, y: 0.11 },
+        id: 'gk', slotIndex: 0, slotLabel: '门将', lineGroup: 'GK',
+        ipPosGroup: 'GK', ipPosLabel: 'GK', ipRole: 'BGK', ipPos: { x: 0.50, y: 0.08 },
+        oopPosGroup: 'GK', oopPosLabel: 'GK', oopRole: 'SK', oopPos: { x: 0.50, y: 0.11 },
       },
       {
-        id: 'lcb', slotIndex: 1, slotLabel: '左套上中卫', group: 'WCB',
-        ipPosLabel: 'DCL', ipRole: 'OCB', ipPos: { x: 0.21, y: 0.28 },
-        oopPosLabel: 'DCL', oopRole: 'SWCB', oopPos: { x: 0.24, y: 0.34 },
+        id: 'lcb', slotIndex: 1, slotLabel: '左中卫', lineGroup: 'DEF',
+        ipPosGroup: 'DC', ipPosLabel: 'D(CL)', ipRole: 'WCB', ipPos: { x: 0.24, y: 0.25 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(CL)', oopRole: 'SWCB', oopPos: { x: 0.29, y: 0.30 },
       },
       {
-        id: 'ccb', slotIndex: 2, slotLabel: '拖后核心中卫', group: 'CB',
-        ipPosLabel: 'DC', ipRole: 'BPD', ipPos: { x: 0.50, y: 0.24 },
-        oopPosLabel: 'DC', oopRole: 'CCB', oopPos: { x: 0.50, y: 0.31 },
+        id: 'ccb', slotIndex: 2, slotLabel: '拖后核心中卫', lineGroup: 'DEF',
+        ipPosGroup: 'DC', ipPosLabel: 'D(C)', ipRole: 'BCB', ipPos: { x: 0.50, y: 0.23 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(C)', oopRole: 'CCB', oopPos: { x: 0.50, y: 0.28 },
       },
       {
-        id: 'rcb', slotIndex: 3, slotLabel: '右套上中卫', group: 'WCB',
-        ipPosLabel: 'DCR', ipRole: 'OCB', ipPos: { x: 0.79, y: 0.28 },
-        oopPosLabel: 'DCR', oopRole: 'SWCB', oopPos: { x: 0.76, y: 0.34 },
+        id: 'rcb', slotIndex: 3, slotLabel: '右套边中卫', lineGroup: 'DEF',
+        ipPosGroup: 'DC', ipPosLabel: 'D(CR)', ipRole: 'OCB', ipPos: { x: 0.78, y: 0.29 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(CR)', oopRole: 'SWCB', oopPos: { x: 0.71, y: 0.30 },
       },
       {
-        id: 'ldm', slotIndex: 4, slotLabel: '单核节拍器', group: 'DM',
-        ipPosLabel: 'DML', ipRole: 'DLP', ipPos: { x: 0.42, y: 0.42 },
-        oopPosLabel: 'DML', oopRole: 'SDM', oopPos: { x: 0.40, y: 0.47 },
+        id: 'ldm', slotIndex: 4, slotLabel: '单核节拍器', lineGroup: 'MID',
+        ipPosGroup: 'DM', ipPosLabel: 'DM(L)', ipRole: 'DLP', ipPos: { x: 0.40, y: 0.41 },
+        oopPosGroup: 'DM', oopPosLabel: 'DM(L)', oopRole: 'SDM', oopPos: { x: 0.40, y: 0.43 },
       },
       {
-        id: 'rdm', slotIndex: 5, slotLabel: '后插上后腰', group: 'DM',
-        ipPosLabel: 'DMR', ipRole: 'VOL', ipPos: { x: 0.62, y: 0.47 },
-        oopPosLabel: 'DMR', oopRole: 'PDM', oopPos: { x: 0.60, y: 0.48 },
+        id: 'rdm', slotIndex: 5, slotLabel: '全能组织后腰', lineGroup: 'MID',
+        ipPosGroup: 'DM', ipPosLabel: 'DM(R)', ipRole: 'BBP', ipPos: { x: 0.62, y: 0.45 },
+        oopPosGroup: 'DM', oopPosLabel: 'DM(R)', oopRole: 'PDM', oopPos: { x: 0.60, y: 0.44 },
       },
       {
-        id: 'lw', slotIndex: 6, slotLabel: '左拉边翼锋', group: 'WIDE',
-        ipPosLabel: 'AML', ipRole: 'W', ipPos: { x: 0.10, y: 0.65 },
-        oopPosLabel: 'AML', oopRole: 'TW', oopPos: { x: 0.14, y: 0.62 },
+        id: 'lwb', slotIndex: 6, slotLabel: '左靠前翼卫', lineGroup: 'DEF',
+        ipPosGroup: 'WB', ipPosLabel: 'WB(L)', ipRole: 'AWB', ipPos: { x: 0.09, y: 0.62 },
+        oopPosGroup: 'WB', oopPosLabel: 'WB(L)', oopRole: 'PWB', oopPos: { x: 0.13, y: 0.36 },
       },
       {
-        id: 'lam', slotIndex: 7, slotLabel: '左肋大脑', group: 'AM',
-        ipPosLabel: 'AMCL', ipRole: 'AP', ipPos: { x: 0.33, y: 0.61 },
-        oopPosLabel: 'AMCL', oopRole: 'PM', oopPos: { x: 0.35, y: 0.64 },
+        id: 'lam', slotIndex: 7, slotLabel: '左肋组织大脑', lineGroup: 'ATT',
+        ipPosGroup: 'AMC', ipPosLabel: 'AM(CL)', ipRole: 'AP', ipPos: { x: 0.34, y: 0.60 },
+        oopPosGroup: 'AMC', oopPosLabel: 'AM(CL)', oopRole: 'AM', oopPos: { x: 0.34, y: 0.56 },
       },
       {
-        id: 'ram', slotIndex: 8, slotLabel: '右肋影锋', group: 'AM',
-        ipPosLabel: 'AMCR', ipRole: 'SS', ipPos: { x: 0.67, y: 0.64 },
-        oopPosLabel: 'AMCR', oopRole: 'PM', oopPos: { x: 0.65, y: 0.64 },
+        id: 'ram', slotIndex: 8, slotLabel: '右肋二前锋', lineGroup: 'ATT',
+        ipPosGroup: 'AMC', ipPosLabel: 'AM(CR)', ipRole: 'SS', ipPos: { x: 0.66, y: 0.63 },
+        oopPosGroup: 'AMC', oopPosLabel: 'AM(CR)', oopRole: 'AM', oopPos: { x: 0.66, y: 0.56 },
       },
       {
-        id: 'rw', slotIndex: 9, slotLabel: '右内切终结者', group: 'WIDE',
-        ipPosLabel: 'AMR', ipRole: 'IF', ipPos: { x: 0.88, y: 0.66 },
-        oopPosLabel: 'AMR', oopRole: 'TW', oopPos: { x: 0.86, y: 0.62 },
+        id: 'rwb', slotIndex: 9, slotLabel: '右靠前翼卫', lineGroup: 'DEF',
+        ipPosGroup: 'WB', ipPosLabel: 'WB(R)', ipRole: 'AWB', ipPos: { x: 0.91, y: 0.62 },
+        oopPosGroup: 'WB', oopPosLabel: 'WB(R)', oopRole: 'PWB', oopPos: { x: 0.87, y: 0.36 },
       },
       {
-        id: 'st', slotIndex: 10, slotLabel: '禁区杀手', group: 'ST',
-        ipPosLabel: 'ST', ipRole: 'AF', ipPos: { x: 0.50, y: 0.77 },
-        oopPosLabel: 'ST', oopRole: 'PF', oopPos: { x: 0.50, y: 0.74 },
+        id: 'st', slotIndex: 10, slotLabel: '禁区抢点中锋', lineGroup: 'ATT',
+        ipPosGroup: 'ST', ipPosLabel: 'ST(C)', ipRole: 'P', ipPos: { x: 0.50, y: 0.77 },
+        oopPosGroup: 'ST', oopPosLabel: 'ST(C)', oopRole: 'TCF', oopPos: { x: 0.50, y: 0.68 },
       },
     ],
   },
@@ -402,13 +435,14 @@ export function cloneTactic(t: TacticConfig): TacticConfig {
     ...t,
     instructions: {
       inPossession: { ...t.instructions.inPossession },
-      transition: { ...t.instructions.transition },
       outOfPossession: { ...t.instructions.outOfPossession },
     },
     slots: t.slots.map((s) => ({
       ...s,
       ipPos: { ...s.ipPos },
       oopPos: { ...s.oopPos },
+      ipCustomPIs: s.ipCustomPIs ? { ...s.ipCustomPIs } : undefined,
+      oopCustomPIs: s.oopCustomPIs ? { ...s.oopCustomPIs } : undefined,
     })),
   };
 }

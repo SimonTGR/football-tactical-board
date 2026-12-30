@@ -1,8 +1,8 @@
+export type AppMode = 'fm26' | 'static';
+
 export type MentalityLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type Scale5 = 1 | 2 | 3 | 4 | 5;
-export type Scale3 = 1 | 2 | 3;
-export type Scale4 = 1 | 2 | 3 | 4;
 
 export type BoardMode = 'simulate' | 'ip' | 'oop' | 'morph';
 
@@ -14,15 +14,42 @@ export type TacticPresetId =
   | 'pne-counter'
   | 'pne-breaker';
 
-export type PositionGroup = 'GK' | 'CB' | 'WCB' | 'DM' | 'AM' | 'WIDE' | 'ST';
+/**
+ * 10 official FM26 positional strata.
+ * Each player slot holds an independent IP group and OOP group because FM26
+ * decouples In Possession and Out of Possession formations completely.
+ */
+export type SlotPositionGroup =
+  | 'GK'
+  | 'FB'
+  | 'WB'
+  | 'DC'
+  | 'DM'
+  | 'MC'
+  | 'MLR'
+  | 'AMLR'
+  | 'AMC'
+  | 'ST';
+
+export interface RoleInstructionBinding {
+  key: string;
+  label: string;
+  value: string;
+}
 
 export interface RoleDefinition {
   code: string;
   nameZh: string;
+  shortZh?: string;
   nameEn: string;
   phase: 'ip' | 'oop';
-  groups: PositionGroup[];
+  groups: SlotPositionGroup[];
+  conditionNote?: string;
+  traits: string[];
+  lockedPIs: RoleInstructionBinding[];
+  presetPIs?: RoleInstructionBinding[];
   summary: string;
+  keyAttrs: string[];
 }
 
 export interface Point {
@@ -33,46 +60,80 @@ export interface Point {
 export interface TacticalSlot {
   id: string;
   slotIndex: number; // 0..10
-  slotLabel: string; // e.g. 门将, 左边中卫, 左后腰, 左肋前腰
-  group: PositionGroup;
-  ipPosLabel: string; // e.g. GK, DCL, DM(L), AMC(L)
-  ipRole: string; // e.g. SK, WCB, BPD, DLP, AP, W, AF
+  slotLabel: string; // e.g. 门将, 左边翼卫, 左中卫, 拖后组织核心
+  lineGroup: 'GK' | 'DEF' | 'MID' | 'ATT';
+  ipPosGroup: SlotPositionGroup;
+  ipPosLabel: string; // e.g. GK, WB(L), D(C), DM, AM(C), ST(C)
+  ipRole: string; // Exact FM26 IP role code (e.g. BGK, BCB, AWB, DLP, SS, AP, DLF)
   ipPos: Point; // Normalized 0..1 x (left->right), y (0 = own goal bottom -> 1 = opp goal top)
-  oopPosLabel: string; // e.g. GK, DL, DML, ML
-  oopRole: string; // e.g. LHK, SWCB, CCB, SDM, TW, PM, CO
-  oopPos: Point; // Normalized 0..1 x, y (0 = own goal bottom -> 1 = opp goal top)
+  oopPosGroup: SlotPositionGroup;
+  oopPosLabel: string; // e.g. GK, D(L), D(C), DM, AM(L), ST(C)
+  oopRole: string; // Exact FM26 OOP role code (e.g. SK, HFB, WCB, SCB, SDM, PDM, TW, CFD)
+  oopPos: Point;
+  ipCustomPIs?: Record<string, string>;
+  oopCustomPIs?: Record<string, string>;
 }
 
+/**
+ * Complete 18 official FM26 In Possession Team Instruction cards
+ * (verified verbatim against FM26 Simplified Chinese client screenshots).
+ */
 export interface InPossessionInstructions {
-  passingDirectness: Scale5; // 1 极短 -> 5 长传
-  tempo: Scale5; // 1 极慢 -> 5 极快
-  width: Scale5; // 1 极窄 -> 5 极宽
-  playOutOfDefence: boolean;
-  workBallIntoBox: boolean;
-  focusThroughMiddle: boolean; // 重点肋部/中路渗透
-  overlapWings: boolean; // 边路套上
-  lowCrosses: boolean; // 低平球传中
-  beMoreExpressive: boolean; // 鼓励自由发挥
+  passingDirectness: Scale5; // 1 极短传 | 2 尽量短传 | 3 标准 | 4 尽量直传 | 5 长传
+  tempo: Scale5; // 1 极慢节奏 | 2 放慢节奏 | 3 标准 | 4 加快节奏 | 5 极快节奏
+  timeWasting: 'less' | 'standard' | 'more'; // 拖延时间
+  attackingTransition: 'hold' | 'standard' | 'counter'; // 进攻转换: 保持阵型 | 标准 | 防守反击
+  attackingWidth: Scale5; // 1 大幅收缩 | 2 相对收缩 | 3 标准 | 4 相对拉开 | 5 大幅拉开
+  playForSetPieces: 'keep' | 'set-pieces'; // 造定位球: 保持球权 | 造定位球
+  creativeFreedom: 'disciplined' | 'balanced' | 'expressive'; // 创造力
+  buildUpStrategy: 'play-through' | 'balanced' | 'bypass'; // 进攻启动战术
+  goalKicks: 'short' | 'mixed' | 'long'; // 球门球
+  gkDistribution:
+    | 'balanced'
+    | 'cb'
+    | 'fb'
+    | 'flanks'
+    | 'playmaker'
+    | 'tf'
+    | 'over-def'; // 门将出球
+  supportingRuns:
+    | 'balanced'
+    | 'overlap-l'
+    | 'overlap-r'
+    | 'overlap-both'
+    | 'underlap-l'
+    | 'underlap-r'
+    | 'underlap-both'; // 支援跑动（套边/肋部）
+  dribbling: 'discourage' | 'balanced' | 'encourage'; // 盘带
+  progressThrough: 'balanced' | 'middle' | 'left' | 'right' | 'flanks'; // 向前推进
+  passReception: 'feet' | 'balanced' | 'space'; // 接球
+  patience: 'early-crosses' | 'standard' | 'work-box'; // 耐心
+  shotsFromDistance: 'discourage' | 'balanced' | 'encourage'; // 远程轰门
+  crossingStyle: 'balanced' | 'floated' | 'whipped' | 'low'; // 传中类型
+  gkDistributionSpeed: 'slow' | 'balanced' | 'quick'; // 门将分球(速度)
 }
 
-export interface TransitionInstructions {
-  onLoss: 'counter-press' | 'regroup'; // 丢球反抢 / 重整阵型
-  onWin: 'counter' | 'hold-shape'; // 立即反击 / 保持阵型
-  gkDistribution: 'cb' | 'dm' | 'long-counter'; // 短传中卫 / 传给后腰 / 快发反击
-}
-
+/**
+ * Complete 9 official FM26 Out of Possession Team Instruction cards
+ * (verified verbatim against FM26 Simplified Chinese client screenshots).
+ */
 export interface OutOfPossessionInstructions {
-  lineOfEngagement: Scale3; // 1 低位 / 2 中位 / 3 高位逼抢
-  defensiveLine: Scale4; // 1 低位 / 2 标准 / 3 高位 / 4 极高
-  triggerPress: Scale4; // 1 更少 / 2 标准 / 3 更频繁 / 4 极限压迫
-  preventShortGk: boolean; // 紧逼对方门将短传
-  trapOutside: boolean; // 引导向边路（锁死中路肋部）
-  stepUpMore: boolean; // 主动造越位上抢
+  lineOfEngagement: 'low' | 'mid' | 'high'; // 遭遇线: 低位逼抢 | 中位逼抢 | 高位逼抢
+  defensiveLine: Scale5; // 后防线: 1 大幅退守 | 2 更加靠后 | 3 标准 | 4 更加压上 | 5 大幅压上
+  triggerPress: Scale5; // 触发紧逼: 1 大幅减少 | 2 减少紧逼 | 3 标准 | 4 更多紧逼 | 5 大幅增加
+  defensiveTransition: 'regroup' | 'standard' | 'counter-press'; // 防守转换
+  tackling: 'stay-on-feet' | 'standard' | 'get-stuck-in'; // 抢断
+  crossEngagement: 'stop' | 'balanced' | 'invite'; // 传中防御
+  pressingTrap: 'inside' | 'balanced' | 'outside'; // 压迫陷阱
+  preventShortGk: boolean; // 门将短传出球 (干扰)
+  defensiveLineBehaviour: 'step-up' | 'balanced' | 'drop-off'; // 后防线行为
 }
 
+/**
+ * FM26 abolished the separate "In Transition" tab — everything lives cleanly in IP + OOP.
+ */
 export interface TeamInstructions {
   inPossession: InPossessionInstructions;
-  transition: TransitionInstructions;
   outOfPossession: OutOfPossessionInstructions;
 }
 
@@ -82,8 +143,8 @@ export interface TacticConfig {
   shortName: string;
   badge: string;
   tagline: string;
-  ipFormationName: string; // e.g. 3-2-4-1
-  oopFormationName: string; // e.g. 4-4-2 / 5-4-1 / 5-3-2
+  ipFormationName: string; // e.g. 3-2-4-1 (翼卫版)
+  oopFormationName: string; // e.g. 5-2-3 / 5-2-2-1 高位压迫
   mentality: MentalityLevel;
   philosophy: string;
   whenToUse: string;
@@ -96,7 +157,6 @@ export interface OpponentPlayer {
   slotIndex: number;
   role: string;
   roleZh: string;
-  /** Normalized x (0..1 left->right), y (0 = home goal bottom .. 1 = away goal top) */
   basePos: Point;
   pressPos: Point;
   defendPos: Point;
@@ -113,8 +173,8 @@ export interface OpponentFormation {
 export interface MatchupAdvice {
   recommendedPresetId: TacticPresetId;
   headline: string;
-  midfieldBattle: string; // e.g. "4v2 魔方压制"
-  buildupBattle: string; // e.g. "3+2 破双前锋逼抢"
+  midfieldBattle: string;
+  buildupBattle: string;
   flankRisk: '低' | '中' | '高';
   counterThreat: '低' | '中' | '高';
   keyPoints: {
@@ -130,7 +190,6 @@ export interface MatchupAdvice {
     roleOverrides?: Record<number, { ipRole?: string; oopRole?: string }>;
     instructionPatch?: {
       inPossession?: Partial<InPossessionInstructions>;
-      transition?: Partial<TransitionInstructions>;
       outOfPossession?: Partial<OutOfPossessionInstructions>;
     };
   };
@@ -146,15 +205,45 @@ export interface SimFrame {
   commentary: string;
   subHint: string;
   isOopPhase: boolean;
-  /** 11 home normalized positions (x: 0..1, y: 0=bottom goal .. 1=top goal) */
   homePos: Point[];
-  /** 11 away normalized positions */
   awayPos: Point[];
   ball: Point;
-  /** Optional tactical highlight overlays active in this frame */
   passArrow?: { from: Point; to: Point; dashed?: boolean; curved?: boolean };
   runArrows?: { from: Point; to: Point }[];
-  highlightBoxIndices?: number[]; // Home player indices forming tactical polygon (e.g. box midfield)
-  pressTarget?: Point; // Pulsing press ring on ball carrier during OOP
+  highlightBoxIndices?: number[];
+  pressTarget?: Point;
   isShot?: boolean;
+}
+
+// ==================== PURE STATIC TACTICAL BOARD TYPES ====================
+
+export type StaticFormationId =
+  | '3-2-4-1'
+  | '5-2-2-1'
+  | '4-2-3-1'
+  | '4-3-3'
+  | '4-4-2'
+  | '4-4-2-diamond'
+  | '3-5-2'
+  | '5-3-2'
+  | '4-1-4-1'
+  | '4-2-4';
+
+export type StaticBoardTool = 'drag' | 'pass' | 'run' | 'defend';
+
+export interface StaticToken {
+  id: string;
+  team: 'home' | 'away';
+  index: number;
+  code: string;
+  labelZh: string;
+  pos: Point;
+  isGk?: boolean;
+}
+
+export interface StaticArrow {
+  id: string;
+  kind: 'pass' | 'run' | 'defend';
+  from: Point;
+  to: Point;
 }
