@@ -65,6 +65,8 @@ export interface SimulatorStore {
   // ==================== FM26 SIMULATOR STATE ====================
   activePresetId: TacticPresetId;
   tactic: TacticConfig;
+  previousTactic: TacticConfig | null;
+  previousOpponentId: OpponentFormationId | null;
   opponentId: OpponentFormationId;
   autoAdaptOpponent: boolean;
   lastAutoAdaptedFor: OpponentFormationId | null;
@@ -157,6 +159,8 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
 
   activePresetId: 'pne-possession',
   tactic: cloneTactic(PRESTON_TACTICS['pne-possession']),
+  previousTactic: null,
+  previousOpponentId: null,
   opponentId: '4-2-3-1',
   autoAdaptOpponent: true,
   lastAutoAdaptedFor: '4-2-3-1',
@@ -202,10 +206,13 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   },
 
   selectPreset: (id) => {
+    const prev = cloneTactic(get().tactic);
     const next = cloneTactic(PRESTON_TACTICS[id]);
     set({
       activePresetId: id,
       tactic: next,
+      previousTactic: prev,
+      previousOpponentId: get().opponentId,
       lastAutoAdaptedFor: null,
       selectedSlotIndex: null,
       editingSlotIndex: null,
@@ -223,6 +230,8 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   setOpponentId: (opponentId) => {
     const s = get();
     if (s.autoAdaptOpponent) {
+      const prevSnap = cloneTactic(s.tactic);
+      const prevOpp = s.opponentId;
       const { nextPresetId, nextTactic } = applyMatchupConfig(
         s.activePresetId,
         s.tactic,
@@ -232,6 +241,8 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
         opponentId,
         activePresetId: nextPresetId,
         tactic: nextTactic,
+        previousTactic: prevSnap,
+        previousOpponentId: prevOpp,
         lastAutoAdaptedFor: opponentId,
         selectedSlotIndex: null,
         editingSlotIndex: null,
@@ -328,6 +339,8 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
 
   applyQuickMatchupCounter: () => {
     const s = get();
+    const prevSnap = cloneTactic(s.tactic);
+    const prevOpp = s.opponentId;
     const { nextPresetId, nextTactic } = applyMatchupConfig(
       s.activePresetId,
       s.tactic,
@@ -336,6 +349,8 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     set({
       activePresetId: nextPresetId,
       tactic: nextTactic,
+      previousTactic: prevSnap,
+      previousOpponentId: prevOpp,
       lastAutoAdaptedFor: s.opponentId,
       boardMode: 'simulate',
       isPlaying: true,

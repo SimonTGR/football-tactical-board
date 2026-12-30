@@ -1439,8 +1439,11 @@ export const IP_PI_CATALOG: PiCatalogItem[] = [
   { key: 'passingRisk', label: '传球风险', options: ['标准', '更多冒险传球', '更少冒险传球'] },
   { key: 'passingStrategy', label: '传球策略', options: ['标准', '尽量短传', '更多直传'] },
   { key: 'dribblingFreq', label: '盘带频率', options: ['标准', '增加盘带', '减少带球'] },
+  { key: 'dribblingDir', label: '盘带方向', options: ['标准', '内切带球', '沿边路带球'] },
   { key: 'holdUpBall', label: '拿住球', options: ['否', '是'] },
   { key: 'shoot', label: '射门', options: ['标准', '增加射门', '减少射门'] },
+  { key: 'crossFrom', label: '传中位置', options: ['标准', '下底传中', '45°提前传中'] },
+  { key: 'crossingStrategy', label: '传中落点', options: ['标准', '找站桩中锋', '前点', '中路', '后点'] },
 ];
 
 export const OOP_PI_CATALOG: PiCatalogItem[] = [
