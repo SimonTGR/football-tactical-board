@@ -3,8 +3,8 @@
 @layer base {
   :root {
     color-scheme: light;
-    --font-display: "Barlow Condensed", "DIN Alternate", "Arial Narrow", "PingFang SC", sans-serif;
-    --font-sans: "Plus Jakarta Sans", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", system-ui, sans-serif;
+    --font-display: "Barlow Condensed", "DIN Alternate", "Arial Narrow", "Noto Sans SC", "PingFang SC", sans-serif;
+    --font-sans: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", system-ui, sans-serif;
 
     /* Editorial Navy + Warm Stone Studio Tokens (High Contrast, Zero Glare) */
     --bg-navy: #14243e;
@@ -27,6 +27,8 @@
     padding: 0;
     overflow: hidden;
     font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: subpixel-antialiased;
     background: var(--bg-stage);
     color: var(--ink-primary);
   }
@@ -180,7 +182,7 @@ dialog.fm-dialog {
   margin: auto;
 }
 dialog.fm-dialog.fm-dialog-wide {
-  max-width: min(94vw, 720px);
+  max-width: min(94vw, 790px);
 }
 dialog.fm-dialog:modal {
   overscroll-behavior: contain;
