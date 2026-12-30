@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Lightbulb, ShieldAlert, Sparkles, Zap } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Lightbulb, ShieldAlert, Sparkles, Zap } from 'lucide-react';
 import { MATCHUP_GUIDES, OPPONENT_FORMATIONS } from '../data/opponents';
 import { PRESTON_TACTICS } from '../data/prestonTactics';
 import { describeDynamicAttackShape } from '../engine/simulator';
+import { auditTactic } from '../engine/tacticAudit';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 
 type RightTab = 'plan' | 'diff';
@@ -54,6 +55,7 @@ export const MatchupPanel: React.FC = () => {
   const guide = MATCHUP_GUIDES[opponentId];
   const recommendedPreset = PRESTON_TACTICS[guide.recommendedPresetId];
   const shapeInfo = useMemo(() => describeDynamicAttackShape(tactic), [tactic]);
+  const auditIssues = useMemo(() => auditTactic(tactic, opponentId), [tactic, opponentId]);
   const isAdaptedNow = lastAutoAdaptedFor === opponentId;
 
   const flankRisk = RISK_META[guide.flankRisk];
@@ -85,12 +87,22 @@ export const MatchupPanel: React.FC = () => {
 
           {/* Crisp Adaptation Status Bar */}
           <div className="pt-2 border-t border-[#e6e1d7] flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#047857] truncate">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span
+              className={`inline-flex items-center gap-1.5 text-[11.5px] font-extrabold truncate ${
+                auditIssues.length > 0 ? 'text-[#b45309]' : 'text-[#047857]'
+              }`}
+            >
+              {auditIssues.length > 0 ? (
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              )}
               <span className="truncate">
-                {isAdaptedNow
-                  ? `已自动适配克制 ${opp.label}`
-                  : `实时进攻态 ${shapeInfo.attackShape}`}
+                {auditIssues.length > 0
+                  ? `引擎检出 ${auditIssues.length} 项结构风险`
+                  : isAdaptedNow
+                    ? `0 冲突 · 已适配克制 ${opp.label}`
+                    : `0 冲突 · 阵容结构健康`}
               </span>
             </span>
             <span className="font-display text-xs font-extrabold px-2 py-0.5 rounded-md bg-[#047857] text-white shrink-0">
@@ -149,6 +161,36 @@ export const MatchupPanel: React.FC = () => {
             <Zap className="w-3.5 h-3.5 fill-current text-amber-200" aria-hidden="true" />
             <span>{guide.quickApplyLabel}</span>
           </button>
+        )}
+
+        {/* Live FM26 Tactical Health Diagnostics (only expands when user introduces real conflicts!) */}
+        {auditIssues.length > 0 && (
+          <div className="space-y-1.5 animate-fade-slide">
+            {auditIssues.map((issue) => (
+              <div
+                key={issue.id}
+                className={`p-2.5 rounded-xl border text-xs space-y-1 ${
+                  issue.severity === 'error'
+                    ? 'bg-[#fdf2f4] border-[#f2b8c3] border-l-4 border-l-[#dc2626]'
+                    : 'bg-[#fef7e6] border-[#edd096] border-l-4 border-l-[#d97706]'
+                }`}
+              >
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                      issue.severity === 'error'
+                        ? 'bg-[#dc2626] text-white'
+                        : 'bg-[#d97706] text-white'
+                    }`}
+                  >
+                    {issue.category}
+                  </span>
+                  <span className="font-bold text-[#1c252c] leading-snug">{issue.title}</span>
+                </div>
+                <p className="text-[11.5px] text-[#4b5867] leading-relaxed">{issue.detail}</p>
+              </div>
+            ))}
+          </div>
         )}
 
         {rightTab === 'plan' ? (

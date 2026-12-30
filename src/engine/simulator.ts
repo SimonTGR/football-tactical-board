@@ -125,20 +125,28 @@ export function describeDynamicAttackShape(tactic: TacticConfig): {
       ? '2-3-4-1 出球（ACB 前提腰位）'
       : '3-2 底座（+BGK 6人出球）';
 
-  if (hasOcb && surgingDms >= 1) {
+    if (hasOcb && surgingDms >= 1) {
     return {
-      attackShape: '2-1-6-1 / 2-2-5-1',
+      attackShape: '2-1-6-1 极限围攻',
       buildupShape,
-      restDefence: '余防 2+1（极激进围攻）',
-      keyMechanism: 'OCB 套边叠加双翼卫 + 后腰前插，六人冲击铁桶禁区',
+      restDefence: '余防 2+1（极激进，建议把同侧后腰改为留守 DM）',
+      keyMechanism: 'OCB 套边叠加后腰前插导致通道风险偏高，仅限最后时刻搏命使用',
+    };
+  }
+  if (hasOcb && invertedWbs >= 1) {
+    return {
+      attackShape: '2-2-5-1 错位围攻',
+      buildupShape,
+      restDefence: '余防 2+2（IWB 内收保护右肋，4–5 人兜底）',
+      keyMechanism: 'OCB 独占边线套上，同侧 IWB 内收补腰位 + DM 兜底，五走廊各占 1 人零重叠！',
     };
   }
   if (hasOcb) {
     return {
       attackShape: '2-2-5-1',
       buildupShape,
-      restDefence: '余防 2+2（边路强攻态）',
-      keyMechanism: '套边中卫 OCB 压入进攻三区制造边路 2v1，余下双中卫+双腰兜底',
+      restDefence: '余防 2+2（双中卫 + 双后腰兜底）',
+      keyMechanism: '套边中卫 OCB 压入进攻三区制造边路 2v1，双后腰留守稳固转换',
     };
   }
   if (surgingDms >= 1 && invertedWbs === 0) {
@@ -453,8 +461,12 @@ function synthesizeInPossessionShape(
   }
   // If OCB overlaps on right, RWB tucks slightly inward or high corner to create clean 2v1 triangle
   if (rcbOverlaps && !rwbInverts) {
-    rwbX = 0.80;
-    rwbY = Math.min(0.87, rwbY + 0.05 * f);
+    rwbX = 0.78;
+    rwbY = Math.min(0.86, rwbY + 0.04 * f);
+  } else if (rcbOverlaps && rwbInverts) {
+    // True positional-play symmetry: OCB owns touchline, IWB tucks into right-DM pocket providing rock-solid rest defence!
+    rwbX = 0.65;
+    rwbY = dmBaseY + 0.06 * p;
   }
 
   pts[6] = { x: lwbX, y: lwbY };
@@ -486,6 +498,11 @@ function synthesizeInPossessionShape(
   } else if (r[7] === 'CHM') {
     lamX -= 0.04 * p;
     lamY = amBaseY + 0.08 * p + 0.06 * f;
+  } else if (r[7] === 'AM') {
+    lamY = amBaseY + 0.035 * p + 0.05 * f;
+  } else if (r[7] === 'FR') {
+    lamX += 0.06 * ballSideBias * p;
+    lamY = amBaseY + 0.015 * p;
   } else if (r[7] === 'AP') {
     lamY = amBaseY - 0.01 * p + 0.02 * f; // arrives late, never crowds box
   }
@@ -496,6 +513,11 @@ function synthesizeInPossessionShape(
   } else if (r[8] === 'CHM') {
     ramX += 0.04 * p;
     ramY = amBaseY + 0.08 * p + 0.06 * f;
+  } else if (r[8] === 'AM') {
+    ramY = amBaseY + 0.035 * p + 0.05 * f;
+  } else if (r[8] === 'FR') {
+    ramX += 0.06 * ballSideBias * p;
+    ramY = amBaseY + 0.015 * p;
   } else if (r[8] === 'AP') {
     ramY = amBaseY - 0.015 * p + 0.015 * f; // stays cleanly at edge of box / D
   }
