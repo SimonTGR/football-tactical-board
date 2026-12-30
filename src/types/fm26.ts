@@ -216,6 +216,49 @@ export interface MatchupAdvice {
   };
 }
 
+export type OpponentBlockHeight = 'high' | 'mid' | 'low';
+
+export type HighPressSchemeId =
+  | 'm2m-6'          // P1: 三线人盯人（6人+压迫小组）
+  | 'box-shadow'     // P2: 4人盒压 + 弧线影子遮挡 + 单侧锁死（后场留+1中卫）
+  | 'fb-jump'        // P3: 非对称边锋压中卫 + 同侧边卫长距跳防翼卫
+  | 'wb-jump'        // P4: 五后卫边翼卫跳防 + 三中卫集体侧滑（阿莫林/格拉斯纳）
+  | 'wcb-jump'       // P5: 五后卫外侧边中卫跨线跳防（加斯佩里尼式极致人盯人）
+  | 'inzaghi-rotate'; // P6: 5-3-2 双锋封腰 + 三中场区域轮转绞杀（小因扎吉）
+
+export interface Fm26OppositionInstruction {
+  targetPos: string; // e.g. 'AM(C) 前腰', 'AM(L/R) 双边锋'
+  tightMarking?: '始终' | '从不';
+  triggerPress?: '始终' | '从不';
+  tackling?: '凶狠' | '正常' | '谨慎';
+  showOntoFoot?: '弱势脚' | '左脚' | '右脚';
+  reason: string;
+}
+
+export interface CoverShadowOverlay {
+  from: Point;
+  toward: Point;
+  length?: number;
+  halfAngleDeg?: number;
+  label?: string;
+}
+
+export interface SpaceZoneOverlay {
+  center: Point;
+  rx: number;
+  ry: number;
+  label: string;
+  tone?: 'emerald' | 'amber';
+}
+
+export interface SecondaryPassArrow {
+  from: Point;
+  to: Point;
+  stepBadge?: string;
+  curved?: boolean;
+  dashed?: boolean;
+}
+
 export type SimPhaseId = 'buildup' | 'progression' | 'finishing' | 'oop-transition';
 
 export interface SimFrame {
@@ -233,8 +276,12 @@ export interface SimFrame {
   homePos: Point[];
   awayPos: Point[];
   ball: Point;
-  passArrow?: { from: Point; to: Point; dashed?: boolean; curved?: boolean };
+  passArrow?: { from: Point; to: Point; dashed?: boolean; curved?: boolean; stepBadge?: string };
+  secondaryArrows?: SecondaryPassArrow[];
   runArrows?: { from: Point; to: Point }[];
+  pressVectors?: { from: Point; to: Point; label?: string }[];
+  coverShadows?: CoverShadowOverlay[];
+  spaceZones?: SpaceZoneOverlay[];
   highlightBoxIndices?: number[];
   pressTarget?: Point;
   isShot?: boolean;

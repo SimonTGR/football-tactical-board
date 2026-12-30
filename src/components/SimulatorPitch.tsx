@@ -33,6 +33,8 @@ import { FreshPitchSvg } from './FreshPitchSvg';
 export const SimulatorPitch: React.FC = () => {
   const tactic = useSimulatorStore((s) => s.tactic);
   const opponentId = useSimulatorStore((s) => s.opponentId);
+  const opponentBlock = useSimulatorStore((s) => s.opponentBlock);
+  const highPressScheme = useSimulatorStore((s) => s.highPressScheme);
   const boardMode = useSimulatorStore((s) => s.boardMode);
   const showZones = useSimulatorStore((s) => s.showZones);
   const showOpponent = useSimulatorStore((s) => s.showOpponent);
@@ -59,7 +61,10 @@ export const SimulatorPitch: React.FC = () => {
 
   const opponent = OPPONENT_FORMATIONS[opponentId];
 
-  const frames = useMemo(() => buildSimulationFrames(tactic, opponentId), [tactic, opponentId]);
+  const frames = useMemo(
+    () => buildSimulationFrames(tactic, opponentId, opponentBlock, highPressScheme),
+    [tactic, opponentId, opponentBlock, highPressScheme]
+  );
   const shapeInfo = useMemo(() => describeDynamicAttackShape(tactic), [tactic]);
   const scopeDurationMs = useMemo(
     () => getLocalDurationMs(frames, simLoopMode, activeStudyPhase),
@@ -70,11 +75,11 @@ export const SimulatorPitch: React.FC = () => {
   const elapsedRef = useRef(0);
   const lastTsRef = useRef<number | null>(null);
 
-  // Reset to start of active chapter when switching opponent, preset, or loop mode
+  // Reset to start of active chapter when switching opponent, block, pressing scheme, preset, or loop mode
   useEffect(() => {
     elapsedRef.current = 0;
     setElapsedMs(0);
-  }, [opponentId, tactic.id, simLoopMode]);
+  }, [opponentId, opponentBlock, highPressScheme, tactic.id, simLoopMode]);
 
   // Handle explicit chapter jumps across all 3 modes ('attack' | 'phase' | 'full')
   useEffect(() => {
@@ -151,9 +156,13 @@ export const SimulatorPitch: React.FC = () => {
     const rawAway =
       boardMode === 'oop'
         ? opponent.players.map((p) => ({ x: p.basePos.x, y: Math.max(0.28, p.basePos.y - 0.16) }))
-        : opponent.players.map((p) => p.basePos);
+        : opponentBlock === 'high'
+          ? opponent.players.map((p) => p.pressPos)
+          : opponentBlock === 'low'
+            ? opponent.players.map((p) => p.defendPos)
+            : opponent.players.map((p) => p.basePos);
     return separateAwayFromHome(rawAway, displayHomeNorm);
-  }, [boardMode, simSample.awayPos, opponent.players, displayHomeNorm]);
+  }, [boardMode, simSample.awayPos, opponent.players, opponentBlock, displayHomeNorm]);
 
   const displayBallSvg = normToSvg(
     boardMode === 'simulate'
@@ -456,9 +465,150 @@ export const SimulatorPitch: React.FC = () => {
               </g>
             )}
 
-            {/* Layer 5: Dynamic Pass & Run Arrows during 2D Simulation */}
+            {/* Layer 5: Modern Pressing Overlays (Cover Shadows, Space Zones, Jump Vectors) + Dynamic Pass & Run Arrows */}
             {boardMode === 'simulate' && showTrails && (
               <g className="pointer-events-none">
+                {/* 5A: Cover Shadow Cones (Red Translucent Tactical Wedges Blocking Passing Lanes) */}
+                {simSample.frame.coverShadows?.map((cs, idx) => {
+                  const p0 = normToSvg(cs.from);
+                  const pT = normToSvg(cs.toward);
+                  const angle = Math.atan2(pT.y - p0.y, pT.x - p0.x);
+                  const lenPx = (cs.length ?? 0.20) * PITCH.FIELD_H;
+                  const halfRad = ((cs.halfAngleDeg ?? 18) * Math.PI) / 180;
+                  const x1 = p0.x + Math.cos(angle - halfRad) * lenPx;
+                  const y1 = p0.y + Math.sin(angle - halfRad) * lenPx;
+                  const x2 = p0.x + Math.cos(angle + halfRad) * lenPx;
+                  const y2 = p0.y + Math.sin(angle + halfRad) * lenPx;
+                  const lx = p0.x + Math.cos(angle) * (lenPx * 0.92);
+                  const ly = p0.y + Math.sin(angle) * (lenPx * 0.92) - 16;
+                  const lw = cs.label ? Math.max(66, cs.label.length * 11.5 + 14) : 0;
+
+                  return (
+                    <g key={`shadow-${idx}`}>
+                      <path
+                        d={`M ${p0.x} ${p0.y} L ${x1} ${y1} Q ${(x1 + x2) / 2 + Math.cos(angle) * 14} ${(y1 + y2) / 2 + Math.sin(angle) * 14} ${x2} ${y2} Z`}
+                        fill="rgba(220, 38, 38, 0.25)"
+                        stroke="rgba(252, 165, 165, 0.85)"
+                        strokeWidth={1.8}
+                        strokeDasharray="5 4"
+                      />
+                      {cs.label && (
+                        <g transform={`translate(${lx}, ${ly})`}>
+                          <rect
+                            x={-lw / 2}
+                            y={-10}
+                            width={lw}
+                            height={20}
+                            rx={10}
+                            fill="rgba(127, 29, 29, 0.90)"
+                            stroke="rgba(254, 202, 202, 0.55)"
+                            strokeWidth={1}
+                          />
+                          <text
+                            y={0.6}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fill="#FEF2F2"
+                            fontSize={11}
+                            fontWeight={700}
+                          >
+                            {cs.label}
+                          </text>
+                        </g>
+                      )}
+                    </g>
+                  );
+                })}
+
+                {/* 5B: Target Vacuum & Exploit Space Zones */}
+                {simSample.frame.spaceZones?.map((sz, idx) => {
+                  const c = normToSvg(sz.center);
+                  const rx = sz.rx * PITCH.FIELD_W;
+                  const ry = sz.ry * PITCH.FIELD_H;
+                  const isAmber = sz.tone === 'amber';
+                  const lw = Math.max(76, sz.label.length * 11.5 + 16);
+                  return (
+                    <g key={`zone-${idx}`} transform={`translate(${c.x}, ${c.y})`}>
+                      <ellipse
+                        rx={rx}
+                        ry={ry}
+                        fill={isAmber ? 'rgba(250, 204, 21, 0.22)' : 'rgba(52, 211, 153, 0.22)'}
+                        stroke={isAmber ? '#FDE047' : '#6EE7B7'}
+                        strokeWidth={2.2}
+                        strokeDasharray="7 5"
+                      />
+                      <rect
+                        x={-lw / 2}
+                        y={-11}
+                        width={lw}
+                        height={22}
+                        rx={11}
+                        fill="rgba(15, 23, 42, 0.88)"
+                        stroke={isAmber ? 'rgba(253, 224, 71, 0.65)' : 'rgba(110, 231, 183, 0.65)'}
+                        strokeWidth={1.1}
+                      />
+                      <text
+                        y={0.6}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fill={isAmber ? '#FEF08A' : '#A7F3D0'}
+                        fontSize={11.5}
+                        fontWeight={700}
+                      >
+                        {sz.label}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {/* 5C: Opponent Jump-Press / Lateral-Slide Vectors */}
+                {simSample.frame.pressVectors?.map((pv, idx) => {
+                  const a = normToSvg(pv.from);
+                  const b = normToSvg(pv.to);
+                  if (Math.hypot(b.x - a.x, b.y - a.y) < 12) return null;
+                  const head = computeArrowHead(a.x, a.y, b.x, b.y, 14);
+                  const mx = (a.x + b.x) / 2;
+                  const my = (a.y + b.y) / 2;
+                  return (
+                    <g key={`pv-${idx}`} filter="url(#arrow-shadow)">
+                      <line
+                        x1={a.x}
+                        y1={a.y}
+                        x2={head.shaftEndX}
+                        y2={head.shaftEndY}
+                        stroke="#FCA5A5"
+                        strokeWidth={3.2}
+                        strokeDasharray="6 5"
+                        strokeLinecap="round"
+                      />
+                      <polygon points={head.polygon} fill="#F87171" />
+                      {pv.label && (
+                        <g transform={`translate(${mx}, ${my})`}>
+                          <rect
+                            x={-34}
+                            y={-9.5}
+                            width={68}
+                            height={19}
+                            rx={9.5}
+                            fill="rgba(153, 27, 27, 0.9)"
+                          />
+                          <text
+                            y={0.6}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fill="#FEE2E2"
+                            fontSize={10.5}
+                            fontWeight={700}
+                          >
+                            {pv.label}
+                          </text>
+                        </g>
+                      )}
+                    </g>
+                  );
+                })}
+
+                {/* 5D: Home Off-Ball Run Arrows */}
                 {simSample.frame.runArrows?.map((ra, idx) => {
                   const a = normToSvg(ra.from);
                   const b = normToSvg(ra.to);
@@ -482,9 +632,11 @@ export const SimulatorPitch: React.FC = () => {
                   );
                 })}
 
+                {/* 5E: Primary Pass Arrow (with optional ① step badge for Third-Man!) */}
                 {simSample.frame.passArrow && (() => {
-                  const a = normToSvg(simSample.frame.passArrow.from);
-                  const b = normToSvg(simSample.frame.passArrow.to);
+                  const pa = simSample.frame.passArrow;
+                  const a = normToSvg(pa.from);
+                  const b = normToSvg(pa.to);
                   if (Math.hypot(b.x - a.x, b.y - a.y) < 12) return null;
                   const strokeCol = simSample.frame.isShot
                     ? '#FB923C'
@@ -492,9 +644,10 @@ export const SimulatorPitch: React.FC = () => {
                       ? '#FCA5A5'
                       : '#FDE047';
 
-                  if (simSample.frame.passArrow.curved) {
-                    const mx = (a.x + b.x) / 2;
-                    const my = (a.y + b.y) / 2 - 48;
+                  const mx = (a.x + b.x) / 2;
+                  const my = pa.curved ? (a.y + b.y) / 2 - 48 : (a.y + b.y) / 2;
+
+                  if (pa.curved) {
                     const head = computeArrowHead(mx, my, b.x, b.y, 16);
                     return (
                       <g filter="url(#arrow-shadow)">
@@ -506,6 +659,14 @@ export const SimulatorPitch: React.FC = () => {
                           strokeLinecap="round"
                         />
                         <polygon points={head.polygon} fill={strokeCol} />
+                        {pa.stepBadge && (
+                          <g transform={`translate(${mx}, ${my + 16})`}>
+                            <circle r={12} fill="#142029" stroke={strokeCol} strokeWidth={2} />
+                            <text y={0.8} textAnchor="middle" dominantBaseline="central" fill="#FEF08A" fontSize={13} fontWeight={800}>
+                              {pa.stepBadge}
+                            </text>
+                          </g>
+                        )}
                       </g>
                     );
                   }
@@ -520,13 +681,80 @@ export const SimulatorPitch: React.FC = () => {
                         y2={head.shaftEndY}
                         stroke={strokeCol}
                         strokeWidth={simSample.frame.isShot ? 5.2 : 4.4}
-                        strokeDasharray={simSample.frame.passArrow.dashed ? '9 6' : undefined}
+                        strokeDasharray={pa.dashed ? '9 6' : undefined}
                         strokeLinecap="round"
                       />
                       <polygon points={head.polygon} fill={strokeCol} />
+                      {pa.stepBadge && (
+                        <g transform={`translate(${mx}, ${my})`}>
+                          <circle r={12} fill="#142029" stroke={strokeCol} strokeWidth={2} />
+                          <text y={0.8} textAnchor="middle" dominantBaseline="central" fill="#FEF08A" fontSize={13} fontWeight={800}>
+                            {pa.stepBadge}
+                          </text>
+                        </g>
+                      )}
                     </g>
                   );
                 })()}
+
+                {/* 5F: Secondary Third-Man Pass Arrows (② bounce / switch!) */}
+                {simSample.frame.secondaryArrows?.map((sa, idx) => {
+                  const a = normToSvg(sa.from);
+                  const b = normToSvg(sa.to);
+                  if (Math.hypot(b.x - a.x, b.y - a.y) < 12) return null;
+                  const mx = (a.x + b.x) / 2;
+                  const my = sa.curved ? (a.y + b.y) / 2 - 52 : (a.y + b.y) / 2;
+                  const strokeCol = '#6EE7B7';
+
+                  if (sa.curved) {
+                    const head = computeArrowHead(mx, my, b.x, b.y, 16);
+                    return (
+                      <g key={`sec-${idx}`} filter="url(#arrow-shadow)">
+                        <path
+                          d={`M ${a.x} ${a.y} Q ${mx} ${my} ${head.shaftEndX} ${head.shaftEndY}`}
+                          fill="none"
+                          stroke={strokeCol}
+                          strokeWidth={4.4}
+                          strokeLinecap="round"
+                        />
+                        <polygon points={head.polygon} fill={strokeCol} />
+                        {sa.stepBadge && (
+                          <g transform={`translate(${mx}, ${my + 18})`}>
+                            <circle r={12} fill="#064E3B" stroke={strokeCol} strokeWidth={2} />
+                            <text y={0.8} textAnchor="middle" dominantBaseline="central" fill="#ECFDF5" fontSize={13} fontWeight={800}>
+                              {sa.stepBadge}
+                            </text>
+                          </g>
+                        )}
+                      </g>
+                    );
+                  }
+
+                  const head = computeArrowHead(a.x, a.y, b.x, b.y, 16);
+                  return (
+                    <g key={`sec-${idx}`} filter="url(#arrow-shadow)">
+                      <line
+                        x1={a.x}
+                        y1={a.y}
+                        x2={head.shaftEndX}
+                        y2={head.shaftEndY}
+                        stroke={strokeCol}
+                        strokeWidth={4.4}
+                        strokeDasharray={sa.dashed ? '8 5' : undefined}
+                        strokeLinecap="round"
+                      />
+                      <polygon points={head.polygon} fill={strokeCol} />
+                      {sa.stepBadge && (
+                        <g transform={`translate(${mx}, ${my})`}>
+                          <circle r={12} fill="#064E3B" stroke={strokeCol} strokeWidth={2} />
+                          <text y={0.8} textAnchor="middle" dominantBaseline="central" fill="#ECFDF5" fontSize={13} fontWeight={800}>
+                            {sa.stepBadge}
+                          </text>
+                        </g>
+                      )}
+                    </g>
+                  );
+                })}
 
                 {simSample.frame.pressTarget && (() => {
                   const pt = normToSvg(simSample.frame.pressTarget);

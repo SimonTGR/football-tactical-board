@@ -14,13 +14,13 @@ export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
     name: '3-4-2-1 · 美丽传控',
     shortName: '美丽传控',
     badge: '主战术',
-    tagline: '翼卫落位后腰线起步 3-4-2-1，进攻狂压五走廊 ↔ 无球原位 5-2-3',
+    tagline: '正统 3-2-4-1 魔方底座（DLP+DM 余防 3+2），依对手姿态切换 3-1-5-1 / 2-2-5-1',
     ipFormationName: '3-4-2-1',
     oopFormationName: '5-2-3 高位压迫',
     mentality: 5, // 积极进取
     philosophy:
-      '贴合 FM26 五条线与普雷斯顿真实班底：有球三中卫坐镇后卫线，双翼卫（AWB/WB）与双后腰（DLP/BBM）并排占领后腰线组成 3-4-2-1，推进期双翼卫高速套上撑满五走廊，DLF 回撤吸中卫喂 SS 直插禁区；失球双翼卫原位落回五后卫（HFB/PFB）形成铁壁 5-2-3 高位压迫。',
-    whenToUse: '英冠常规主场及实力相当/占优场次，追求主动控球、流畅肋部渗透与高位二次反抢。',
+      '普雷斯顿默认传控基底：持球以三中卫（BCB+CB+WCB）与双后腰（DLP+DM）构筑正统 3-2-4-1 魔方底座（5 人余防稳抗高压与反击），双翼卫（AWB/WB）撑满两翼宽度、DLF 回撤牵制喂 SS 直插点球点；遇中位双中场对手可再把右腰切 BBM 演化 3-1-5-1 超载，失球原位落回 5-2-3 高位压迫。',
+    whenToUse: '英冠 38 轮默认常规基底：从容破解对手高位逼抢，兼顾五走廊流畅传控与 3+2 余防安全。',
     instructions: {
       inPossession: {
         passingDirectness: 2, // 尽量短传
@@ -82,7 +82,7 @@ export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
       },
       {
         id: 'rdm', slotIndex: 5, slotLabel: '右后腰', lineGroup: 'MID',
-        ipPosGroup: 'DM', ipPosLabel: 'DM(R)', ipRole: 'BBM', ipPos: { x: 0.62, y: 0.36 },
+        ipPosGroup: 'DM', ipPosLabel: 'DM(R)', ipRole: 'DM', ipPos: { x: 0.62, y: 0.355 },
         oopPosGroup: 'DM', oopPosLabel: 'DM(R)', oopRole: 'PDM', oopPos: { x: 0.61, y: 0.37 },
       },
       {
