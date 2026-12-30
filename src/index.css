@@ -9,11 +9,11 @@
     /* Editorial Navy + Warm Stone Studio Tokens (High Contrast, Zero Glare) */
     --bg-navy: #14243e;
     --bg-navy-deep: #0c1729;
-    --bg-stage: #dddad1;
-    --bg-panel: #ece9e2;
-    --bg-card: #f7f5f0;
-    --bg-inset: #e2dfd7;
-    --border-hairline: #ccc7bc;
+    --bg-stage: #d9d5cb;
+    --bg-panel: #e4dfd5;
+    --bg-card: #fcfbf8;
+    --bg-inset: #dbd6cb;
+    --border-hairline: #c9c3b6;
     --ink-primary: #14243e;
     --ink-secondary: #4e5d73;
   }
