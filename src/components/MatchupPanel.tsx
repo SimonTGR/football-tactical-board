@@ -7,21 +7,18 @@ import { useSimulatorStore } from '../store/useSimulatorStore';
 
 type RightTab = 'plan' | 'diff';
 
-const RISK_META: Record<'低' | '中' | '高', { text: string; bar: string; width: string; badge: string }> = {
+const RISK_META: Record<'低' | '中' | '高', { bar: string; width: string; badge: string }> = {
   低: {
-    text: 'text-[#047857]',
     bar: 'bg-[#10b981]',
     width: 'w-1/3',
     badge: 'bg-[#d1fae5] text-[#065f46]',
   },
   中: {
-    text: 'text-[#b45309]',
     bar: 'bg-[#f59e0b]',
     width: 'w-2/3',
     badge: 'bg-[#fef3c7] text-[#92400e]',
   },
   高: {
-    text: 'text-[#be123c]',
     bar: 'bg-[#ef4444]',
     width: 'w-11/12',
     badge: 'bg-[#ffe4e6] text-[#9f1239]',
@@ -35,7 +32,7 @@ const TAG_PILL: Record<'进攻破局' | '防守要点' | '角色微调', string>
 };
 
 const CATEGORY_PILL: Record<string, string> = {
-  心态: 'bg-[#14243e] text-white',
+  心态: 'bg-[#1c252c] text-white',
   持球角色: 'bg-[#047857] text-white',
   持球指令: 'bg-[#0f766e] text-white',
   无球阵型: 'bg-[#1d4ed8] text-white',
@@ -64,75 +61,76 @@ export const MatchupPanel: React.FC = () => {
 
   return (
     <aside className="panel-surface border-l flex flex-col h-full min-h-0 overflow-hidden">
-      {/* Broadcast Scoreboard Header Banner (Preston Deep Navy) */}
-      <div
-        className="px-4 py-3.5 text-white shrink-0 border-b border-[#0b1526]"
-        style={{
-          background: 'linear-gradient(135deg, #14243e 0%, #1d355c 100%)',
-        }}
-      >
-        <div className="flex items-center justify-between gap-2 text-[11px] mb-1.5">
-          <span className="font-bold text-[#9bb0cc] tracking-wider">对位战术演播台</span>
-          <span className="px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-200 border border-rose-400/30 font-bold">
-            {opp.styleTag}
-          </span>
-        </div>
-
-        <div className="flex items-baseline justify-between gap-2">
-          <div className="font-display text-2xl font-extrabold tracking-wide leading-none whitespace-nowrap">
-            3-4-2-1 <span className="text-[#7e96b8] text-base mx-1">VS</span>{' '}
-            <span className="text-rose-400">{opp.label}</span>
-          </div>
-          <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white/10 text-sky-200 whitespace-nowrap shrink-0">
-            无球 {tactic.oopFormationName.split(' ')[0]}
-          </span>
-        </div>
-
-        {/* Live Adaptation Status Ribbon */}
-        <div className="mt-2.5 pt-2 border-t border-white/12 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-emerald-300 truncate">
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">
-              {isAdaptedNow
-                ? `已自动适配克制 ${opp.label}`
-                : `实时进攻态 ${shapeInfo.attackShape}`}
+      {/* Seamless Warm Cream-Ivory Editorial Matchup Header (100% Unified with Left Panel!) */}
+      <div className="px-3.5 pt-3 pb-0 border-b border-[#ccc7bc] bg-[#e5e1d8] shrink-0 space-y-2.5">
+        <div className="p-2.5 rounded-xl bg-[#f7f5f0] border border-[#ccc7bc] shadow-xs space-y-2">
+          {/* Top Tag Row */}
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <span className="font-extrabold text-[#5a6675] tracking-wide">对位战术分析</span>
+            <span className="px-2 py-0.5 rounded-md bg-[#fce8eb] text-[#b91c3c] border border-[#f3c6ce] font-extrabold">
+              {opp.styleTag}
             </span>
-          </span>
-          <span className="font-display text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-500 text-[#081a12] shrink-0">
-            {shapeInfo.attackShape.split(' ')[0]}
-          </span>
-        </div>
-      </div>
+          </div>
 
-      {/* Clean Segmented Sub-Tabs (Eliminates Vertical Wall-of-Text Soup!) */}
-      <div className="px-3.5 pt-3 pb-2 bg-[#e5e1d8] border-b border-[#ccc7bc] shrink-0">
-        <div role="tablist" aria-label="对位分析视图" className="grid grid-cols-2 gap-1 bg-[#d8d3c8] p-1 rounded-xl">
+          {/* Matchup Scoreline */}
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="font-display text-2xl font-extrabold tracking-wide text-[#1c252c] leading-none whitespace-nowrap">
+              3-4-2-1 <span className="text-[#949eab] text-base mx-1">VS</span>{' '}
+              <span className="text-[#dc2626]">{opp.label}</span>
+            </div>
+            <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-[#e5eefc] text-[#1d4ed8] border border-[#bdd2f6] whitespace-nowrap shrink-0">
+              无球 {tactic.oopFormationName.split(' ')[0]}
+            </span>
+          </div>
+
+          {/* Crisp Adaptation Status Bar */}
+          <div className="pt-2 border-t border-[#e6e1d7] flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#047857] truncate">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                {isAdaptedNow
+                  ? `已自动适配克制 ${opp.label}`
+                  : `实时进攻态 ${shapeInfo.attackShape}`}
+              </span>
+            </span>
+            <span className="font-display text-xs font-extrabold px-2 py-0.5 rounded-md bg-[#047857] text-white shrink-0">
+              {shapeInfo.attackShape.split(' ')[0]}
+            </span>
+          </div>
+        </div>
+
+        {/* Symmetrical Underline Tabs Matching Left Panel */}
+        <div role="tablist" aria-label="对位分析视图" className="grid grid-cols-2 gap-1">
           <button
             type="button"
             role="tab"
             aria-selected={rightTab === 'plan'}
             onClick={() => setRightTab('plan')}
-            className={`py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-all ${
+            className={`inline-flex items-center justify-center gap-1.5 pb-2 pt-1 text-xs font-extrabold border-b-[2.5px] cursor-pointer transition-colors ${
               rightTab === 'plan'
-                ? 'bg-[#f7f5f0] text-[#14243e] shadow-xs'
-                : 'text-[#4e5d73] hover:text-[#14243e]'
+                ? 'border-[#1c252c] text-[#1c252c]'
+                : 'border-transparent text-[#586472] hover:text-[#1c252c]'
             }`}
           >
-            实战破局思路
+            <span>实战破局思路</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={rightTab === 'diff'}
             onClick={() => setRightTab('diff')}
-            className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-all ${
+            className={`inline-flex items-center justify-center gap-1.5 pb-2 pt-1 text-xs font-extrabold border-b-[2.5px] cursor-pointer transition-colors ${
               rightTab === 'diff'
-                ? 'bg-[#f7f5f0] text-[#14243e] shadow-xs'
-                : 'text-[#4e5d73] hover:text-[#14243e]'
+                ? 'border-[#047857] text-[#047857]'
+                : 'border-transparent text-[#586472] hover:text-[#1c252c]'
             }`}
           >
             <span>自动适配明细</span>
-            <span className="font-display text-[10.5px] px-1.5 rounded-full bg-[#047857] text-white">
+            <span
+              className={`font-display text-[10.5px] px-1.5 rounded-full ${
+                rightTab === 'diff' ? 'bg-[#047857] text-white' : 'bg-[#d6d1c6] text-[#3a4a61]'
+              }`}
+            >
               {guide.autoChangesSummary.length}
             </span>
           </button>
@@ -156,11 +154,11 @@ export const MatchupPanel: React.FC = () => {
         {rightTab === 'plan' ? (
           <div className="space-y-3 animate-fade-slide">
             {/* Core Headline Card */}
-            <div className="p-3 rounded-xl bg-[#f7f5f0] border border-[#cfc9be] border-l-4 border-l-[#14243e]">
-              <div className="text-[10.5px] font-extrabold text-[#526074] uppercase tracking-wider mb-1">
+            <div className="p-3 rounded-xl bg-[#f7f5f0] border border-[#cfc9be] border-l-4 border-l-[#047857]">
+              <div className="text-[10.5px] font-extrabold text-[#047857] uppercase tracking-wider mb-1">
                 核心胜负手
               </div>
-              <p className="text-[12.5px] font-extrabold text-[#14243e] leading-relaxed">
+              <p className="text-[12.5px] font-extrabold text-[#1c252c] leading-relaxed">
                 {guide.headline}
               </p>
             </div>
@@ -170,13 +168,13 @@ export const MatchupPanel: React.FC = () => {
               <div className="grid grid-cols-2 gap-2.5 pb-2.5 border-b border-[#e2ded5]">
                 <div>
                   <div className="text-[10.5px] font-bold text-[#5a6980]">中前场动态对决</div>
-                  <div className="text-xs font-extrabold text-[#14243e] mt-0.5 leading-snug">
+                  <div className="text-xs font-extrabold text-[#1c252c] mt-0.5 leading-snug">
                     {guide.midfieldBattle}
                   </div>
                 </div>
                 <div>
                   <div className="text-[10.5px] font-bold text-[#5a6980]">后场破逼抢关键</div>
-                  <div className="text-xs font-extrabold text-[#14243e] mt-0.5 leading-snug">
+                  <div className="text-xs font-extrabold text-[#1c252c] mt-0.5 leading-snug">
                     {guide.buildupBattle}
                   </div>
                 </div>
@@ -224,7 +222,7 @@ export const MatchupPanel: React.FC = () => {
                     >
                       {kp.tag}
                     </span>
-                    <h3 className="text-[12.5px] font-extrabold text-[#14243e] leading-snug">
+                    <h3 className="text-[12.5px] font-extrabold text-[#1c252c] leading-snug">
                       {kp.title}
                     </h3>
                   </div>
@@ -247,11 +245,11 @@ export const MatchupPanel: React.FC = () => {
           <div className="space-y-3 animate-fade-slide">
             <div className="p-3 rounded-xl bg-[#f7f5f0] border border-[#cfc9be] space-y-2.5">
               <div className="flex items-center justify-between">
-                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#14243e]">
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1c252c]">
                   <Sparkles className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
                   <span>对阵 {opp.label} 联动调整清单</span>
                 </div>
-                <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#e4dfd4] text-[#14243e]">
+                <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#e4dfd4] text-[#1c252c]">
                   {autoAdaptOpponent ? '自动生效中' : '手动模式'}
                 </span>
               </div>
@@ -265,12 +263,12 @@ export const MatchupPanel: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <span
                         className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 ${
-                          CATEGORY_PILL[c.category] ?? 'bg-[#14243e] text-white'
+                          CATEGORY_PILL[c.category] ?? 'bg-[#1c252c] text-white'
                         }`}
                       >
                         {c.category}
                       </span>
-                      <span className="text-xs font-extrabold text-[#14243e] leading-snug">
+                      <span className="text-xs font-extrabold text-[#1c252c] leading-snug">
                         {c.label}
                       </span>
                     </div>
@@ -284,7 +282,7 @@ export const MatchupPanel: React.FC = () => {
 
             {/* Opponent Scouting Brief */}
             <div className="p-3 rounded-xl bg-[#f7f5f0] border border-[#cfc9be] space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#14243e]">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#1c252c]">
                 <ShieldAlert className="w-3.5 h-3.5 text-rose-600 shrink-0" aria-hidden="true" />
                 <span>对手 {opp.label} 阵型特点</span>
               </div>

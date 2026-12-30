@@ -15,6 +15,8 @@ export type OpponentFormationId =
   | '4-2-2-2'
   | '3-4-2-1'
   | '3-5-2'
+  | '5-2-3'
+  | '5-2-2-1'
   | '5-3-2'
   | '5-4-1';
 
@@ -242,6 +244,7 @@ export interface SimFrame {
 
 export type StaticFormationId =
   | '3-4-2-1'
+  | '5-2-3'
   | '5-2-2-1'
   | '4-2-3-1'
   | '4-3-3'

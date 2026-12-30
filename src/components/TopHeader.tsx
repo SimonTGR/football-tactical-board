@@ -32,23 +32,37 @@ const MODES: { id: BoardMode; label: string; icon: React.ReactNode }[] = [
   { id: 'morph', label: '变形透视', icon: <GitCompareArrows className="w-3.5 h-3.5" aria-hidden="true" /> },
 ];
 
-/** Mini 40x52 SVG pitch dot thumbnail showing exact shape of each of the 10 opponent formations */
+/** Mini 40x52 SVG pitch dot thumbnail showing exact shape of each of the 12 opponent formations */
 const MiniOpponentThumb: React.FC<{ opp: OpponentFormation; active: boolean }> = ({
   opp,
   active,
 }) => (
   <svg
     viewBox="0 0 40 52"
-    className={`w-9 h-11 rounded-md shrink-0 border ${
-      active ? 'border-rose-400/80' : 'border-[#334f7a]'
+    className={`w-9 h-11 rounded-md shrink-0 border shadow-2xs ${
+      active ? 'border-[#dc2626]' : 'border-[#b9c9bc]'
     }`}
     aria-hidden="true"
   >
-    <rect x="0" y="0" width="40" height="52" fill={active ? '#1d6f3d' : '#1b5a34'} />
-    <rect x="2.5" y="2.5" width="35" height="47" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.9" />
-    <line x1="2.5" y1="26" x2="37.5" y2="26" stroke="rgba(255,255,255,0.28)" strokeWidth="0.8" />
+    <rect x="0" y="0" width="40" height="52" fill={active ? '#1f8a48' : '#25964f'} />
+    <rect
+      x="2.5"
+      y="2.5"
+      width="35"
+      height="47"
+      fill="none"
+      stroke="rgba(255,255,255,0.52)"
+      strokeWidth="0.9"
+    />
+    <line
+      x1="2.5"
+      y1="26"
+      x2="37.5"
+      y2="26"
+      stroke="rgba(255,255,255,0.42)"
+      strokeWidth="0.8"
+    />
     {opp.players.map((p) => {
-      // Map opponent top-down basePos (y=0.94 GK -> top, y=0.46 ST -> lower) nicely into 4..48
       const cx = 4 + p.basePos.x * 32;
       const cy = 6 + (1 - p.basePos.y) * 68;
       return (
@@ -56,10 +70,10 @@ const MiniOpponentThumb: React.FC<{ opp: OpponentFormation; active: boolean }> =
           key={p.id}
           cx={cx}
           cy={Math.min(46, Math.max(6, cy))}
-          r={p.slotIndex === 0 ? 2.1 : 2.3}
-          fill={p.slotIndex === 0 ? '#facc15' : active ? '#fb7185' : '#f43f5e'}
+          r={p.slotIndex === 0 ? 2.1 : 2.35}
+          fill={p.slotIndex === 0 ? '#facc15' : '#e11d48'}
           stroke="#ffffff"
-          strokeWidth="0.7"
+          strokeWidth="0.75"
         />
       );
     })}
@@ -111,9 +125,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     };
   }, [oppMenuOpen]);
 
-  /** Always show 3 compact quick opponent slots + 10-formation visual picker so Reset & Sidebar toggles never clip even at 1440px */
+  /** Always show 3 compact quick opponent slots + 12-formation visual picker so all buttons stay unclipped */
   const visibleQuickOpponents: OpponentFormationId[] = useMemo(() => {
-    const base: OpponentFormationId[] = ['4-2-3-1', '4-3-3', '5-3-2'];
+    const base: OpponentFormationId[] = ['4-2-3-1', '4-3-3', '5-2-3'];
     if (base.includes(opponentId)) return base;
     return [base[0], base[1], opponentId];
   }, [opponentId]);
@@ -121,8 +135,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const activeOpp = OPPONENT_FORMATIONS[opponentId];
 
   return (
-    <header className="shrink-0 h-12 w-full bg-[#14243e] text-[#f1f5f9] border-b border-[#0b1526] px-2.5 flex items-center justify-between gap-1.5 z-40 shadow-md">
-      {/* Left: Sidebar Toggle + Preston Navy Brand + App Mode + Presets */}
+    <header className="shrink-0 h-12 w-full bg-[#f3efe7] text-[#1c252c] border-b border-[#d2ccc0] px-2.5 flex items-center justify-between gap-1.5 z-40 shadow-[0_1px_8px_rgba(32,36,42,0.05)]">
+      {/* Left: Sidebar Toggle + Warm Brand + App Mode + Presets */}
       <div className="flex items-center gap-1.5 min-w-0 shrink-0">
         <button
           type="button"
@@ -132,18 +146,18 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           aria-label={leftOpen ? '收起左侧面板' : '展开左侧面板'}
           className={`hidden lg:inline-flex p-1.5 rounded-lg cursor-pointer transition-colors ${
             leftOpen
-              ? 'bg-[#22395e] text-white'
-              : 'text-[#9bb0cc] hover:text-white hover:bg-[#1d3254]'
+              ? 'bg-[#e4dfd4] text-[#1c252c]'
+              : 'text-[#626e7b] hover:text-[#1c252c] hover:bg-[#e8e3d9]'
           }`}
         >
           <PanelLeft className="w-4 h-4" aria-hidden="true" />
         </button>
 
-        <div className="flex items-center gap-1.5 shrink-0 pr-2 border-r border-white/12">
-          <span className="font-display text-xs font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500 text-[#091812] tracking-wider shadow-xs">
+        <div className="flex items-center gap-1.5 shrink-0 pr-2 border-r border-[#d5cfc2]">
+          <span className="font-display text-xs font-extrabold px-1.5 py-0.5 rounded-md bg-[#047857] text-white tracking-wider shadow-2xs">
             FM26
           </span>
-          <h1 className="text-[12.5px] font-extrabold text-white tracking-tight whitespace-nowrap hidden min-[1760px]:block">
+          <h1 className="text-[12.5px] font-extrabold text-[#1c252c] tracking-tight whitespace-nowrap hidden min-[1760px]:block">
             普雷斯顿 3-4-2-1
           </h1>
         </div>
@@ -152,16 +166,16 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         <div
           role="group"
           aria-label="主功能模式切换"
-          className="flex items-center gap-0.5 bg-[#0c1729] p-0.5 rounded-lg shrink-0 border border-white/8"
+          className="flex items-center gap-0.5 bg-[#e5e0d5] p-0.5 rounded-lg shrink-0 border border-[#d6d0c4]"
         >
           <button
             type="button"
             aria-pressed={appMode === 'fm26'}
             onClick={() => setAppMode('fm26')}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-bold whitespace-nowrap cursor-pointer transition-all ${
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
               appMode === 'fm26'
-                ? 'bg-[#233d66] text-white shadow-xs'
-                : 'text-[#9bb0cc] hover:text-white'
+                ? 'bg-[#fbf9f5] text-[#1c252c] shadow-xs ring-1 ring-[#1c252c]/10'
+                : 'text-[#5a6675] hover:text-[#1c252c]'
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
@@ -171,10 +185,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             type="button"
             aria-pressed={appMode === 'static'}
             onClick={() => setAppMode('static')}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-bold whitespace-nowrap cursor-pointer transition-all ${
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
               appMode === 'static'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'text-[#9bb0cc] hover:text-white'
+                ? 'bg-[#047857] text-white shadow-xs'
+                : 'text-[#5a6675] hover:text-[#1c252c]'
             }`}
           >
             <Hand className="w-3.5 h-3.5" aria-hidden="true" />
@@ -186,7 +200,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <div
             role="group"
             aria-label="普雷斯顿实战方案切换"
-            className="hidden sm:flex items-center gap-0.5 bg-[#0c1729] p-0.5 rounded-lg shrink-0 border border-white/8"
+            className="hidden sm:flex items-center gap-0.5 bg-[#e5e0d5] p-0.5 rounded-lg shrink-0 border border-[#d6d0c4]"
           >
             {TACTIC_PRESET_LIST.map((preset) => {
               const active = activePresetId === preset.id;
@@ -198,8 +212,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   onClick={() => selectPreset(preset.id)}
                   className={`px-2 py-1 rounded-md text-[11.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                     active
-                      ? 'bg-[#f7f5f0] text-[#14243e] shadow-xs'
-                      : 'text-[#a5b9d4] hover:text-white'
+                      ? 'bg-[#fbf9f5] text-[#047857] shadow-xs ring-1 ring-[#047857]/20 font-extrabold'
+                      : 'text-[#586472] hover:text-[#1c252c]'
                   }`}
                 >
                   {preset.shortName}
@@ -216,7 +230,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <div
             role="group"
             aria-label="战术板视图模式"
-            className="hidden md:flex items-center gap-0.5 bg-[#0c1729] p-0.5 rounded-lg shrink-0 border border-white/8"
+            className="hidden md:flex items-center gap-0.5 bg-[#e5e0d5] p-0.5 rounded-lg shrink-0 border border-[#d6d0c4]"
           >
             {MODES.map((m) => {
               const active = boardMode === m.id;
@@ -229,9 +243,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                     active
                       ? m.id === 'oop'
-                        ? 'bg-[#2563eb] text-white shadow-xs'
-                        : 'bg-[#059669] text-white shadow-xs'
-                      : 'text-[#a5b9d4] hover:text-white'
+                        ? 'bg-[#1d4ed8] text-white shadow-xs'
+                        : 'bg-[#047857] text-white shadow-xs'
+                      : 'text-[#586472] hover:text-[#1c252c]'
                   }`}
                 >
                   {m.icon}
@@ -248,18 +262,21 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               aria-pressed={autoAdaptOpponent}
               onClick={toggleAutoAdaptOpponent}
               title="开启后，切换对手阵型会自动调整克制角色、无球阵型与 FM26 指令"
-              className={`hidden xl:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-all ${
+              className={`hidden xl:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-all ${
                 autoAdaptOpponent
-                  ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
-                  : 'bg-[#0c1729] border-white/15 text-[#9bb0cc] hover:text-white'
+                  ? 'bg-[#dff3ea] border-[#99d1b8] text-[#046c4e]'
+                  : 'bg-[#e8e3d9] border-[#cfc9be] text-[#586472] hover:text-[#1c252c]'
               }`}
             >
               <Zap className="w-3 h-3" aria-hidden="true" />
               <span>{autoAdaptOpponent ? '自动适配' : '手动'}</span>
             </button>
 
-            {/* Quick 4 Opponents + 10-Formation Visual Popover Picker */}
-            <div ref={oppPickerRef} className="relative flex items-center gap-0.5 bg-[#0c1729] p-0.5 rounded-lg border border-white/8">
+            {/* Quick 3 Opponents + 12-Formation Warm Cream Visual Popover Picker */}
+            <div
+              ref={oppPickerRef}
+              className="relative flex items-center gap-0.5 bg-[#e5e0d5] p-0.5 rounded-lg border border-[#d6d0c4]"
+            >
               <div role="group" aria-label="快捷切换对手阵型" className="flex items-center gap-0.5">
                 {visibleQuickOpponents.map((id) => {
                   const opp = OPPONENT_FORMATIONS[id];
@@ -276,7 +293,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                       className={`font-display px-2 py-1 rounded-md text-[11.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                         active
                           ? 'bg-[#dc2626] text-white shadow-xs'
-                          : 'text-[#a5b9d4] hover:text-white'
+                          : 'text-[#4e5b69] hover:text-[#1c252c] hover:bg-[#efebe2]'
                       }`}
                     >
                       {opp.label}
@@ -288,43 +305,44 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               <button
                 type="button"
                 aria-expanded={oppMenuOpen}
-                aria-label="展开全部 10 套对手阵型"
+                aria-label="展开全部 12 套对手阵型"
                 onClick={() => setOppMenuOpen((v) => !v)}
                 className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
                   oppMenuOpen
-                    ? 'bg-[#2a4a7a] text-white'
-                    : 'bg-[#1b3155] text-[#bfdbfe] hover:bg-[#25416e] hover:text-white'
+                    ? 'bg-[#1c252c] text-white shadow-xs'
+                    : 'bg-[#fbf9f5] text-[#1c252c] border border-[#cdc7ba] hover:border-[#9e9788]'
                 }`}
               >
-                <span>全部 10 阵</span>
+                <span>全部 12 阵</span>
                 <ChevronDown
                   className={`w-3 h-3 transition-transform ${oppMenuOpen ? 'rotate-180' : ''}`}
                   aria-hidden="true"
                 />
               </button>
 
-              {/* 10-Opponent Visual Formation Grid Popover */}
+              {/* 12-Opponent Warm Cream Visual Formation Grid Popover */}
               {oppMenuOpen && (
                 <div
                   role="dialog"
-                  aria-label="选择对手阵型（10 套主流实战阵型）"
-                  className="animate-fade-slide absolute right-0 top-[calc(100%+8px)] w-[460px] max-w-[92vw] rounded-2xl bg-[#14243e] border border-[#2d4873] shadow-2xl p-3 z-50"
+                  aria-label="选择对手阵型（12 套主流实战阵型）"
+                  className="animate-fade-slide absolute right-0 top-[calc(100%+8px)] w-[480px] max-w-[92vw] rounded-2xl bg-[#f6f3ec] border border-[#cbc5b8] shadow-[0_20px_50px_rgba(28,37,44,0.18),0_4px_12px_rgba(28,37,44,0.08)] p-3 z-50"
                 >
-                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+                  <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-[#dfd9cc]">
                     <div>
-                      <div className="text-xs font-extrabold text-white">
-                        选择对手阵型（10 套主流实战阵型）
+                      <div className="text-xs font-extrabold text-[#1c252c]">
+                        选择对手阵型（12 套 FM26 主流实战阵型）
                       </div>
-                      <div className="text-[11px] text-[#9bb0cc] mt-0.5">
-                        当前：{activeOpp.label} · {activeOpp.styleTag}（{autoAdaptOpponent ? '点击即自动适配克制战术' : '手动保留当前角色'}）
+                      <div className="text-[11px] text-[#586472] mt-0.5">
+                        当前：<strong className="text-[#dc2626]">{activeOpp.label}</strong> ·{' '}
+                        {activeOpp.styleTag}（{autoAdaptOpponent ? '点击即自动联动克制战术' : '手动保留当前角色'}）
                       </div>
                     </div>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#e6e1d7] text-[#586472] font-bold">
                       ESC 关闭
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5 max-h-[65vh] overflow-y-auto panel-scroll pr-0.5">
+                  <div className="grid grid-cols-2 gap-1.5 max-h-[66vh] overflow-y-auto panel-scroll pr-0.5">
                     {OPPONENT_LIST.map((opp) => {
                       const active = opponentId === opp.id;
                       return (
@@ -337,27 +355,27 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                           }}
                           className={`flex items-center gap-2.5 p-2 rounded-xl border text-left cursor-pointer transition-all ${
                             active
-                              ? 'bg-[#21385e] border-rose-400/80 ring-1 ring-rose-400/40'
-                              : 'bg-[#0e1b30] border-white/8 hover:bg-[#1a2f52] hover:border-white/20'
+                              ? 'bg-[#fdf2f4] border-[#dc2626] ring-1 ring-[#dc2626]/25 shadow-xs'
+                              : 'bg-[#fbf9f5] border-[#d7d1c5] hover:bg-[#efece4] hover:border-[#b9b2a4]'
                           }`}
                         >
                           <MiniOpponentThumb opp={opp} active={active} />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-1">
-                              <span className="font-display text-sm font-extrabold text-white tracking-wide">
+                              <span className="font-display text-sm font-extrabold text-[#1c252c] tracking-wide">
                                 {opp.label}
                               </span>
                               <span
                                 className={`text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
                                   active
-                                    ? 'bg-rose-500 text-white'
-                                    : 'bg-white/10 text-[#bfd2ea]'
+                                    ? 'bg-[#dc2626] text-white'
+                                    : 'bg-[#eae5db] text-[#4e5b69]'
                                 }`}
                               >
                                 {opp.styleTag}
                               </span>
                             </div>
-                            <p className="text-[10.5px] text-[#9bb0cc] leading-snug line-clamp-2 mt-0.5">
+                            <p className="text-[10.5px] text-[#586472] leading-snug line-clamp-2 mt-0.5">
                               {opp.summary}
                             </p>
                           </div>
@@ -374,7 +392,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               onClick={resetCurrentPreset}
               title="重置当前方案默认配置"
               aria-label="重置当前方案默认配置"
-              className="p-1.5 rounded-lg text-[#9bb0cc] hover:text-white hover:bg-[#22395e] cursor-pointer transition-colors"
+              className="p-1.5 rounded-lg text-[#586472] hover:text-[#1c252c] hover:bg-[#e4dfd4] cursor-pointer transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -387,8 +405,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               aria-label={rightOpen ? '收起右侧对位分析栏' : '展开右侧对位分析栏'}
               className={`hidden lg:inline-flex p-1.5 rounded-lg cursor-pointer transition-colors ${
                 rightOpen
-                  ? 'bg-[#22395e] text-white'
-                  : 'text-[#9bb0cc] hover:text-white hover:bg-[#1d3254]'
+                  ? 'bg-[#e4dfd4] text-[#1c252c]'
+                  : 'text-[#626e7b] hover:text-[#1c252c] hover:bg-[#e8e3d9]'
               }`}
             >
               <PanelRight className="w-4 h-4" aria-hidden="true" />
@@ -397,11 +415,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </>
       ) : (
         <div className="flex items-center gap-2 shrink-0">
-          <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-lg bg-[#0c1729] border border-white/10 text-xs font-bold">
-            <span className="text-white">我方 {staticHomeFormation}</span>
-            <span className="text-[#8ba1bf] font-display">VS</span>
-            <span className="text-rose-400">对手 {staticAwayFormation}</span>
-            <span className="text-[11px] font-medium text-[#9bb0cc] pl-1.5 border-l border-white/15">
+          <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-lg bg-[#e5e0d5] border border-[#d6d0c4] text-xs font-bold">
+            <span className="text-[#1c252c]">我方 {staticHomeFormation}</span>
+            <span className="text-[#74808e] font-display">VS</span>
+            <span className="text-[#dc2626]">对手 {staticAwayFormation}</span>
+            <span className="text-[11px] font-medium text-[#586472] pl-1.5 border-l border-[#cbc5b8]">
               直接拖动任意球员与足球
             </span>
           </div>
@@ -409,7 +427,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <button
             type="button"
             onClick={clearStaticArrows}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#22395e] hover:bg-[#2b4775] text-white text-xs font-semibold cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#e5e0d5] hover:bg-[#dad4c7] text-[#1c252c] text-xs font-bold cursor-pointer transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>清线条</span>
@@ -418,7 +436,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <button
             type="button"
             onClick={resetStaticBoard}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065f46] text-white text-xs font-bold cursor-pointer transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>复位站位</span>

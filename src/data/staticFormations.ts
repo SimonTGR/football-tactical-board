@@ -34,10 +34,29 @@ export const STATIC_FORMATIONS: Record<StaticFormationId, StaticFormationTemplat
     ],
   },
 
+  '5-2-3': {
+    id: '5-2-3',
+    label: '5-2-3',
+    shortTag: '后腰拉边',
+    slots: [
+      { code: 'GK', labelZh: '门将', pos: { x: 0.50, y: 0.06 }, isGk: true },
+      { code: 'WB', labelZh: '左翼卫', pos: { x: 0.13, y: 0.21 } },
+      { code: 'WCB', labelZh: '左中卫', pos: { x: 0.31, y: 0.165 } },
+      { code: 'CB', labelZh: '中后卫', pos: { x: 0.50, y: 0.155 } },
+      { code: 'WCB', labelZh: '右中卫', pos: { x: 0.69, y: 0.165 } },
+      { code: 'WB', labelZh: '右翼卫', pos: { x: 0.87, y: 0.21 } },
+      { code: 'SDM', labelZh: '左后腰', pos: { x: 0.39, y: 0.285 } },
+      { code: 'PDM', labelZh: '右后腰', pos: { x: 0.61, y: 0.285 } },
+      { code: 'IW', labelZh: '左边锋', pos: { x: 0.17, y: 0.41 } },
+      { code: 'CFD', labelZh: '中锋', pos: { x: 0.50, y: 0.46 } },
+      { code: 'W', labelZh: '右边锋', pos: { x: 0.83, y: 0.41 } },
+    ],
+  },
+
   '5-2-2-1': {
     id: '5-2-2-1',
     label: '5-2-2-1',
-    shortTag: '3-4-2-1',
+    shortTag: '双腰双前腰',
     slots: [
       { code: 'SK', labelZh: '清道夫门将', pos: { x: 0.50, y: 0.06 }, isGk: true },
       { code: 'HFB', labelZh: '左边卫', pos: { x: 0.13, y: 0.18 } },

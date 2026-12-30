@@ -191,19 +191,19 @@ export const TacticsControlPanel: React.FC = () => {
           {/* Dual Formation + Live Morph Tag */}
           <div className="flex items-center justify-between gap-1.5 text-[11px]">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#047857] text-white font-bold shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#dff3ea] text-[#046c4e] border border-[#a8dac2] font-extrabold shrink-0">
                 <span className="text-[9.5px] opacity-85">持球</span>
                 <span className="font-display text-xs font-extrabold">{tactic.ipFormationName.split(' ')[0]}</span>
               </span>
-              <ArrowRight className="w-3 h-3 text-[#6c7c93] shrink-0" aria-hidden="true" />
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#1d4ed8] text-white font-bold shrink-0">
+              <ArrowRight className="w-3 h-3 text-[#7a8696] shrink-0" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#e5eefc] text-[#1d4ed8] border border-[#bdd2f6] font-extrabold shrink-0">
                 <span className="text-[9.5px] opacity-85">无球</span>
                 <span className="font-display text-xs font-extrabold">{tactic.oopFormationName.split(' ')[0]}</span>
               </span>
             </div>
             <span
               title={dynamicShape.keyMechanism}
-              className="text-[10.5px] font-extrabold text-[#14243e] bg-[#e4dfd4] px-2 py-0.5 rounded-md truncate"
+              className="text-[10.5px] font-extrabold text-[#1c252c] bg-[#eae5db] border border-[#d6d0c4] px-2 py-0.5 rounded-md truncate"
             >
               进攻态 {dynamicShape.attackShape.split(' ')[0]}
             </span>

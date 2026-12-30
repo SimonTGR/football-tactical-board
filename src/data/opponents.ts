@@ -172,6 +172,46 @@ export const OPPONENT_FORMATIONS: Record<OpponentFormationId, OpponentFormation>
     ],
   },
 
+  '5-2-3': {
+    id: '5-2-3',
+    label: '5-2-3',
+    styleTag: '后腰拉边',
+    summary: 'FM26 常见 5-2-3 后腰拉边（三中卫 + 双翼卫 + 双后腰 + 双边锋 + 单中锋），边路双人叠瓦且三叉戟反击犀利。',
+    players: [
+      { id: 'o0', slotIndex: 0, role: 'GK', roleZh: '门将', basePos: { x: 0.50, y: 0.94 }, pressPos: { x: 0.50, y: 0.91 }, defendPos: { x: 0.50, y: 0.95 } },
+      { id: 'o1', slotIndex: 1, role: 'WB', roleZh: '右翼卫', basePos: { x: 0.13, y: 0.77 }, pressPos: { x: 0.14, y: 0.64 }, defendPos: { x: 0.14, y: 0.84 } },
+      { id: 'o2', slotIndex: 2, role: 'WCB', roleZh: '右中卫', basePos: { x: 0.31, y: 0.84 }, pressPos: { x: 0.31, y: 0.72 }, defendPos: { x: 0.31, y: 0.87 } },
+      { id: 'o3', slotIndex: 3, role: 'CB', roleZh: '中卫', basePos: { x: 0.50, y: 0.86 }, pressPos: { x: 0.50, y: 0.74 }, defendPos: { x: 0.50, y: 0.89 } },
+      { id: 'o4', slotIndex: 4, role: 'WCB', roleZh: '左中卫', basePos: { x: 0.69, y: 0.84 }, pressPos: { x: 0.69, y: 0.72 }, defendPos: { x: 0.69, y: 0.87 } },
+      { id: 'o5', slotIndex: 5, role: 'WB', roleZh: '左翼卫', basePos: { x: 0.87, y: 0.77 }, pressPos: { x: 0.86, y: 0.64 }, defendPos: { x: 0.86, y: 0.84 } },
+      { id: 'o6', slotIndex: 6, role: 'SDM', roleZh: '右后腰', basePos: { x: 0.39, y: 0.70 }, pressPos: { x: 0.39, y: 0.56 }, defendPos: { x: 0.40, y: 0.76 } },
+      { id: 'o7', slotIndex: 7, role: 'PDM', roleZh: '左后腰', basePos: { x: 0.61, y: 0.70 }, pressPos: { x: 0.61, y: 0.56 }, defendPos: { x: 0.60, y: 0.76 } },
+      { id: 'o8', slotIndex: 8, role: 'W', roleZh: '右边锋', basePos: { x: 0.17, y: 0.55 }, pressPos: { x: 0.21, y: 0.37 }, defendPos: { x: 0.19, y: 0.67 } },
+      { id: 'o9', slotIndex: 9, role: 'IW', roleZh: '左边锋', basePos: { x: 0.83, y: 0.55 }, pressPos: { x: 0.79, y: 0.37 }, defendPos: { x: 0.81, y: 0.67 } },
+      { id: 'o10', slotIndex: 10, role: 'CFD', roleZh: '单箭头', basePos: { x: 0.50, y: 0.48 }, pressPos: { x: 0.50, y: 0.32 }, defendPos: { x: 0.50, y: 0.56 } },
+    ],
+  },
+
+  '5-2-2-1': {
+    id: '5-2-2-1',
+    label: '5-2-2-1',
+    styleTag: '双腰双前腰',
+    summary: 'FM26 经典 5-2-2-1 收缩铁阵（五后卫 + 双后腰 + 双内收前腰 + 单锋），中路密不透风，专打肋部反击。',
+    players: [
+      { id: 'o0', slotIndex: 0, role: 'SK', roleZh: '门将', basePos: { x: 0.50, y: 0.94 }, pressPos: { x: 0.50, y: 0.92 }, defendPos: { x: 0.50, y: 0.95 } },
+      { id: 'o1', slotIndex: 1, role: 'HFB', roleZh: '右边卫', basePos: { x: 0.14, y: 0.80 }, pressPos: { x: 0.15, y: 0.71 }, defendPos: { x: 0.15, y: 0.85 } },
+      { id: 'o2', slotIndex: 2, role: 'WCB', roleZh: '右中卫', basePos: { x: 0.32, y: 0.84 }, pressPos: { x: 0.32, y: 0.76 }, defendPos: { x: 0.32, y: 0.88 } },
+      { id: 'o3', slotIndex: 3, role: 'SCB', roleZh: '中卫', basePos: { x: 0.50, y: 0.86 }, pressPos: { x: 0.50, y: 0.78 }, defendPos: { x: 0.50, y: 0.895 } },
+      { id: 'o4', slotIndex: 4, role: 'WCB', roleZh: '左中卫', basePos: { x: 0.68, y: 0.84 }, pressPos: { x: 0.68, y: 0.76 }, defendPos: { x: 0.68, y: 0.88 } },
+      { id: 'o5', slotIndex: 5, role: 'HFB', roleZh: '左边卫', basePos: { x: 0.86, y: 0.80 }, pressPos: { x: 0.85, y: 0.71 }, defendPos: { x: 0.85, y: 0.85 } },
+      { id: 'o6', slotIndex: 6, role: 'SDM', roleZh: '右后腰', basePos: { x: 0.39, y: 0.71 }, pressPos: { x: 0.39, y: 0.61 }, defendPos: { x: 0.40, y: 0.77 } },
+      { id: 'o7', slotIndex: 7, role: 'PDM', roleZh: '左后腰', basePos: { x: 0.61, y: 0.71 }, pressPos: { x: 0.61, y: 0.61 }, defendPos: { x: 0.60, y: 0.77 } },
+      { id: 'o8', slotIndex: 8, role: 'AM', roleZh: '右前腰', basePos: { x: 0.33, y: 0.59 }, pressPos: { x: 0.34, y: 0.47 }, defendPos: { x: 0.34, y: 0.68 } },
+      { id: 'o9', slotIndex: 9, role: 'AM', roleZh: '左前腰', basePos: { x: 0.67, y: 0.59 }, pressPos: { x: 0.66, y: 0.47 }, defendPos: { x: 0.66, y: 0.68 } },
+      { id: 'o10', slotIndex: 10, role: 'CFD', roleZh: '中锋', basePos: { x: 0.50, y: 0.49 }, pressPos: { x: 0.50, y: 0.35 }, defendPos: { x: 0.50, y: 0.57 } },
+    ],
+  },
+
   '5-3-2': {
     id: '5-3-2',
     label: '5-3-2',
@@ -222,6 +262,8 @@ export const OPPONENT_LIST: OpponentFormation[] = [
   OPPONENT_FORMATIONS['4-2-2-2'],
   OPPONENT_FORMATIONS['3-4-2-1'],
   OPPONENT_FORMATIONS['3-5-2'],
+  OPPONENT_FORMATIONS['5-2-3'],
+  OPPONENT_FORMATIONS['5-2-2-1'],
   OPPONENT_FORMATIONS['5-3-2'],
   OPPONENT_FORMATIONS['5-4-1'],
 ];
@@ -717,6 +759,130 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
         outOfPossession: {
           pressingTrap: 'outside',
           crossEngagement: 'stop',
+        },
+      },
+    },
+  },
+
+  '5-2-3': {
+    recommendedPresetId: 'pne-possession',
+    headline: '中路 4v2 彻底淹没对手双后腰！用 3-1-5-1 中路肋部渗透瓦解 5-2-3 后腰拉边',
+    midfieldBattle: '中路 4 vs 2 彻底掌控',
+    buildupBattle: 'BGK + 三中卫化解三叉戟紧逼',
+    flankRisk: '高',
+    counterThreat: '高',
+    autoChangesSummary: [
+      { category: '心态', label: '积极进取', detail: '对手中场只有双后腰，全力抢占中路控制权' },
+      { category: '持球角色', label: 'DM(R) BBP + ST DLF', detail: 'BBP 前插与双 10 号形成 4v2 围剿对手双后腰' },
+      { category: '无球角色', label: '双 CWCB + 双 HFB 联防边锋', detail: '阻止对手双边锋与翼卫在边路叠瓦 2v1' },
+      { category: '持球指令', label: '中路推进 · 尽量短传 · 两侧肋部', detail: '专打对手边锋与翼卫之间的肋部空当，配合弱势脚针对' },
+    ],
+    keyPoints: [
+      {
+        tag: '进攻破局',
+        title: '双 10 号 + BBP 形成中路 4v2，直接打爆 5-2-3 双后腰',
+        detail: '5-2-3 后腰拉边的两翼站得极开，中圈仅靠两名后腰苦撑！我方 BBP 前插与 AP、SS、DLF 在中路高频短传，逼对手三中卫不得不顶出来露出身后。',
+      },
+      {
+        tag: '进攻破局',
+        title: '双翼卫钉住对方边翼卫，防其边锋回撤协防',
+        detail: 'AWB 与 WB 保持边线牵制，让对方边锋不敢轻松回防中路；一旦对手中卫外扩补肋部，立刻贴地直塞打穿防线。',
+      },
+      {
+        tag: '防守要点',
+        title: '双 CWCB + HFB 锁死 5-2-3 边锋内切反击',
+        detail: '5-2-3 进攻最大威胁在双边锋（如 Zinho/Heitor）内切打身后！双外侧中卫切补位边中卫 CWCB，配合针对性指令「逼走弱势脚」即可化解。',
+      },
+    ],
+    prestonTip: '实机遇到 5-2-3 后腰拉边时，强烈建议配合赛前针对性指令给对手两边锋设「迫使使用弱势脚」，再靠我方中路 4v2 传控直接压垮对方双后腰！',
+    quickApplyLabel: '立即套用打穿 5-2-3 后腰拉边方案',
+    quickAdjustments: {
+      oopFormationOverride: 'pne-possession',
+      mentality: 5,
+      roleOverrides: {
+        1: { ipRole: 'BCB', oopRole: 'CWCB' },
+        3: { ipRole: 'WCB', oopRole: 'CWCB' },
+        4: { ipRole: 'DLP', oopRole: 'SDM' },
+        5: { ipRole: 'BBP', oopRole: 'PDM' },
+        6: { ipRole: 'AWB', oopRole: 'HFB' },
+        9: { ipRole: 'WB', oopRole: 'HFB' },
+        10: { ipRole: 'DLF', oopRole: 'CFD' },
+      },
+      instructionPatch: {
+        inPossession: {
+          progressThrough: 'middle',
+          passingDirectness: 2,
+          attackingWidth: 4,
+          supportingRuns: 'underlap-both',
+          crossingStyle: 'low',
+        },
+        outOfPossession: {
+          lineOfEngagement: 'high',
+          defensiveLine: 4,
+          pressingTrap: 'outside',
+          crossEngagement: 'stop',
+        },
+      },
+    },
+  },
+
+  '5-2-2-1': {
+    recommendedPresetId: 'pne-breaker',
+    headline: '中路铁板一块？切两翼双 AWB + OCB 套边强行拉开五后卫双前腰铁阵！',
+    midfieldBattle: '两翼 2v1 弱侧撕裂',
+    buildupBattle: '双边中卫压过中线绕开中路',
+    flankRisk: '低',
+    counterThreat: '中',
+    autoChangesSummary: [
+      { category: '心态', label: '进攻', detail: '对手双腰 + 双前腰龟缩中路，主动压上破密集防守' },
+      { category: '持球角色', label: 'D(CR) OCB + 双 AWB + CHF', detail: 'OCB 套边叠加双靠前翼卫，在两条边线强制造 2v1' },
+      { category: '无球角色', label: 'SDM + PDM 锁死对方双内收 10 号', detail: '切断对方双前腰在肋部的反击转身接球' },
+      { category: '持球指令', label: '大幅拉开 · 推进：两翼 · 两侧套边', detail: '大范围转移调动对方五后卫横移，配合低平球/传脚下破门' },
+    ],
+    keyPoints: [
+      {
+        tag: '进攻破局',
+        title: '双 AWB + 右中卫 OCB 套边，强攻 5-2-2-1 空虚两翼',
+        detail: '5-2-2-1 把四名中前场全堆在中路与肋部，边路只靠单边卫独守！将宽度拉到「大幅拉开」、推进切「两翼」，右中卫 OCB 直接压上打 2v1 下底。',
+      },
+      {
+        tag: '进攻破局',
+        title: '大范围斜长传转移拉扯五后卫防线间距',
+        detail: '当对手 5-2-2-1 整体向一侧缩紧时，由 DLP 突然换边找到弱侧空位 AWB 接球横扫门前，前锋 CHF 与 SS 双点抢点。',
+      },
+      {
+        tag: '防守要点',
+        title: '双后腰紧盯对方双内收前腰，防中路快反',
+        detail: '5-2-2-1 丢球转攻全靠两个 10 号位接球转身，SDM + PDM 死守中路夹缝即可掐死反击源头。',
+      },
+    ],
+    prestonTip: '5-2-2-1 中路极其拥挤，千万别硬走中路撞墙！已自动切换「大幅拉开 + 两翼推进 + OCB 套边」撕裂边路。',
+    quickApplyLabel: '立即套用破 5-2-2-1 两翼拉爆方案',
+    quickAdjustments: {
+      oopFormationOverride: 'pne-breaker',
+      mentality: 6,
+      roleOverrides: {
+        3: { ipRole: 'OCB', oopRole: 'SWCB' },
+        4: { ipRole: 'DLP', oopRole: 'SDM' },
+        5: { ipRole: 'DM', oopRole: 'PDM' },
+        6: { ipRole: 'AWB', oopRole: 'PWB' },
+        9: { ipRole: 'AWB', oopRole: 'PWB' },
+        10: { ipRole: 'CHF', oopRole: 'TCF' },
+      },
+      instructionPatch: {
+        inPossession: {
+          attackingWidth: 5,
+          progressThrough: 'flanks',
+          supportingRuns: 'overlap-both',
+          passingDirectness: 2,
+          passReception: 'feet',
+          patience: 'work-box',
+        },
+        outOfPossession: {
+          lineOfEngagement: 'high',
+          defensiveLine: 4,
+          defensiveTransition: 'counter-press',
+          pressingTrap: 'outside',
         },
       },
     },
