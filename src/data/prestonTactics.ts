@@ -328,10 +328,10 @@ export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
     badge: '攻坚战',
     tagline: '左 AWB + 右 OCB 套边 / IWB 内收 + DM 兜底 + P 钉死铁桶禁区',
     ipFormationName: '3-4-2-1 攻坚态',
-    oopFormationName: '5-2-2-1 高位反抢',
+    oopFormationName: '5-2-3 高位反抢',
     mentality: 6, // 进攻
     philosophy:
-      '专治五后卫密集大巴的正统 FM26 位置足球：左路 AWB 拉满边线，右路 D(CR) OCB 套边独占右边线 + 右翼卫改 IWB 内收腰位补位，右后腰降为留守 DM 保护右肋（杜绝 OCB + 前插腰双双失位！），形成稳固 2+2（算上 IWB 可达 5 人）余防；前场仅留 AP 一名高位组织核 + SS 冲击禁区 + P 钉死三中卫！',
+      '专治五后卫密集大巴的正统位置足球：左路 AWB 拉满边线，右路 D(CR) OCB 套边独占右边线 + 右翼卫 IWB 内收腰位补防，右后腰留守 DM 构成稳固余防；无球直接落位 5-2-3 高位反抢，前场三叉戟（TW + TCF + W）3v3 贴死对手三中卫并干扰门将短传，将铁桶阵彻底按死在禁区 30 米内。',
     whenToUse: '主场面对深度铁桶阵久攻不下，或下半场比分落后全力反扑。',
     instructions: {
       inPossession: {
@@ -405,12 +405,12 @@ export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
       {
         id: 'lam', slotIndex: 7, slotLabel: '左肋前腰', lineGroup: 'ATT',
         ipPosGroup: 'AMC', ipPosLabel: 'AM(CL)', ipRole: 'AP', ipPos: { x: 0.34, y: 0.60 },
-        oopPosGroup: 'AMC', oopPosLabel: 'AM(CL)', oopRole: 'TAM', oopPos: { x: 0.34, y: 0.54 },
+        oopPosGroup: 'AMLR', oopPosLabel: 'AM(L)', oopRole: 'TW', oopPos: { x: 0.21, y: 0.56 },
       },
       {
         id: 'ram', slotIndex: 8, slotLabel: '右肋前腰', lineGroup: 'ATT',
         ipPosGroup: 'AMC', ipPosLabel: 'AM(CR)', ipRole: 'SS', ipPos: { x: 0.66, y: 0.63 },
-        oopPosGroup: 'AMC', oopPosLabel: 'AM(CR)', oopRole: 'AM', oopPos: { x: 0.66, y: 0.56 },
+        oopPosGroup: 'AMLR', oopPosLabel: 'AM(R)', oopRole: 'W', oopPos: { x: 0.79, y: 0.58 },
       },
       {
         id: 'rwb', slotIndex: 9, slotLabel: '右边翼卫', lineGroup: 'MID',
@@ -420,7 +420,7 @@ export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
       {
         id: 'st', slotIndex: 10, slotLabel: '抢点中锋', lineGroup: 'ATT',
         ipPosGroup: 'ST', ipPosLabel: 'ST(C)', ipRole: 'P', ipPos: { x: 0.50, y: 0.77 },
-        oopPosGroup: 'ST', oopPosLabel: 'ST(C)', oopRole: 'TCF', oopPos: { x: 0.50, y: 0.67 },
+        oopPosGroup: 'ST', oopPosLabel: 'ST(C)', oopRole: 'TCF', oopPos: { x: 0.50, y: 0.68 },
       },
     ],
   },

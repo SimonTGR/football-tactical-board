@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowUpRight,
   CheckCircle2,
+  Compass,
   Lightbulb,
   Zap,
 } from 'lucide-react';
@@ -344,17 +346,28 @@ export const MatchupPanel: React.FC = () => {
                 </p>
               </div>
 
-              {/* Open 2-Column Hairline Battle Ledger (Editorial Spec Row, NOT a card) */}
-              <div className="grid grid-cols-2 divide-x divide-[#c8c2b4] border-y border-[#c8c2b4] py-2">
-                <div className="pr-2.5">
-                  <div className="text-[10.5px] font-semibold text-[#64707d]">中前场对决</div>
-                  <div className="text-[12px] font-extrabold text-[#142029] mt-0.5 leading-snug">
+              {/* Sleek Recessed 2-Column Tactical Key-Factors Strip (Distinct from white cards below) */}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-lg bg-[#ede8de] border border-[#d1cabd] px-2.5 py-2 space-y-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-[#047857]/12 text-[#047857] shrink-0">
+                      <Compass className="w-3 h-3" aria-hidden="true" />
+                    </span>
+                    <span className="text-[10.5px] font-bold text-[#4b5865]">中前场格局</span>
+                  </div>
+                  <div className="text-[12px] font-extrabold text-[#142029] leading-snug">
                     {guide.midfieldBattle}
                   </div>
                 </div>
-                <div className="pl-3">
-                  <div className="text-[10.5px] font-semibold text-[#64707d]">后场破逼抢</div>
-                  <div className="text-[12px] font-extrabold text-[#142029] mt-0.5 leading-snug">
+
+                <div className="rounded-lg bg-[#ede8de] border border-[#d1cabd] px-2.5 py-2 space-y-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-[#2b5b84]/14 text-[#2b5b84] shrink-0">
+                      <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                    </span>
+                    <span className="text-[10.5px] font-bold text-[#4b5865]">后场破逼抢</span>
+                  </div>
+                  <div className="text-[12px] font-extrabold text-[#142029] leading-snug">
                     {guide.buildupBattle}
                   </div>
                 </div>
