@@ -8,109 +8,221 @@ import type {
 } from '../types/fm26';
 import { clamp01, easeInOutCubic, lerpPoint } from './pitchCoords';
 
-export const SIM_PHASES: { id: SimPhaseId; label: string; short: string }[] = [
-  { id: 'buildup', label: '① 后场 3-2 破逼抢出球', short: '① 后场出球' },
-  { id: 'progression', label: '② 翼卫狂压 & 双10肋部推进', short: '② 翼卫推进' },
-  { id: 'finishing', label: '③ 五走廊禁区渗透终结', short: '③ 禁区终结' },
-  { id: 'oop-transition', label: '④ 丢球 → 无球五后卫落位', short: '④ 无球落位' },
+export const SIM_PHASES: { id: SimPhaseId; label: string; short: string; topic: string }[] = [
+  { id: 'buildup', label: '① 后场破逼抢', short: '① 后场出球', topic: '破解第一道逼抢与制造自由人' },
+  { id: 'progression', label: '② 中场变阵推进', short: '② 变阵推进', topic: '角色驱动动态阵型演化与破中场' },
+  { id: 'finishing', label: '③ 进攻三区破阵地', short: '③ 三区破阵地', topic: '五走廊渗透、牵制与门前终结' },
+  { id: 'oop-transition', label: '④ 丢球转换防守', short: '④ 转换防守', topic: '反抢/重整、五后卫落位与陷阱' },
 ];
 
 /**
- * Applies live Mentality, Attacking Width, Supporting Runs & FM26 Role Movement Vectors
- * so every role & TI change visibly transforms the 2D pitch shape!
+ * Guarantees zero visual overlap between same-team tokens while keeping pitch bounds clean.
+ * Uses aspect-weighted distance (pitch is 800w x 956h, so y spans slightly more pixels).
+ */
+function separateTokens(pts: Point[], minDist = 0.118, lockedIndices: number[] = [0]): Point[] {
+  const out = pts.map((p) => ({ ...p }));
+  const yWeight = 956 / 800; // ~1.195
+
+  for (let iter = 0; iter < 5; iter++) {
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const dx = out[j].x - out[i].x;
+        const dy = (out[j].y - out[i].y) * yWeight;
+        const dist = Math.hypot(dx, dy);
+        if (dist < minDist) {
+          const safeDist = dist < 0.001 ? 0.001 : dist;
+          const push = (minDist - safeDist) * 0.55;
+          const ux = dx / safeDist;
+          const uy = dy / safeDist / yWeight;
+
+          const lockI = lockedIndices.includes(i);
+          const lockJ = lockedIndices.includes(j);
+          if (!lockI && !lockJ) {
+            out[i].x = clamp01(out[i].x - ux * push, 0.075, 0.925);
+            out[i].y = clamp01(out[i].y - uy * push, 0.06, 0.915);
+            out[j].x = clamp01(out[j].x + ux * push, 0.075, 0.925);
+            out[j].y = clamp01(out[j].y + uy * push, 0.06, 0.915);
+          } else if (lockI && !lockJ) {
+            out[j].x = clamp01(out[j].x + ux * push * 2, 0.075, 0.925);
+            out[j].y = clamp01(out[j].y + uy * push * 2, 0.06, 0.915);
+          } else if (!lockI && lockJ) {
+            out[i].x = clamp01(out[i].x - ux * push * 2, 0.075, 0.925);
+            out[i].y = clamp01(out[i].y - uy * push * 2, 0.06, 0.915);
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Classifies the live dynamic attacking shape formed by the 10 outfield players
+ * based on actual chosen FM26 roles so the user immediately sees 3-1-5-1 vs 3-2-5 vs 2-2-5-1!
+ */
+export function describeDynamicAttackShape(tactic: TacticConfig): {
+  attackShape: string;
+  buildupShape: string;
+  restDefence: string;
+  keyMechanism: string;
+} {
+  const lcb = tactic.slots[1].ipRole;
+  const ccb = tactic.slots[2].ipRole;
+  const rcb = tactic.slots[3].ipRole;
+  const ldm = tactic.slots[4].ipRole;
+  const rdm = tactic.slots[5].ipRole;
+  const lwb = tactic.slots[6].ipRole;
+  const rwb = tactic.slots[9].ipRole;
+  const st = tactic.slots[10].ipRole;
+
+  const hasOcb = lcb === 'OCB' || rcb === 'OCB';
+  const hasAcb = lcb === 'ACB' || ccb === 'ACB' || rcb === 'ACB';
+  const hasHb = ldm === 'HB' || rdm === 'HB';
+  const surgingDms = [ldm, rdm].filter((r) => r === 'BBM' || r === 'BBP').length;
+  const invertedWbs = [lwb, rwb].filter((r) => r === 'IWB' || r === 'PWB').length;
+
+  const buildupShape = hasHb
+    ? '4-1-4-1 出球（HB 沉入三中卫）'
+    : hasAcb
+      ? '2-3-4-1 出球（ACB 前提腰位）'
+      : '3-2 底座（+BGK 6人出球）';
+
+  if (hasOcb && surgingDms >= 1) {
+    return {
+      attackShape: '2-1-6-1 / 2-2-5-1',
+      buildupShape,
+      restDefence: '余防 2+1（极激进围攻）',
+      keyMechanism: 'OCB 套边叠加双翼卫 + 后腰前插，六人冲击铁桶禁区',
+    };
+  }
+  if (hasOcb) {
+    return {
+      attackShape: '2-2-5-1',
+      buildupShape,
+      restDefence: '余防 2+2（边路强攻态）',
+      keyMechanism: '套边中卫 OCB 压入进攻三区制造边路 2v1，余下双中卫+双腰兜底',
+    };
+  }
+  if (surgingDms >= 1 && invertedWbs === 0) {
+    const pivot = ldm === 'BBM' || ldm === 'BBP' ? rdm : ldm;
+    const surger = ldm === 'BBM' || ldm === 'BBP' ? ldm : rdm;
+    return {
+      attackShape: '3-1-5-1',
+      buildupShape,
+      restDefence: `余防 3+1（${pivot} 自动收拢单枢轴）`,
+      keyMechanism: `${surger} 纵深前插占领肋部，${pivot} 横移居中单腰兜底，双翼卫+三内线形成五人压迫线`,
+    };
+  }
+  if (invertedWbs >= 1) {
+    return {
+      attackShape: '3-2-4-1 内收控场',
+      buildupShape,
+      restDefence: '余防 3+2（边翼卫内收加固中路）',
+      keyMechanism: '边翼卫内收腰位控制中路二次球，解放同侧前腰拉开边肋',
+    };
+  }
+  if (st === 'F9' || st === 'DLF') {
+    return {
+      attackShape: '3-2-5',
+      buildupShape,
+      restDefence: '余防 3+2（双后腰铁血保护）',
+      keyMechanism: `${st} 回撤吸出中卫，双翼卫拉满边线 + 双10号前插五走廊`,
+    };
+  }
+  return {
+    attackShape: '3-2-5',
+    buildupShape,
+    restDefence: '余防 3+2（双后腰五人稳固底座）',
+    keyMechanism: '双后腰留守稳控转换，双翼卫沿边线套上与双10号+中锋合围五走廊',
+  };
+}
+
+/**
+ * Static IP tactical board shape (FM26 5-strata base layout adjusted by live Mentality & Width).
  */
 export function getAdjustedHomeIpPositions(tactic: TacticConfig): Point[] {
   const { attackingWidth, supportingRuns } = tactic.instructions.inPossession;
-  const widthScale = 1 + (attackingWidth - 3) * 0.075;
-  const mentalityShift = (tactic.mentality - 4) * 0.02;
+  const widthScale = 1 + (attackingWidth - 3) * 0.07;
+  const mentalityShift = (tactic.mentality - 4) * 0.018;
 
-  return tactic.slots.map((slot) => {
+  const raw = tactic.slots.map((slot) => {
     let cx = 0.5 + (slot.ipPos.x - 0.5) * widthScale;
     let cy = slot.ipPos.y + (slot.ipPosGroup === 'GK' ? mentalityShift * 0.3 : mentalityShift);
 
-    // Authentic FM26 IP Role Movement Modifiers
     const r = slot.ipRole;
-    if (r === 'BGK') cy += 0.025;
+    if (r === 'BGK') cy += 0.022;
     else if (r === 'NGK') cy -= 0.015;
     else if (r === 'OCB') {
-      cy += 0.065;
-      cx += slot.ipPos.x < 0.5 ? -0.04 : 0.04;
+      cy += 0.045;
+      cx += slot.ipPos.x < 0.5 ? -0.03 : 0.03;
     } else if (r === 'ACB') {
-      cy += 0.095;
+      cy += 0.065;
     } else if (r === 'WCB') {
-      cx += slot.ipPos.x < 0.5 ? -0.025 : 0.025;
+      cx += slot.ipPos.x < 0.5 ? -0.02 : 0.02;
     } else if (r === 'AWB') {
-      cy += 0.035;
+      cy += 0.032;
       cx = slot.ipPos.x < 0.5 ? Math.min(cx, 0.11) : Math.max(cx, 0.89);
     } else if (r === 'IWB' || r === 'PWB') {
-      cx = slot.ipPos.x < 0.5 ? cx + 0.16 : cx - 0.16;
-      cy -= 0.015;
-    } else if (r === 'IFB') {
-      cx = slot.ipPos.x < 0.5 ? cx + 0.11 : cx - 0.11;
-      cy -= 0.12;
+      cx = slot.ipPos.x < 0.5 ? cx + 0.14 : cx - 0.14;
     } else if (r === 'HB') {
-      cy -= 0.095;
-    } else if (r === 'BBM') {
-      cy += 0.03;
-    } else if (r === 'BBP') {
+      cy -= 0.07;
+    } else if (r === 'BBM' || r === 'BBP') {
       cy += 0.025;
     } else if (r === 'SS') {
       cy += 0.025;
-    } else if (r === 'CHM') {
-      cx += slot.ipPos.x < 0.5 ? -0.035 : 0.035;
-      cy += 0.02;
     } else if (r === 'DLF') {
-      cy -= 0.02;
+      cy -= 0.018;
     } else if (r === 'F9') {
-      cy -= 0.05;
+      cy -= 0.042;
     } else if (r === 'P' || r === 'CHF' || r === 'TF') {
       cy += 0.025;
     }
 
-    if (supportingRuns.startsWith('overlap') && (slot.ipPosGroup === 'WB' || slot.ipRole === 'OCB')) {
-      cy += 0.025;
-    }
-    if (supportingRuns.startsWith('underlap') && slot.ipPosGroup === 'AMC') {
-      cy += 0.02;
-    }
+    if (supportingRuns.startsWith('overlap') && slot.ipPosGroup === 'WB') cy += 0.02;
+    if (supportingRuns.startsWith('underlap') && slot.ipPosGroup === 'AMC') cy += 0.015;
 
     return {
-      x: clamp01(cx, 0.06, 0.94),
-      y: clamp01(cy, 0.045, 0.87),
+      x: clamp01(cx, 0.075, 0.925),
+      y: clamp01(cy, 0.055, 0.86),
     };
   });
+
+  return separateTokens(raw, 0.115);
 }
 
+/**
+ * Static OOP tactical shape driven by FM26 OOP roles, Defensive Line, Line of Engagement & Line Behaviour.
+ */
 export function getAdjustedHomeOopPositions(tactic: TacticConfig): Point[] {
   const { defensiveLine, lineOfEngagement, defensiveLineBehaviour } =
     tactic.instructions.outOfPossession;
-  const defShift = (defensiveLine - 3) * 0.042;
-  const engShift = lineOfEngagement === 'high' ? 0.055 : lineOfEngagement === 'low' ? -0.06 : 0;
+  const defShift = (defensiveLine - 3) * 0.04;
+  const engShift = lineOfEngagement === 'high' ? 0.05 : lineOfEngagement === 'low' ? -0.055 : 0;
   const behShift =
-    defensiveLineBehaviour === 'step-up' ? 0.02 : defensiveLineBehaviour === 'drop-off' ? -0.025 : 0;
+    defensiveLineBehaviour === 'step-up' ? 0.018 : defensiveLineBehaviour === 'drop-off' ? -0.022 : 0;
 
-  return tactic.slots.map((slot) => {
+  const raw = tactic.slots.map((slot) => {
     let cx = slot.oopPos.x;
     let dy = 0;
 
     if (slot.oopPosGroup === 'GK') {
-      dy = defShift * 0.35 + (slot.oopRole === 'SK' ? 0.025 : slot.oopRole === 'LGK' ? -0.02 : 0);
+      dy = defShift * 0.35 + (slot.oopRole === 'SK' ? 0.022 : slot.oopRole === 'LGK' ? -0.018 : 0);
     } else if (slot.oopPosGroup === 'DC' || slot.oopPosGroup === 'FB' || slot.oopPosGroup === 'WB') {
       dy = defShift + behShift;
       if (slot.oopRole === 'SCB' || slot.oopRole === 'SWCB' || slot.oopRole === 'PFB' || slot.oopRole === 'PWB') {
-        dy += 0.035;
+        dy += 0.032;
       } else if (
         slot.oopRole === 'CCB' ||
         slot.oopRole === 'CWCB' ||
         slot.oopRole === 'HFB' ||
         slot.oopRole === 'HWB'
       ) {
-        dy -= 0.022;
+        dy -= 0.02;
       }
     } else if (slot.oopPosGroup === 'DM') {
       dy = (defShift + engShift) * 0.5;
       if (slot.oopRole === 'DDM') dy -= 0.08;
-      else if (slot.oopRole === 'PDM') dy += 0.035;
+      else if (slot.oopRole === 'PDM') dy += 0.032;
       else if (slot.oopRole === 'SDM') dy -= 0.02;
     } else {
       dy = engShift;
@@ -120,7 +232,7 @@ export function getAdjustedHomeOopPositions(tactic: TacticConfig): Point[] {
         slot.oopRole === 'TAM' ||
         slot.oopRole === 'TCF'
       ) {
-        dy -= 0.055;
+        dy -= 0.05;
       } else if (
         slot.oopRole === 'COCF' ||
         slot.oopRole === 'SOCF' ||
@@ -130,7 +242,7 @@ export function getAdjustedHomeOopPositions(tactic: TacticConfig): Point[] {
         slot.oopRole === 'WOW' ||
         slot.oopRole === 'WOWM'
       ) {
-        dy += 0.065;
+        dy += 0.06;
       }
     }
 
@@ -139,432 +251,668 @@ export function getAdjustedHomeOopPositions(tactic: TacticConfig): Point[] {
     }
 
     return {
-      x: clamp01(cx, 0.07, 0.93),
-      y: clamp01(slot.oopPos.y + dy, 0.045, 0.84),
+      x: clamp01(cx, 0.075, 0.925),
+      y: clamp01(slot.oopPos.y + dy, 0.05, 0.84),
+    };
+  });
+
+  return separateTokens(raw, 0.115);
+}
+
+/**
+ * True FM26 Role-Driven Phase Shape Synthesizer:
+ * Computes authentic 11-player coordinates for Build-up, Midfield Progression, and Final Third
+ * dynamically from the ACTUAL selected FM26 roles — including teammate compensatory shifts
+ * (e.g., BBM surge -> DLP slides centrally to x=0.50 forming 3-1-5-1, AP shifts left-central to clear right lane!).
+ */
+function synthesizeInPossessionShape(
+  tactic: TacticConfig,
+  stage: 'buildup-1' | 'buildup-2' | 'buildup-3' | 'prog-1' | 'prog-2' | 'prog-3' | 'fin-1' | 'fin-2' | 'fin-3',
+  ballSideBias: number // -1 left, 0 center, +1 right
+): Point[] {
+  const { attackingWidth } = tactic.instructions.inPossession;
+  const widthFactor = 1 + (attackingWidth - 3) * 0.055;
+  const r = tactic.slots.map((s) => s.ipRole);
+
+  // Detect key FM26 tactical triggers
+  const rdmSurges = r[5] === 'BBM' || r[5] === 'BBP';
+  const ldmSurges = r[4] === 'BBM' || r[4] === 'BBP';
+  const rcbOverlaps = r[3] === 'OCB';
+  const lcbOverlaps = r[1] === 'OCB';
+  const ccbStepsUp = r[2] === 'ACB';
+  const lcbStepsUp = r[1] === 'ACB';
+  const rcbStepsUp = r[3] === 'ACB';
+  const ldmDropsHb = r[4] === 'HB';
+  const rdmDropsHb = r[5] === 'HB';
+  const lwbInverts = r[6] === 'IWB' || r[6] === 'PWB';
+  const rwbInverts = r[9] === 'IWB' || r[9] === 'PWB';
+  const stDrops = r[10] === 'DLF' || r[10] === 'F9';
+  const stChannel = r[10] === 'CHF';
+
+  // Stage vertical push & lateral shift
+  const stageCfg: Record<
+    typeof stage,
+    { lineY: number; progAmt: number; finAmt: number; latShift: number }
+  > = {
+    'buildup-1': { lineY: 0.0, progAmt: 0.05, finAmt: 0.0, latShift: 0.0 },
+    'buildup-2': { lineY: 0.03, progAmt: 0.22, finAmt: 0.0, latShift: -0.025 },
+    'buildup-3': { lineY: 0.08, progAmt: 0.48, finAmt: 0.0, latShift: -0.01 },
+    'prog-1': { lineY: 0.14, progAmt: 0.78, finAmt: 0.1, latShift: 0.01 * ballSideBias },
+    'prog-2': { lineY: 0.19, progAmt: 1.0, finAmt: 0.35, latShift: 0.025 * ballSideBias },
+    'prog-3': { lineY: 0.22, progAmt: 1.0, finAmt: 0.62, latShift: 0.035 * ballSideBias },
+    'fin-1': { lineY: 0.25, progAmt: 1.0, finAmt: 0.82, latShift: 0.02 * ballSideBias },
+    'fin-2': { lineY: 0.27, progAmt: 1.0, finAmt: 0.96, latShift: 0.015 * ballSideBias },
+    'fin-3': { lineY: 0.28, progAmt: 1.0, finAmt: 1.0, latShift: 0.01 * ballSideBias },
+  };
+  const cfg = stageCfg[stage];
+  const p = cfg.progAmt;
+  const f = cfg.finAmt;
+
+  const pts: Point[] = new Array(11);
+
+  // 0: GK
+  pts[0] = {
+    x: 0.5 + cfg.latShift * 0.4,
+    y: r[0] === 'BGK' ? 0.095 + cfg.lineY * 0.45 : r[0] === 'NGK' ? 0.055 + cfg.lineY * 0.2 : 0.075 + cfg.lineY * 0.3,
+  };
+
+  // 1, 2, 3: Back 3 (with real OCB / ACB / HB compensatory shifts!)
+  const cbBaseY = 0.165 + cfg.lineY;
+  let lcbX = 0.24 - (r[1] === 'WCB' ? 0.02 : 0) + (ldmDropsHb ? -0.05 : 0);
+  let ccbX = 0.50;
+  let rcbX = 0.76 + (r[3] === 'WCB' ? 0.02 : 0) + (rdmDropsHb ? 0.05 : 0);
+  let lcbY = cbBaseY + (r[1] === 'WCB' ? 0.025 * p : 0);
+  let ccbY = cbBaseY - 0.02;
+  let rcbY = cbBaseY + (r[3] === 'WCB' ? 0.025 * p : 0);
+
+  if (rcbOverlaps) {
+    // OCB storms up the right touchline -> CCB & LCB shift right to form balanced Back 2!
+    rcbX = 0.87;
+    rcbY = cbBaseY + 0.24 * p + 0.14 * f;
+    ccbX = 0.61;
+    lcbX = 0.33;
+  } else if (lcbOverlaps) {
+    lcbX = 0.13;
+    lcbY = cbBaseY + 0.24 * p + 0.14 * f;
+    ccbX = 0.39;
+    rcbX = 0.67;
+  }
+  if (ccbStepsUp) {
+    ccbY = cbBaseY + 0.13 * p;
+    lcbX = 0.33;
+    rcbX = 0.67;
+  } else if (lcbStepsUp) {
+    lcbX = 0.36;
+    lcbY = cbBaseY + 0.13 * p;
+  } else if (rcbStepsUp) {
+    rcbX = 0.64;
+    rcbY = cbBaseY + 0.13 * p;
+  }
+
+  pts[1] = { x: lcbX, y: lcbY };
+  pts[2] = { x: ccbX, y: ccbY };
+  pts[3] = { x: rcbX, y: rcbY };
+
+  // 4, 5: Double Pivot (THE HEART OF REAL FM26 3-1-5-1 vs 3-2-5!)
+  const dmBaseY = 0.31 + cfg.lineY;
+  let ldmX = 0.37;
+  let ldmY = dmBaseY;
+  let rdmX = 0.63;
+  let rdmY = dmBaseY;
+
+  if (ldmDropsHb) {
+    ldmX = 0.43;
+    ldmY = cbBaseY + 0.015;
+    rdmX = 0.54;
+  } else if (rdmDropsHb) {
+    rdmX = 0.57;
+    rdmY = cbBaseY + 0.015;
+    ldmX = 0.46;
+  }
+
+  if (rdmSurges && !ldmSurges) {
+    // REAL 3-1-5-1 MORPH:
+    // BBM/BBP surges into right half-space attacking line; DLP/DM slides cleanly to central lone pivot (x=0.50)!
+    ldmX = 0.37 + 0.125 * p; // smoothly slides to x = 0.495 lone pivot!
+    ldmY = dmBaseY - 0.01 * p;
+    rdmX = 0.68; // occupies right half-space lane
+    rdmY = dmBaseY + (r[5] === 'BBM' ? 0.24 * p + 0.12 * f : 0.19 * p + 0.06 * f);
+  } else if (ldmSurges && !rdmSurges) {
+    rdmX = 0.63 - 0.125 * p;
+    rdmY = dmBaseY - 0.01 * p;
+    ldmX = 0.32;
+    ldmY = dmBaseY + (r[4] === 'BBM' ? 0.24 * p + 0.12 * f : 0.19 * p + 0.06 * f);
+  } else if (ldmSurges && rdmSurges) {
+    ldmX = 0.34;
+    ldmY = dmBaseY + 0.19 * p + 0.08 * f;
+    rdmX = 0.66;
+    rdmY = dmBaseY + 0.19 * p + 0.08 * f;
+  } else {
+    // Pure double pivot (DLP + DM): holds rock-solid 3-2 rest defence!
+    ldmX = 0.39;
+    rdmX = 0.61;
+    if (rcbOverlaps) rdmY = dmBaseY - 0.03 * p; // DM covers slightly deeper for overlapping CB
+    if (lcbOverlaps) ldmY = dmBaseY - 0.03 * p;
+  }
+
+  pts[4] = { x: ldmX, y: ldmY };
+  pts[5] = { x: rdmX, y: rdmY };
+
+  // 6, 9: Wing-Backs (Start at DM/WB stratum in build-up, storm up touchlines in progression/final third — OR invert if IWB/PWB!)
+  const wbBaseY = 0.35 + cfg.lineY;
+  let lwbX = 0.5 - 0.395 * widthFactor;
+  let lwbY = wbBaseY + (r[6] === 'AWB' ? 0.24 * p + 0.15 * f : 0.18 * p + 0.11 * f);
+  let rwbX = 0.5 + 0.395 * widthFactor;
+  let rwbY = wbBaseY + (r[9] === 'AWB' ? 0.24 * p + 0.15 * f : 0.18 * p + 0.11 * f);
+
+  if (lwbInverts) {
+    lwbX = 0.34;
+    lwbY = dmBaseY + 0.05 * p;
+  }
+  if (rwbInverts) {
+    rwbX = 0.66;
+    rwbY = dmBaseY + 0.05 * p;
+  }
+  // If OCB overlaps on right, RWB tucks slightly inward or high corner to create clean 2v1 triangle
+  if (rcbOverlaps && !rwbInverts) {
+    rwbX = 0.80;
+    rwbY = Math.min(0.87, rwbY + 0.05 * f);
+  }
+
+  pts[6] = { x: lwbX, y: lwbY };
+  pts[9] = { x: rwbX, y: rwbY };
+
+  // 7, 8: Dual 10s (SS / AP / AM / CHM / FR) — AUTOMATICALLY COMPENSATE FOR BBM/BBP & DLF/F9!
+  const amBaseY = 0.53 + cfg.lineY * 0.88;
+  let lamX = lwbInverts ? 0.16 : 0.32;
+  let lamY = amBaseY;
+  let ramX = rwbInverts ? 0.84 : 0.68;
+  let ramY = amBaseY;
+
+  // When Right DM surges (BBM/BBP -> 3-1-5-1), Right AM (AP) smoothly shifts toward central pocket (x=0.52)
+  // so the 5-man attacking line is evenly spaced: LWB(0.10) - LAM(0.30) - RAM(0.51) - BBM(0.71) - RWB(0.90) — ZERO COLLISION!
+  if (rdmSurges && !ldmSurges && !rwbInverts) {
+    lamX = 0.30;
+    ramX = 0.52;
+    pts[5].x = 0.72; // BBM clearly owns the right half-space corridor!
+  } else if (ldmSurges && !rdmSurges && !lwbInverts) {
+    ramX = 0.70;
+    lamX = 0.48;
+    pts[4].x = 0.28;
+  }
+
+  // Individual AM role depth vectors
+  if (r[7] === 'SS') {
+    lamY = amBaseY + 0.06 * p + (stDrops ? 0.14 * f : 0.08 * f);
+    if (stDrops && f > 0.5) lamX = 0.41; // SS darts straight into box vacuum vacated by DLF!
+  } else if (r[7] === 'CHM') {
+    lamX -= 0.04 * p;
+    lamY = amBaseY + 0.08 * p + 0.06 * f;
+  } else if (r[7] === 'AP') {
+    lamY = amBaseY - 0.01 * p + 0.02 * f; // arrives late, never crowds box
+  }
+
+  if (r[8] === 'SS') {
+    ramY = amBaseY + 0.06 * p + (stDrops ? 0.14 * f : 0.08 * f);
+    if (stDrops && f > 0.5) ramX = 0.59;
+  } else if (r[8] === 'CHM') {
+    ramX += 0.04 * p;
+    ramY = amBaseY + 0.08 * p + 0.06 * f;
+  } else if (r[8] === 'AP') {
+    ramY = amBaseY - 0.015 * p + 0.015 * f; // stays cleanly at edge of box / D
+  }
+
+  pts[7] = { x: lamX, y: lamY };
+  pts[8] = { x: ramX, y: ramY };
+
+  // 10: Striker (DLF / F9 drop to drag CB vs CHF diagonal channel run vs P / TF pin last line!)
+  let stX = 0.50;
+  let stY = 0.67 + cfg.lineY * 0.85;
+
+  if (stDrops) {
+    // DLF / F9 drops toward pocket in progression & box build-up, pulling defender out!
+    stY = (r[10] === 'F9' ? 0.61 : 0.64) + cfg.lineY * 0.55;
+    stX = rdmSurges ? 0.46 : 0.50;
+    if (f > 0.7 && r[7] === 'SS') {
+      // Hold top of D / right-center so SS cleanly owns left-center penalty spot!
+      stX = 0.55;
+      stY = 0.79;
+    }
+  } else if (stChannel) {
+    // CHF makes aggressive diagonal run into the CB-FB channel!
+    stX = ballSideBias >= 0 ? 0.63 : 0.37;
+    stY = 0.71 + cfg.lineY * 0.76 + 0.04 * f;
+  } else {
+    // P / TF / CFD pins the last defensive line centrally
+    stX = 0.50;
+    stY = 0.72 + cfg.lineY * 0.76 + 0.03 * f;
+  }
+  pts[10] = { x: stX, y: stY };
+
+  // Apply gentle ball-side shift & clamp + anti-overlap solver
+  const shifted = pts.map((pt, i) => ({
+    x: clamp01(pt.x + (i === 0 ? 0 : cfg.latShift), 0.075, 0.925),
+    y: clamp01(pt.y, 0.055, 0.915),
+  }));
+
+  return separateTokens(shifted, 0.122, [0]);
+}
+
+function shiftAway(
+  pts: Point[],
+  dx: number,
+  dy: number,
+  overrides?: Record<number, { x: number; y: number }>
+): Point[] {
+  return pts.map((p, i) => {
+    const ov = overrides?.[i];
+    if (ov) return { x: clamp01(ov.x, 0.06, 0.94), y: clamp01(ov.y, 0.06, 0.96) };
+    return {
+      x: clamp01(p.x + dx, 0.06, 0.94),
+      y: clamp01(p.y + dy, 0.06, 0.96),
     };
   });
 }
 
-function shiftPositions(
-  pts: Point[],
-  dx: number,
-  dy: number,
-  perIndex?: Record<number, { dx?: number; dy?: number; x?: number; y?: number }>
-): Point[] {
-  return pts.map((p, i) => {
-    const ov = perIndex?.[i];
-    const nx = ov?.x !== undefined ? ov.x : p.x + dx + (ov?.dx ?? 0);
-    const ny = ov?.y !== undefined ? ov.y : p.y + dy + (ov?.dy ?? 0);
-    return { x: clamp01(nx, 0.05, 0.95), y: clamp01(ny, 0.04, 0.96) };
-  });
-}
-
 /**
- * Generates an 11-frame choreographed 2D match simulation sequence showcasing
- * Preston's Wing-Back 3-2-4-1 in possession and Back-5 OOP morphing.
+ * Generates 12 deeply choreographed, role-driven 2D frames (4 independent chapters x 3 crisp steps)
+ * so managers can study Build-Up, Midfield Shape Morph, Final Third Breakdown, and OOP Transition separately or continuously!
  */
 export function buildSimulationFrames(
   tactic: TacticConfig,
   opponentId: OpponentFormationId
 ): SimFrame[] {
   const opp = OPPONENT_FORMATIONS[opponentId];
-  const ipBase = getAdjustedHomeIpPositions(tactic);
   const oopBase = getAdjustedHomeOopPositions(tactic);
+  const shapeInfo = describeDynamicAttackShape(tactic);
 
   const awayBase = opp.players.map((p) => p.basePos);
   const awayPress = opp.players.map((p) => p.pressPos);
   const awayDefend = opp.players.map((p) => p.defendPos);
 
-  const tempoFactor = 1.24 - tactic.instructions.inPossession.tempo * 0.08;
+  const tempoFactor = 1.26 - tactic.instructions.inPossession.tempo * 0.08;
   const dur = (ms: number) => Math.round(ms * tempoFactor);
 
-  const isDirectCounter =
-    tactic.id === 'pne-counter' || tactic.instructions.inPossession.passingDirectness >= 4;
-  const isWideSwitchOpp =
+  const isWideSwitch =
     opponentId === '3-5-2' ||
     opponentId === '5-3-2' ||
     tactic.instructions.inPossession.progressThrough === 'flanks';
+  const sideBias = isWideSwitch ? 1 : -1;
 
-  const rGk = tactic.slots[0].ipRole;
-  const rLcb = tactic.slots[1].ipRole;
-  const rCcb = tactic.slots[2].ipRole;
-  const rRcb = tactic.slots[3].ipRole;
-  const rLdm = tactic.slots[4].ipRole;
-  const rRdm = tactic.slots[5].ipRole;
-  const rLwb = tactic.slots[6].ipRole;
-  const rLam = tactic.slots[7].ipRole;
-  const rRam = tactic.slots[8].ipRole;
-  const rRwb = tactic.slots[9].ipRole;
-  const rSt = tactic.slots[10].ipRole;
+  const r = tactic.slots.map((s) => s.ipRole);
+  const ro = tactic.slots.map((s) => s.oopRole);
+  const rdmSurges = r[5] === 'BBM' || r[5] === 'BBP';
+  const rcbOverlaps = r[3] === 'OCB';
+  const stDrops = r[10] === 'DLF' || r[10] === 'F9';
 
-  const oopLwb = tactic.slots[6].oopRole;
-  const oopLdm = tactic.slots[4].oopRole;
-  const oopSt = tactic.slots[10].oopRole;
+  // ==================== CHAPTER 1: BUILD-UP (3 STEPS) ====================
+  const b1Home = synthesizeInPossessionShape(tactic, 'buildup-1', sideBias);
+  const b1Away = shiftAway(awayPress, 0, -0.02);
 
-  // ===================== PHASE 1: BUILD-UP (Wing-Backs start mid-low, push up!) =====================
-  const f1Home = shiftPositions(ipBase, 0, -0.05, {
-    0: { x: 0.5, y: 0.08 },
-    1: { x: 0.23, y: 0.175 },
-    2: { x: 0.5, y: 0.155 },
-    3: { x: 0.77, y: 0.175 },
-    4: { x: 0.37, y: 0.30 },
-    5: { x: 0.63, y: 0.30 },
-    6: { x: 0.11, y: 0.38 }, // Wing-Back starts deeper in build-up!
-    9: { x: 0.89, y: 0.37 },
-  });
-  const f1Away = shiftPositions(awayPress, 0, -0.02);
+  const b2Home = synthesizeInPossessionShape(tactic, 'buildup-2', -1);
+  const b2Away = shiftAway(awayPress, -0.055, -0.03);
 
-  const f2Home = shiftPositions(ipBase, -0.02, -0.02, {
-    0: { x: 0.46, y: 0.085 },
-    1: { x: 0.20, y: 0.23 },
-    2: { x: 0.48, y: 0.175 },
-    3: { x: 0.76, y: 0.21 },
-    4: { x: 0.35, y: 0.34 },
-    5: { x: 0.62, y: 0.34 },
-    6: { x: 0.09, y: 0.49 }, // LWB (AWB) surges up the touchline!
-    7: { x: 0.33, y: 0.54 },
-    9: { x: 0.90, y: 0.47 },
-  });
-  const f2Away = shiftPositions(awayPress, -0.05, -0.03);
+  const b3Home = synthesizeInPossessionShape(tactic, 'buildup-3', sideBias);
+  const b3Away = shiftAway(awayBase, -0.03, -0.05);
 
-  const f3Home = shiftPositions(ipBase, 0, 0.03, {
-    1: { x: 0.22, y: 0.28 },
-    2: { x: 0.49, y: 0.23 },
-    3: { x: 0.77, y: 0.27 },
-    4: { x: 0.38, y: 0.39 },
-    5: { x: 0.63, y: rRdm === 'BBM' || rRdm === 'BBP' ? 0.46 : 0.39 },
-    6: { x: 0.09, y: 0.59 }, // Full Wing-Back 3-2-4-1 shape achieved!
-    7: { x: 0.35, y: 0.60 },
-    8: { x: 0.65, y: 0.58 },
-    9: { x: 0.91, y: 0.57 },
-    10: { x: 0.51, y: rSt === 'DLF' || rSt === 'F9' ? 0.67 : 0.73 },
-  });
-  const f3Away = shiftPositions(awayBase, -0.03, -0.06);
+  const buildupHint: Record<OpponentFormationId, string> = {
+    '4-2-3-1': `对手前腰+中锋 2 人逼抢我方后腰，三中卫 + ${r[0]} 天然 4v2 必出自由人 ${r[1]}`,
+    '4-3-3': `对手三叉戟 3v3 盯防三中卫，依靠门将 ${r[0]} 充当第 4 出球点与 ${r[4]} 破解高位紧逼`,
+    '4-4-2': `三中卫天然 3v2 稳吃对手双前锋，${r[1]} 从左侧轻松带球过中线直联前腰线`,
+    '3-5-2': `后场三中卫拉宽稳破双前锋围抢，吸引对手三中场前顶后准备找边翼卫`,
+    '5-3-2': `对手 5-3-2 退守中低位，三中卫零压力直接带球压过中线接管球权`,
+  };
 
-  // ===================== PHASE 2: PROGRESSION (5-Channel Occupation) =====================
-  const f4Home = shiftPositions(ipBase, 0.01, 0.09, {
-    1: { x: 0.25, y: 0.36 },
-    2: { x: 0.50, y: 0.32 },
-    3: { x: 0.77, y: 0.37 },
-    4: { x: 0.39, y: 0.47 },
-    5: { x: 0.64, y: rRdm === 'BBM' || rRdm === 'BBP' ? 0.57 : 0.47 },
-    6: { x: 0.09, y: 0.68 },
-    7: { x: 0.35, y: rLam === 'SS' ? 0.71 : 0.64 },
-    8: { x: 0.65, y: 0.64 },
-    9: { x: 0.91, y: 0.66 },
-    10: { x: 0.50, y: rSt === 'DLF' || rSt === 'F9' ? 0.71 : 0.80 },
-  });
-  const f4Away = shiftPositions(awayBase, -0.03, 0.02);
+  // ==================== CHAPTER 2: PROGRESSION & DYNAMIC SHAPE MORPH (3 STEPS) ====================
+  const p1Home = synthesizeInPossessionShape(tactic, 'prog-1', sideBias);
+  const p1Away = shiftAway(awayBase, sideBias * 0.02, 0.02);
 
-  const f5Home = isWideSwitchOpp
-    ? shiftPositions(ipBase, 0.04, 0.14, {
-        1: { x: 0.27, y: 0.43 },
-        2: { x: 0.52, y: 0.39 },
-        3: { x: 0.82, y: rRcb === 'OCB' ? 0.56 : 0.46 },
-        4: { x: 0.42, y: 0.52 },
-        5: { x: 0.65, y: rRdm === 'BBM' || rRdm === 'BBP' ? 0.64 : 0.53 },
-        6: { x: 0.10, y: 0.74 },
-        7: { x: 0.38, y: 0.77 },
-        8: { x: 0.66, y: 0.71 },
-        9: { x: 0.91, y: 0.77 },
-        10: { x: 0.52, y: 0.83 },
-      })
-    : shiftPositions(ipBase, -0.02, 0.14, {
-        1: { x: 0.23, y: 0.44 },
-        2: { x: 0.49, y: 0.40 },
-        3: { x: 0.75, y: 0.43 },
-        4: { x: 0.39, y: 0.52 },
-        5: { x: 0.62, y: rRdm === 'BBM' || rRdm === 'BBP' ? 0.63 : 0.53 },
-        6: { x: 0.09, y: 0.76 },
-        7: { x: 0.39, y: rLam === 'SS' ? 0.81 : 0.73 },
-        8: { x: 0.64, y: 0.71 },
-        9: { x: 0.90, y: 0.74 },
-        10: { x: 0.49, y: rSt === 'DLF' ? 0.75 : 0.85 },
-      });
-  const f5Away = shiftPositions(awayDefend, isWideSwitchOpp ? 0.04 : -0.04, -0.03);
+  const p2Home = synthesizeInPossessionShape(tactic, 'prog-2', sideBias);
+  const p2Away = shiftAway(awayDefend, sideBias * 0.04, -0.04);
 
-  const f6Home = isWideSwitchOpp
-    ? shiftPositions(f5Home, 0.02, 0.04, {
-        3: { x: 0.86, y: rRcb === 'OCB' ? 0.68 : 0.54 },
-        7: { x: 0.42, y: 0.87 },
-        8: { x: 0.64, y: 0.80 },
-        9: { x: 0.89, y: 0.86 },
-        10: { x: 0.51, y: 0.89 },
-      })
-    : shiftPositions(f5Home, -0.01, 0.04, {
-        6: { x: 0.12, y: 0.86 },
-        7: { x: 0.42, y: 0.88 }, // SS darts past DLF into penalty spot!
-        8: { x: 0.62, y: 0.78 },
-        9: { x: 0.82, y: 0.83 },
-        10: { x: 0.52, y: rSt === 'DLF' ? 0.79 : 0.90 },
-      });
-  const f6Away = shiftPositions(awayDefend, isWideSwitchOpp ? 0.06 : -0.06, 0.02);
+  const p3Home = synthesizeInPossessionShape(tactic, 'prog-3', sideBias);
+  const p3Away = shiftAway(awayDefend, sideBias * 0.055, -0.01);
 
-  // ===================== PHASE 3: FINISHING (Generous non-overlapping spacing!) =====================
-  const f7Home = isWideSwitchOpp
-    ? shiftPositions(f6Home, 0, 0.02, {
-        9: { x: 0.88, y: 0.89 },
-        7: { x: 0.37, y: 0.90 },
-        8: { x: 0.65, y: 0.83 },
-        10: { x: 0.52, y: 0.88 },
-        6: { x: 0.18, y: 0.84 },
-      })
-    : shiftPositions(f6Home, 0, 0.02, {
-        6: { x: 0.13, y: 0.89 },
-        7: { x: 0.43, y: 0.91 }, // SS darts clearly to left-center of box
-        8: { x: 0.67, y: 0.82 }, // AP stays spaciously on right-edge of D (zero overlap with DLF!)
-        10: { x: 0.51, y: rSt === 'DLF' ? 0.78 : 0.90 }, // DLF holds cleanly top of D
-        9: { x: 0.86, y: 0.84 },
-      });
-  const f7Away = shiftPositions(awayDefend, isWideSwitchOpp ? 0.05 : -0.05, 0.03);
+  const morphDetail = rdmSurges
+    ? `${r[5]} 从后腰线前插杀入右肋，${r[4]} 自动横移收至中路单枢轴，${r[8]} 顺势内收避让，实时演化为 ${shapeInfo.attackShape}！`
+    : rcbOverlaps
+      ? `右中卫 ${r[3]} 果断套边压过中线，另两名中卫平移保护，阵型动态演化为 ${shapeInfo.attackShape}！`
+      : `双后腰 ${r[4]}/${r[5]} 稳守 3-2 余防底座，双翼卫 ${r[6]}/${r[9]} 压满边线形成 ${shapeInfo.attackShape} 五走廊推进！`;
 
-  const finisherIdx = rLam === 'SS' && !isWideSwitchOpp ? 7 : isWideSwitchOpp ? 8 : 10;
-  const shotFrom = f7Home[finisherIdx];
-  const shotTarget: Point = isWideSwitchOpp ? { x: 0.46, y: 0.99 } : { x: 0.54, y: 0.99 };
+  // ==================== CHAPTER 3: FINAL THIRD & BREAKING LOW BLOCK (3 STEPS) ====================
+  const f1Home = synthesizeInPossessionShape(tactic, 'fin-1', sideBias);
+  const f1Away = shiftAway(awayDefend, sideBias * 0.05, 0.02);
 
-  const f8Home = shiftPositions(f7Home, 0, 0.01, {
-    [finisherIdx]: { x: shotFrom.x, y: clamp01(shotFrom.y + 0.012) },
-  });
-  const f8Away = shiftPositions(f7Away, 0, 0.01, {
-    0: { x: isWideSwitchOpp ? 0.52 : 0.48, y: 0.96 },
+  const f2Home = synthesizeInPossessionShape(tactic, 'fin-2', sideBias);
+  const f2Away = shiftAway(awayDefend, sideBias * 0.06, 0.035);
+
+  const f3Home = synthesizeInPossessionShape(tactic, 'fin-3', sideBias);
+  const f3Away = shiftAway(awayDefend, sideBias * 0.055, 0.04, {
+    0: { x: isWideSwitch ? 0.52 : 0.48, y: 0.96 },
   });
 
-  // ===================== PHASE 4: DEFENSIVE TRANSITION -> OOP BACK-5 MORPH =====================
-  const oopMidBall: Point = { x: 0.69, y: 0.53 };
-  const f9Home = oopBase.map((oop, i) => lerpPoint(ipBase[i], oop, 0.65));
-  const f9Away = shiftPositions(awayBase, 0.04, -0.14);
+  // Pick realistic creator -> flank -> finisher chain based on actual roles!
+  const flankRunnerIdx = isWideSwitch ? 9 : 6;
+  const finisherIdx =
+    stDrops && r[7] === 'SS'
+      ? 7
+      : rdmSurges && isWideSwitch
+        ? 5
+        : 10;
+  const shotFrom = f2Home[finisherIdx];
+  const shotTarget: Point = isWideSwitch ? { x: 0.46, y: 0.99 } : { x: 0.54, y: 0.99 };
 
-  const f10Home = shiftPositions(oopBase, 0.055, 0.02);
-  const f10Away = shiftPositions(awayBase, 0.07, -0.22);
+  // ==================== CHAPTER 4: DEFENSIVE TRANSITION & OOP (3 STEPS) ====================
+  const oopMidBall: Point = { x: 0.68, y: 0.54 };
+  const d1Home = separateTokens(
+    oopBase.map((oop, i) => lerpPoint(p2Home[i], oop, 0.62)),
+    0.115,
+    [0]
+  );
+  const d1Away = shiftAway(awayBase, 0.04, -0.14);
+
+  const d2Home = separateTokens(
+    oopBase.map((p, i) => ({
+      x: clamp01(p.x + (i === 0 ? 0 : 0.05), 0.075, 0.925),
+      y: clamp01(p.y + (i === 0 ? 0 : 0.02), 0.055, 0.86),
+    })),
+    0.115,
+    [0]
+  );
+  const d2Away = shiftAway(awayBase, 0.07, -0.22);
 
   const trapBall: Point = { x: 0.85, y: 0.42 };
-  const f11Home = shiftPositions(oopBase, 0.085, 0.025, {
-    9: { x: clamp01(oopBase[9].x + 0.03), y: clamp01(oopBase[9].y + 0.07) },
-    5: { x: clamp01(oopBase[5].x + 0.07), y: clamp01(oopBase[5].y + 0.04) },
-  });
-  const f11Away = shiftPositions(awayBase, 0.09, -0.26);
+  const d3Home = separateTokens(
+    oopBase.map((p, i) => {
+      if (i === 9) return { x: clamp01(p.x + 0.02, 0.075, 0.925), y: clamp01(p.y + 0.08, 0.055, 0.86) };
+      if (i === 5) return { x: clamp01(p.x + 0.08, 0.075, 0.925), y: clamp01(p.y + 0.04, 0.055, 0.86) };
+      return {
+        x: clamp01(p.x + (i === 0 ? 0 : 0.075), 0.075, 0.925),
+        y: clamp01(p.y + (i === 0 ? 0 : 0.025), 0.055, 0.86),
+      };
+    }),
+    0.115,
+    [0]
+  );
+  const d3Away = shiftAway(awayBase, 0.09, -0.26);
 
-  const buildupOppNote: Record<OpponentFormationId, string> = {
-    '4-2-3-1': `对手 4-2-3-1 前腰顶防我方双后腰，左路 ${rLcb} 持球从容推进，左翼卫 ${rLwb} 同步沿边线前提`,
-    '4-3-3': `对手 4-3-3 三叉戟盯死三中卫，门将 ${rGk} 充当第 4 出球点与 ${rLdm} 组成 4v3 破解高位紧逼`,
-    '4-4-2': `三中卫天然 3v2 稳吃双前锋逼抢，${rCcb} 吸引压迫分球 ${rLcb}，双翼卫直接越过对手边前卫线`,
-    '3-5-2': `三中卫拉宽破双锋围抢，${rLdm} 接球调度准备大范围斜传找弱侧翼卫 ${rRwb}`,
-    '5-3-2': `对手 5-3-2 收缩退守，三中卫直接压过半场，双翼卫 ${rLwb}/${rRwb} 化身纯边锋拉开铁桶`,
-  };
-
-  const progOppNote: Record<OpponentFormationId, string> = {
-    '4-2-3-1': `双 10 号（${rLam}+${rRam}）锁死对手双后腰！${rLwb}/${rRwb} 翼卫压满边线彻底撕开肋部`,
-    '4-3-3': `双 10 号夹击对手唯一单后腰，制造 4v3 中路绝对人数优势`,
-    '4-4-2': `中路魔方 4v2 打穿平行双中场，双翼卫牵制对手边前卫不敢内收`,
-    '3-5-2': `先在左侧短传诱出对方翼卫，再由 ${rLdm} 斜长传打弱侧翼卫 ${rRwb} 1v1 爆点！`,
-    '5-3-2': `大幅拉开站位扯散五后卫，${rRcb} 前插与翼卫 ${rRwb} 形成边路 2v1 强行撬开铁桶`,
-  };
-
-  const oopStyleDesc =
-    tactic.instructions.outOfPossession.defensiveTransition === 'counter-press'
-      ? `防守转换「立刻反抢」：双翼卫原位落回五后卫（${oopLwb}），全队就地压缩成 ${tactic.oopFormationName}`
-      : `防守转换「重整阵型」：双翼卫快速深撤落位 ${tactic.oopFormationName}，${oopLdm} 锁死弧顶，${oopSt} 随时待命反击`;
+  const isCounterPress = tactic.instructions.outOfPossession.defensiveTransition === 'counter-press';
 
   return [
+    // ==================== CHAPTER 1: BUILD-UP ====================
     {
-      id: 'f-buildup-1',
+      id: 'b1',
       phase: 'buildup',
-      phaseLabel: '① 后场 3-2 破逼抢出球',
-      durationMs: dur(1350),
-      commentary: `${rGk} 短传交给中路 ${rCcb}，三中卫与双后腰组成 3-2 出球底座，双翼卫（${rLwb}/${rRwb}）启动前压`,
-      subHint: buildupOppNote[opponentId],
+      phaseLabel: '① 后场破逼抢',
+      stepInPhase: 1,
+      phaseTotalSteps: 3,
+      liveShapeBadge: `出球态 · ${shapeInfo.buildupShape}`,
+      restDefenceNote: '三中卫 + 双后腰拉开接应三角',
+      durationMs: dur(1650),
+      commentary: `第 1 步：${r[0]} 短传中路 ${r[2]}，三中卫与双后腰组成出球底座，双翼卫 ${r[6]}/${r[9]} 从后腰线两侧启动`,
+      subHint: buildupHint[opponentId],
+      isOopPhase: false,
+      homePos: b1Home,
+      awayPos: b1Away,
+      ball: b1Home[2],
+      passArrow: { from: b1Home[0], to: b1Home[2] },
+      runArrows: [
+        { from: b1Home[6], to: b2Home[6] },
+        { from: b1Home[9], to: b2Home[9] },
+      ],
+      highlightBoxIndices: [1, 2, 3, 4, 5],
+    },
+    {
+      id: 'b2',
+      phase: 'buildup',
+      phaseLabel: '① 后场破逼抢',
+      stepInPhase: 2,
+      phaseTotalSteps: 3,
+      liveShapeBadge: `出球态 · 诱敌出列制造自由人`,
+      restDefenceNote: '吸引对方第一道逼抢线倾斜',
+      durationMs: dur(1650),
+      commentary: `第 2 步：${r[2]} 分球左侧自由人 ${r[1]}，诱使对方锋线横向追抢，瞬间撕开中路向 ${r[4]} 的传球窗口`,
+      subHint: buildupHint[opponentId],
+      isOopPhase: false,
+      homePos: b2Home,
+      awayPos: b2Away,
+      ball: b2Home[1],
+      passArrow: { from: b2Home[2], to: b2Home[1] },
+      runArrows: [
+        { from: b2Home[4], to: b3Home[4] },
+        { from: b2Home[6], to: b3Home[6] },
+      ],
+      highlightBoxIndices: [1, 2, 3, 4, 5],
+    },
+    {
+      id: 'b3',
+      phase: 'buildup',
+      phaseLabel: '① 后场破逼抢',
+      stepInPhase: 3,
+      phaseTotalSteps: 3,
+      liveShapeBadge: `破线成功 · 进入中场推进`,
+      restDefenceNote: '已击穿对手第一道逼抢线',
+      durationMs: dur(1750),
+      commentary: `第 3 步：${r[1]} 一脚贴地斜塞穿透逼抢交给节拍器 ${r[4]}！对手前场逼抢彻底失效，转入中场变阵推进`,
+      subHint: `下一步点击「② 变阵推进」即可细看 ${r[5]} 与双翼卫如何驱动动态阵型演化为 ${shapeInfo.attackShape}`,
+      isOopPhase: false,
+      homePos: b3Home,
+      awayPos: b3Away,
+      ball: b3Home[4],
+      passArrow: { from: b2Home[1], to: b3Home[4] },
+      runArrows: rdmSurges
+        ? [{ from: b3Home[5], to: p1Home[5] }]
+        : [{ from: b3Home[9], to: p1Home[9] }],
+      highlightBoxIndices: [4, 5, 7, 8],
+    },
+
+    // ==================== CHAPTER 2: PROGRESSION & SHAPE MORPH ====================
+    {
+      id: 'p1',
+      phase: 'progression',
+      phaseLabel: '② 中场变阵推进',
+      stepInPhase: 1,
+      phaseTotalSteps: 3,
+      liveShapeBadge: `实时进攻态 · ${shapeInfo.attackShape}`,
+      restDefenceNote: shapeInfo.restDefence,
+      durationMs: dur(1750),
+      commentary: `第 1 步（变阵启动）：${morphDetail}`,
+      subHint: shapeInfo.keyMechanism,
+      isOopPhase: false,
+      homePos: p1Home,
+      awayPos: p1Away,
+      ball: p1Home[4],
+      passArrow: { from: b3Home[4], to: p1Home[4] },
+      runArrows: rdmSurges
+        ? [
+            { from: p1Home[5], to: p2Home[5] },
+            { from: p1Home[6], to: p2Home[6] },
+          ]
+        : [
+            { from: p1Home[6], to: p2Home[6] },
+            { from: p1Home[9], to: p2Home[9] },
+          ],
+      highlightBoxIndices: rdmSurges ? [4, 7, 8, 5] : [4, 5, 7, 8],
+    },
+    {
+      id: 'p2',
+      phase: 'progression',
+      phaseLabel: '② 中场变阵推进',
+      stepInPhase: 2,
+      phaseTotalSteps: 3,
+      liveShapeBadge: `实时进攻态 · ${shapeInfo.attackShape}`,
+      restDefenceNote: shapeInfo.restDefence,
+      durationMs: dur(1750),
+      commentary: isWideSwitch
+        ? `第 2 步（弱侧调度）：${r[4]} 抬头送出大范围斜长传，精准找到右侧拉开极致宽度的 ${r[9]} 形成 1v1！`
+        : `第 2 步（肋部穿透）：${r[4]} 贴地直塞穿透对手中场线交给夹缝中的 ${r[8]}，对手后腰陷入两难！`,
+      subHint: rdmSurges
+        ? `注意观察：${r[4]} 已稳居中路单后腰兜底，前方 5 人占满球场 5 条纵向走廊，零重叠！`
+        : `双后腰稳守余防，双翼卫拉爆边线迫使对手防线横向拉伸`,
+      isOopPhase: false,
+      homePos: p2Home,
+      awayPos: p2Away,
+      ball: isWideSwitch ? p2Home[9] : p2Home[8],
+      passArrow: {
+        from: p2Home[4],
+        to: isWideSwitch ? p2Home[9] : p2Home[8],
+        curved: isWideSwitch,
+      },
+      runArrows: isWideSwitch
+        ? [
+            { from: p2Home[rcbOverlaps ? 3 : 5], to: p3Home[rcbOverlaps ? 3 : 5] },
+            { from: p2Home[7], to: p3Home[7] },
+          ]
+        : [
+            { from: p2Home[6], to: p3Home[6] },
+            { from: p2Home[7], to: p3Home[7] },
+          ],
+      highlightBoxIndices: rdmSurges ? [6, 7, 8, 5, 9] : [4, 5, 7, 8],
+    },
+    {
+      id: 'p3',
+      phase: 'progression',
+      phaseLabel: '② 中场变阵推进',
+      stepInPhase: 3,
+      phaseTotalSteps: 3,
+      liveShapeBadge: `实时进攻态 · ${shapeInfo.attackShape}`,
+      restDefenceNote: shapeInfo.restDefence,
+      durationMs: dur(1750),
+      commentary: isWideSwitch
+        ? `第 3 步（推进三区）：${r[9]} 接球突进并吸引边卫协防，${rcbOverlaps ? r[3] + ' 外线套上' : r[5] + ' 肋部接应'}撕开进入进攻三区的大门`
+        : `第 3 步（推进三区）：${r[8]} 转身推进吸引中卫前顶，左翼卫 ${r[6]} 与 ${r[7]} 同步插入对手防线肋部结合部`,
+      subHint: `下一步点击「③ 三区破阵地」专门查看进入对方 30 米区域后如何撕破密集防线`,
+      isOopPhase: false,
+      homePos: p3Home,
+      awayPos: p3Away,
+      ball: isWideSwitch ? p3Home[9] : p3Home[8],
+      passArrow: {
+        from: isWideSwitch ? p2Home[9] : p2Home[8],
+        to: isWideSwitch ? p3Home[9] : p3Home[8],
+      },
+      runArrows: [
+        { from: p3Home[flankRunnerIdx], to: f1Home[flankRunnerIdx] },
+        { from: p3Home[finisherIdx], to: f1Home[finisherIdx] },
+      ],
+    },
+
+    // ==================== CHAPTER 3: FINAL THIRD BREAKDOWN ====================
+    {
+      id: 'f1',
+      phase: 'finishing',
+      phaseLabel: '③ 进攻三区破阵地',
+      stepInPhase: 1,
+      phaseTotalSteps: 3,
+      liveShapeBadge: `三区阵地 · ${shapeInfo.attackShape}`,
+      restDefenceNote: shapeInfo.restDefence,
+      durationMs: dur(1750),
+      commentary: stDrops
+        ? `第 1 步（牵制撕扯）：${r[10]} 主动回撤弧顶拿球做墙吸出对方一名中卫，${r[8]} 顺势斜传分给套上的边翼卫 ${r[flankRunnerIdx]}！`
+        : `第 1 步（牵制撕扯）：${r[10]} 强行拉扯对方中卫防线，${r[8]} 送出斜塞打穿边卫身后交给 ${r[flankRunnerIdx]}！`,
+      subHint: rcbOverlaps
+        ? `破铁桶核心：${r[3]} 套边牵制对方左翼卫，彻底摧毁 5 后卫局部人数平衡`
+        : `五走廊饱和占领：对手四后卫根本无法同时盯防我方 5 名攻击点`,
       isOopPhase: false,
       homePos: f1Home,
       awayPos: f1Away,
-      ball: f1Home[2],
-      passArrow: { from: f1Home[0], to: f1Home[2] },
+      ball: f1Home[flankRunnerIdx],
+      passArrow: { from: f1Home[8], to: f1Home[flankRunnerIdx] },
       runArrows: [
-        { from: f1Home[6], to: f2Home[6] },
-        { from: f1Home[9], to: f2Home[9] },
+        { from: f1Home[finisherIdx], to: f2Home[finisherIdx] },
+        { from: f1Home[10], to: f2Home[10] },
       ],
-      highlightBoxIndices: [1, 2, 3, 4, 5],
     },
     {
-      id: 'f-buildup-2',
-      phase: 'buildup',
-      phaseLabel: '① 后场 3-2 破逼抢出球',
-      durationMs: dur(1350),
-      commentary: `${rCcb} 分球左中卫 ${rLcb} 吸引对方前锋上抢，左翼卫 ${rLwb} 已冲至中线拉开极致边路宽度`,
-      subHint: buildupOppNote[opponentId],
+      id: 'f2',
+      phase: 'finishing',
+      phaseLabel: '③ 进攻三区破阵地',
+      stepInPhase: 2,
+      phaseTotalSteps: 3,
+      liveShapeBadge: `三区阵地 · 低平球倒三角`,
+      restDefenceNote: shapeInfo.restDefence,
+      durationMs: dur(1700),
+      commentary: `第 2 步（致命倒三角）：${r[flankRunnerIdx]} 底线送出低平球横传，${r[finisherIdx]} 精准插进真空区迎球推射！`,
+      subHint: `同步留意后场：${shapeInfo.restDefence} 牢牢卡住反击通道，解围球也能立刻二次围抢`,
       isOopPhase: false,
       homePos: f2Home,
       awayPos: f2Away,
-      ball: f2Home[1],
-      passArrow: { from: f2Home[2], to: f2Home[1] },
-      runArrows: [
-        { from: f2Home[6], to: f3Home[6] },
-        { from: f2Home[4], to: f3Home[4] },
-      ],
-      highlightBoxIndices: [1, 2, 3, 4, 5],
+      ball: shotFrom,
+      passArrow: { from: f2Home[flankRunnerIdx], to: shotFrom },
     },
     {
-      id: 'f-buildup-3',
-      phase: 'buildup',
-      phaseLabel: '① 后场 3-2 破逼抢出球',
-      durationMs: dur(1450),
-      commentary: `${rLcb} 穿透第一道逼抢直传节拍器 ${rLdm}！双翼卫从后腰线狂压上与双 10 号形成 5 走廊攻击`,
-      subHint: isDirectCounter
-        ? `快速纵深模式：${rLdm} 抬头准备一脚直传打穿对手高位防线！`
-        : `后场 3+2 稳健出球完成，中路 4 人魔方区全面接管比赛节奏`,
+      id: 'f3',
+      phase: 'finishing',
+      phaseLabel: '③ 进攻三区破阵地',
+      stepInPhase: 3,
+      phaseTotalSteps: 3,
+      liveShapeBadge: `阵地破局 · 推射远角`,
+      restDefenceNote: shapeInfo.restDefence,
+      durationMs: dur(1800),
+      commentary: `第 3 步（终结破门）：${r[finisherIdx]} 冷静推射远角入网！完整呈现 3-4-2-1 演化 ${shapeInfo.attackShape} 破阵地全套杀招`,
+      subHint: `点击「④ 转换防守」可切换剖析：万一在三区丢球，11 人如何零错位切回无球 ${tactic.oopFormationName}`,
       isOopPhase: false,
       homePos: f3Home,
       awayPos: f3Away,
-      ball: f3Home[4],
-      passArrow: { from: f2Home[1], to: f3Home[4] },
-      highlightBoxIndices: [4, 5, 7, 8],
-    },
-
-    {
-      id: 'f-prog-1',
-      phase: 'progression',
-      phaseLabel: '② 翼卫狂压 & 双10肋部推进',
-      durationMs: dur(1450),
-      commentary: isDirectCounter
-        ? `${rLdm} 不粘球斜长传找肋部高速前插的 ${rRam}，抓对手攻防转换瞬间！`
-        : `${rLdm} 传给 ${rRdm} 调动对手中场横移，为前场双 10 号（${rLam}/${rRam}）扯出贴地直塞通道`,
-      subHint: progOppNote[opponentId],
-      isOopPhase: false,
-      homePos: f4Home,
-      awayPos: f4Away,
-      ball: isDirectCounter ? f4Home[8] : f4Home[5],
-      passArrow: {
-        from: f4Home[4],
-        to: isDirectCounter ? f4Home[8] : f4Home[5],
-        curved: isDirectCounter,
-      },
-      runArrows: [{ from: f4Home[6], to: f5Home[6] }],
-      highlightBoxIndices: [4, 5, 7, 8],
-    },
-    {
-      id: 'f-prog-2',
-      phase: 'progression',
-      phaseLabel: '② 翼卫狂压 & 双10肋部推进',
-      durationMs: dur(1550),
-      commentary: isWideSwitchOpp
-        ? `${rRdm} 送出精准斜长传找到弱侧右翼卫 ${rRwb}，${rRcb} 同步前压支援形成边路 2v1！`
-        : `${rRdm} 贴地直塞找到右肋核心 ${rRam}，中锋 ${rSt} 主动回撤吸引中卫，左肋 ${rLam} 伺机前插！`,
-      subHint: progOppNote[opponentId],
-      isOopPhase: false,
-      homePos: f5Home,
-      awayPos: f5Away,
-      ball: isWideSwitchOpp ? f5Home[9] : f5Home[8],
-      passArrow: {
-        from: f5Home[5],
-        to: isWideSwitchOpp ? f5Home[9] : f5Home[8],
-        curved: isWideSwitchOpp,
-      },
-      runArrows: isWideSwitchOpp
-        ? [
-            { from: f5Home[3], to: f6Home[3] },
-            { from: f5Home[7], to: f6Home[7] },
-          ]
-        : [
-            { from: f5Home[6], to: f6Home[6] },
-            { from: f5Home[7], to: f6Home[7] },
-          ],
-      highlightBoxIndices: [4, 5, 7, 8],
-    },
-    {
-      id: 'f-prog-3',
-      phase: 'progression',
-      phaseLabel: '② 翼卫狂压 & 双10肋部推进',
-      durationMs: dur(1400),
-      commentary: isWideSwitchOpp
-        ? `右翼卫 ${rRwb} 沿边线突入底线吸引双人包夹，${rLam} 与 ${rSt} 抢占禁区双点！`
-        : `${rRam} 斜传分到左路底线，左靠前翼卫 ${rLwb} 无人盯防高速套上准备低平球倒三角！`,
-      subHint: `五走廊完美占领：3-4-2-1 翼卫狂压拉满边线 + 双 10 号一发牌一穿插 + 中锋牵制`,
-      isOopPhase: false,
-      homePos: f6Home,
-      awayPos: f6Away,
-      ball: isWideSwitchOpp ? f6Home[9] : f6Home[6],
-      passArrow: {
-        from: isWideSwitchOpp ? f5Home[9] : f5Home[8],
-        to: isWideSwitchOpp ? f6Home[9] : f6Home[6],
-      },
-      runArrows: [
-        { from: f6Home[7], to: f7Home[7] },
-        { from: f6Home[10], to: f7Home[10] },
-      ],
-    },
-
-    {
-      id: 'f-finish-1',
-      phase: 'finishing',
-      phaseLabel: '③ 五走廊禁区渗透终结',
-      durationMs: dur(1350),
-      commentary: isWideSwitchOpp
-        ? `右翼卫 ${rRwb} 低平球倒三角回敲点球点，前插的 ${rRam} 迎球怒射！`
-        : `左翼卫 ${rLwb} 低平球扫向门前，趁 ${rSt} 带走中卫的真空，${tactic.slots[finisherIdx].ipRole} 抢点推射！`,
-      subHint: `后场三中卫 + ${rLdm} 稳守 3+1/3+2 剩余防线，随时化解对手解围反击`,
-      isOopPhase: false,
-      homePos: f7Home,
-      awayPos: f7Away,
-      ball: shotFrom,
-      passArrow: {
-        from: isWideSwitchOpp ? f7Home[9] : f7Home[6],
-        to: shotFrom,
-      },
-    },
-    {
-      id: 'f-finish-2',
-      phase: 'finishing',
-      phaseLabel: '③ 五走廊禁区渗透终结',
-      durationMs: dur(1550),
-      commentary: `洞穿远角！完整呈现普雷斯顿 3-4-2-1 从后场 3-2 出球到五走廊合围的美丽足球`,
-      subHint: `接下来演示：失球瞬间双翼卫如何原位回撤，11 人零错位变为无球 ${tactic.oopFormationName}`,
-      isOopPhase: false,
-      homePos: f8Home,
-      awayPos: f8Away,
       ball: shotTarget,
       passArrow: { from: shotFrom, to: shotTarget },
       isShot: true,
     },
 
+    // ==================== CHAPTER 4: DEFENSIVE TRANSITION & OOP ====================
     {
-      id: 'f-oop-1',
+      id: 'd1',
       phase: 'oop-transition',
-      phaseLabel: '④ 丢球 → 无球五后卫落位',
-      durationMs: dur(1650),
-      commentary: `丢球转换瞬间！11 人自动切换为 FM26 无球角色，双翼卫原位深撤变五后卫 ${tactic.oopFormationName}`,
-      subHint: oopStyleDesc,
+      phaseLabel: '④ 丢球转换防守',
+      stepInPhase: 1,
+      phaseTotalSteps: 3,
+      liveShapeBadge: `丢球转换 · 切 ${tactic.oopFormationName.split(' ')[0]}`,
+      restDefenceNote: isCounterPress ? '防守转换：立刻反抢' : '防守转换：重整阵型',
+      durationMs: dur(1750),
+      commentary: `第 1 步（转换瞬间）：全员自动切入 FM26 无球角色，双翼卫（${ro[6]}/${ro[9]}）原位深撤回落五后卫！`,
+      subHint: isCounterPress
+        ? `已开启「立刻反抢」：近球点 ${ro[5]} 与 ${ro[8]} 前 5 秒就地围抢，迫使对手仓促出球`
+        : `已开启「重整阵型」：优先封死中路直塞走廊，确保五后卫链条完整不失位`,
       isOopPhase: true,
-      homePos: f9Home,
-      awayPos: f9Away,
+      homePos: d1Home,
+      awayPos: d1Away,
       ball: oopMidBall,
       pressTarget: oopMidBall,
     },
     {
-      id: 'f-oop-2',
+      id: 'd2',
       phase: 'oop-transition',
-      phaseLabel: '④ 丢球 → 无球五后卫落位',
-      durationMs: dur(1650),
-      commentary: `${tactic.oopFormationName} 防线成型！后场 5 人零缺口，${oopLdm} 封死中路直塞，全队向有球侧紧缩`,
+      phaseLabel: '④ 丢球转换防守',
+      stepInPhase: 2,
+      phaseTotalSteps: 3,
+      liveShapeBadge: `无球落位 · ${tactic.oopFormationName}`,
+      restDefenceNote: `${ro[4]} 锁死禁区弧顶通道`,
+      durationMs: dur(1750),
+      commentary: `第 2 步（整体紧缩）：${tactic.oopFormationName} 防线完全成型！${ro[4]} 卡死中路，全队向有球侧紧凑横移`,
       subHint:
         tactic.instructions.outOfPossession.pressingTrap === 'outside'
-          ? `压迫陷阱「逼走边路」生效：封锁中路迫使对手把球导向边线围抢区`
-          : `维持紧凑防线间距与站位纪律，静待断球反击时机`,
+          ? `压迫陷阱「逼走边路」生效：封锁中路迫使对手把球导向边线绞杀区`
+          : `维持紧凑纵向间距，严密封锁对手肋部直塞与远射`,
       isOopPhase: true,
-      homePos: f10Home,
-      awayPos: f10Away,
+      homePos: d2Home,
+      awayPos: d2Away,
       ball: { x: 0.78, y: 0.46 },
       passArrow: { from: oopMidBall, to: { x: 0.78, y: 0.46 }, dashed: true },
       pressTarget: { x: 0.78, y: 0.46 },
     },
     {
-      id: 'f-oop-3',
+      id: 'd3',
       phase: 'oop-transition',
-      phaseLabel: '④ 丢球 → 无球五后卫落位',
-      durationMs: dur(1800),
-      commentary: `边路压迫陷阱成功关门！右路 ${tactic.slots[9].oopRole} 上抢夺回球权，前场 ${oopSt} 即刻发动反击`,
-      subHint: `FM26 双阶段精髓：有球 3-4-2-1 翼卫狂压传控，无球原位回撤铁壁 ${tactic.oopFormationName}`,
+      phaseLabel: '④ 丢球转换防守',
+      stepInPhase: 3,
+      phaseTotalSteps: 3,
+      liveShapeBadge: `陷阱关门 · 断球反击就绪`,
+      restDefenceNote: `前场 ${ro[10]} 随时接应快反`,
+      durationMs: dur(1850),
+      commentary: `第 3 步（抢断转攻）：右侧 ${ro[9]} 与 ${ro[5]} 边路夹击夺回球权，前场 ${ro[10]} 即刻触发下一波攻势！`,
+      subHint: `单章精研模式会持续循环当前章节，或点左下角切「全程连播」连贯观看 12 步全流程`,
       isOopPhase: true,
-      homePos: f11Home,
-      awayPos: f11Away,
+      homePos: d3Home,
+      awayPos: d3Away,
       ball: trapBall,
       pressTarget: trapBall,
     },
@@ -581,32 +929,65 @@ export interface InterpolatedState {
   progress01: number;
 }
 
-export function sampleSimulationAt(frames: SimFrame[], elapsedMs: number): InterpolatedState {
-  const totalMs = frames.reduce((s, f) => s + f.durationMs, 0) || 1;
+export function getPhaseFramesRange(frames: SimFrame[], phase: SimPhaseId): { startIdx: number; endIdx: number } {
+  let startIdx = 0;
+  let endIdx = frames.length - 1;
+  let found = false;
+  for (let i = 0; i < frames.length; i++) {
+    if (frames[i].phase === phase) {
+      if (!found) {
+        startIdx = i;
+        found = true;
+      }
+      endIdx = i;
+    }
+  }
+  return { startIdx, endIdx };
+}
+
+export function sampleSimulationAt(
+  frames: SimFrame[],
+  elapsedMs: number,
+  loopMode: 'phase' | 'full',
+  activePhase: SimPhaseId
+): InterpolatedState {
+  const { startIdx, endIdx } =
+    loopMode === 'phase'
+      ? getPhaseFramesRange(frames, activePhase)
+      : { startIdx: 0, endIdx: frames.length - 1 };
+
+  const slice = frames.slice(startIdx, endIdx + 1);
+  const totalMs = slice.reduce((s, f) => s + f.durationMs, 0) || 1;
   const wrapped = ((elapsedMs % totalMs) + totalMs) % totalMs;
 
   let acc = 0;
-  let idx = 0;
-  for (let i = 0; i < frames.length; i++) {
-    if (wrapped < acc + frames[i].durationMs || i === frames.length - 1) {
-      idx = i;
+  let localIdx = 0;
+  for (let i = 0; i < slice.length; i++) {
+    if (wrapped < acc + slice[i].durationMs || i === slice.length - 1) {
+      localIdx = i;
       break;
     }
-    acc += frames[i].durationMs;
+    acc += slice[i].durationMs;
   }
 
-  const cur = frames[idx];
-  const prev = frames[idx === 0 ? 0 : idx - 1];
+  const cur = slice[localIdx];
+  const prev = slice[localIdx === 0 ? 0 : localIdx - 1];
   const rawT = Math.min(1, Math.max(0, (wrapped - acc) / Math.max(1, cur.durationMs)));
-  const moveT = easeInOutCubic(Math.min(1, rawT / 0.72));
+  const moveT = easeInOutCubic(Math.min(1, rawT / 0.68));
 
   const isFreshOopStart = cur.phase === 'oop-transition' && prev.phase !== 'oop-transition';
-  const homePos = cur.homePos.map((p, i) => lerpPoint(prev.homePos[i], p, idx === 0 ? 1 : moveT));
-  const awayPos = cur.awayPos.map((p, i) => lerpPoint(prev.awayPos[i], p, idx === 0 ? 1 : moveT));
-  const ball = isFreshOopStart ? cur.ball : lerpPoint(prev.ball, cur.ball, idx === 0 ? 1 : moveT);
+  const homePos = cur.homePos.map((p, i) =>
+    lerpPoint(prev.homePos[i], p, localIdx === 0 ? 1 : moveT)
+  );
+  const awayPos = cur.awayPos.map((p, i) =>
+    lerpPoint(prev.awayPos[i], p, localIdx === 0 ? 1 : moveT)
+  );
+  const ball = isFreshOopStart
+    ? cur.ball
+    : lerpPoint(prev.ball, cur.ball, localIdx === 0 ? 1 : moveT);
 
   return {
-    frameIndex: idx,
+    frameIndex: startIdx + localIdx,
     frame: cur,
     homePos,
     awayPos,
@@ -616,15 +997,33 @@ export function sampleSimulationAt(frames: SimFrame[], elapsedMs: number): Inter
   };
 }
 
-export function getPhaseStartMs(frames: SimFrame[], phase: SimPhaseId): number {
-  let acc = 0;
-  for (const f of frames) {
-    if (f.phase === phase) return acc;
-    acc += f.durationMs;
-  }
-  return 0;
+export function getLocalDurationMs(
+  frames: SimFrame[],
+  loopMode: 'phase' | 'full',
+  activePhase: SimPhaseId
+): number {
+  const { startIdx, endIdx } =
+    loopMode === 'phase'
+      ? getPhaseFramesRange(frames, activePhase)
+      : { startIdx: 0, endIdx: frames.length - 1 };
+  let sum = 0;
+  for (let i = startIdx; i <= endIdx; i++) sum += frames[i].durationMs;
+  return sum || 1;
 }
 
-export function getTotalDurationMs(frames: SimFrame[]): number {
-  return frames.reduce((s, f) => s + f.durationMs, 0);
+export function getFrameStartMsInScope(
+  frames: SimFrame[],
+  targetFrameIndex: number,
+  loopMode: 'phase' | 'full',
+  activePhase: SimPhaseId
+): number {
+  const { startIdx, endIdx } =
+    loopMode === 'phase'
+      ? getPhaseFramesRange(frames, activePhase)
+      : { startIdx: 0, endIdx: frames.length - 1 };
+  const clamped = Math.max(startIdx, Math.min(endIdx, targetFrameIndex));
+  let acc = 0;
+  for (let i = startIdx; i < clamped; i++) acc += frames[i].durationMs;
+  // Advance slightly past 70% into the frame? No, 0ms starts transition cleanly; stepping sets cleanly!
+  return acc;
 }

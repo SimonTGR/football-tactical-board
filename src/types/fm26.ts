@@ -170,6 +170,14 @@ export interface OpponentFormation {
   players: OpponentPlayer[];
 }
 
+export type SimLoopMode = 'phase' | 'full';
+
+export interface OpponentChangeDiff {
+  category: '心态' | '无球阵型' | '持球角色' | '无球角色' | '持球指令' | '无球指令';
+  label: string;
+  detail: string;
+}
+
 export interface MatchupAdvice {
   recommendedPresetId: TacticPresetId;
   headline: string;
@@ -177,6 +185,7 @@ export interface MatchupAdvice {
   buildupBattle: string;
   flankRisk: '低' | '中' | '高';
   counterThreat: '低' | '中' | '高';
+  autoChangesSummary: OpponentChangeDiff[];
   keyPoints: {
     title: string;
     detail: string;
@@ -201,6 +210,10 @@ export interface SimFrame {
   id: string;
   phase: SimPhaseId;
   phaseLabel: string;
+  stepInPhase: number; // 1..3
+  phaseTotalSteps: number; // 3
+  liveShapeBadge: string; // e.g. "实时推进态 3-1-5-1"
+  restDefenceNote: string; // e.g. "余防 3+1（DLP 单枢轴）"
   durationMs: number;
   commentary: string;
   subHint: string;

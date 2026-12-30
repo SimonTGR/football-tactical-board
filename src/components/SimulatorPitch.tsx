@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ChevronLeft,
+  ChevronRight,
   Eye,
   EyeOff,
   Grid3X3,
   Pause,
   Play,
+  Repeat,
   Route,
 } from 'lucide-react';
 import { getRoleDef } from '../data/fm26Roles';
@@ -12,10 +15,12 @@ import { OPPONENT_FORMATIONS } from '../data/opponents';
 import { computeArrowHead, normToSvg, PITCH } from '../engine/pitchCoords';
 import {
   buildSimulationFrames,
+  describeDynamicAttackShape,
   getAdjustedHomeIpPositions,
   getAdjustedHomeOopPositions,
-  getPhaseStartMs,
-  getTotalDurationMs,
+  getFrameStartMsInScope,
+  getLocalDurationMs,
+  getPhaseFramesRange,
   sampleSimulationAt,
   SIM_PHASES,
 } from '../engine/simulator';
@@ -33,7 +38,10 @@ export const SimulatorPitch: React.FC = () => {
   const selectedSlotIndex = useSimulatorStore((s) => s.selectedSlotIndex);
   const isPlaying = useSimulatorStore((s) => s.isPlaying);
   const playbackSpeed = useSimulatorStore((s) => s.playbackSpeed);
+  const simLoopMode = useSimulatorStore((s) => s.simLoopMode);
+  const activeStudyPhase = useSimulatorStore((s) => s.activeStudyPhase);
   const seekPhaseRequest = useSimulatorStore((s) => s.seekPhaseRequest);
+  const stepRequest = useSimulatorStore((s) => s.stepRequest);
 
   const setBoardMode = useSimulatorStore((s) => s.setBoardMode);
   const toggleZones = useSimulatorStore((s) => s.toggleZones);
@@ -43,28 +51,63 @@ export const SimulatorPitch: React.FC = () => {
   const setEditingSlotIndex = useSimulatorStore((s) => s.setEditingSlotIndex);
   const togglePlaying = useSimulatorStore((s) => s.togglePlaying);
   const setPlaybackSpeed = useSimulatorStore((s) => s.setPlaybackSpeed);
+  const setSimLoopMode = useSimulatorStore((s) => s.setSimLoopMode);
   const jumpToPhase = useSimulatorStore((s) => s.jumpToPhase);
+  const stepFrame = useSimulatorStore((s) => s.stepFrame);
 
   const opponent = OPPONENT_FORMATIONS[opponentId];
 
   const frames = useMemo(() => buildSimulationFrames(tactic, opponentId), [tactic, opponentId]);
-  const totalDurationMs = useMemo(() => getTotalDurationMs(frames), [frames]);
+  const shapeInfo = useMemo(() => describeDynamicAttackShape(tactic), [tactic]);
+  const scopeDurationMs = useMemo(
+    () => getLocalDurationMs(frames, simLoopMode, activeStudyPhase),
+    [frames, simLoopMode, activeStudyPhase]
+  );
 
   const [elapsedMs, setElapsedMs] = useState(0);
   const elapsedRef = useRef(0);
   const lastTsRef = useRef<number | null>(null);
 
+  // Reset to start of active chapter when switching opponent, preset, or loop mode
   useEffect(() => {
     elapsedRef.current = 0;
     setElapsedMs(0);
-  }, [opponentId, tactic.id]);
+  }, [opponentId, tactic.id, simLoopMode]);
 
+  // Handle explicit chapter jumps
   useEffect(() => {
     if (!seekPhaseRequest) return;
-    const start = getPhaseStartMs(frames, seekPhaseRequest.phase);
-    elapsedRef.current = start;
-    setElapsedMs(start);
-  }, [frames, seekPhaseRequest]);
+    if (simLoopMode === 'phase') {
+      elapsedRef.current = 0;
+      setElapsedMs(0);
+    } else {
+      const { startIdx } = getPhaseFramesRange(frames, seekPhaseRequest.phase);
+      const start = getFrameStartMsInScope(frames, startIdx, 'full', seekPhaseRequest.phase);
+      elapsedRef.current = start;
+      setElapsedMs(start);
+    }
+  }, [frames, seekPhaseRequest, simLoopMode]);
+
+  // Handle crisp single-step prev/next frame navigation
+  useEffect(() => {
+    if (!stepRequest) return;
+    const current = sampleSimulationAt(frames, elapsedRef.current, simLoopMode, activeStudyPhase);
+    const { startIdx, endIdx } =
+      simLoopMode === 'phase'
+        ? getPhaseFramesRange(frames, activeStudyPhase)
+        : { startIdx: 0, endIdx: frames.length - 1 };
+
+    const count = endIdx - startIdx + 1;
+    const curLocal = current.frameIndex - startIdx;
+    const nextLocal = ((curLocal + stepRequest.dir) % count + count) % count;
+    const targetGlobalIdx = startIdx + nextLocal;
+
+    // Land at ~75% of target frame so the transition has completed cleanly for inspection!
+    const baseMs = getFrameStartMsInScope(frames, targetGlobalIdx, simLoopMode, activeStudyPhase);
+    const settledMs = baseMs + Math.round(frames[targetGlobalIdx].durationMs * 0.78);
+    elapsedRef.current = settledMs;
+    setElapsedMs(settledMs);
+  }, [stepRequest, frames, simLoopMode, activeStudyPhase]);
 
   useEffect(() => {
     if (boardMode !== 'simulate' || !isPlaying) {
@@ -77,18 +120,18 @@ export const SimulatorPitch: React.FC = () => {
       if (lastTsRef.current === null) lastTsRef.current = ts;
       const dt = Math.min(64, ts - lastTsRef.current) * playbackSpeed;
       lastTsRef.current = ts;
-      elapsedRef.current = (elapsedRef.current + dt) % totalDurationMs;
+      elapsedRef.current = (elapsedRef.current + dt) % scopeDurationMs;
       setElapsedMs(elapsedRef.current);
       rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [boardMode, isPlaying, playbackSpeed, totalDurationMs]);
+  }, [boardMode, isPlaying, playbackSpeed, scopeDurationMs]);
 
   const simSample = useMemo(
-    () => sampleSimulationAt(frames, elapsedMs),
-    [frames, elapsedMs]
+    () => sampleSimulationAt(frames, elapsedMs, simLoopMode, activeStudyPhase),
+    [frames, elapsedMs, simLoopMode, activeStudyPhase]
   );
 
   const ipPositions = useMemo(() => getAdjustedHomeIpPositions(tactic), [tactic]);
@@ -146,25 +189,60 @@ export const SimulatorPitch: React.FC = () => {
 
   const handleScrub = (e: React.ChangeEvent<HTMLInputElement>) => {
     const ratio = Number(e.target.value);
-    const nextMs = ratio * totalDurationMs;
+    const nextMs = ratio * scopeDurationMs;
     elapsedRef.current = nextMs;
     setElapsedMs(nextMs);
   };
 
   return (
     <section className="stage-backdrop relative flex flex-col h-full min-h-0 flex-1 items-center justify-between px-3 py-2 overflow-hidden">
-      {/* Main Oversized Fresh-Green Vertical Pitch (Maximizes 100% of available stage height!) */}
+      {/* Compact Live Tactical Shape & Step Explanation Header Above Pitch */}
+      <div className="glass-dock rounded-xl px-3 py-1.5 mb-1.5 w-full max-w-[840px] shrink-0 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className={`px-2 py-0.5 rounded-md text-[10.5px] font-extrabold whitespace-nowrap shrink-0 ${
+              isDisplayingOop
+                ? 'bg-[#1e56b6] text-[#eff5fc]'
+                : 'bg-[#0d7a58] text-[#eef5f1]'
+            }`}
+          >
+            {boardMode === 'simulate'
+              ? simSample.frame.liveShapeBadge
+              : boardMode === 'ip'
+                ? `基础站位 ${tactic.ipFormationName} · 推进态 ${shapeInfo.attackShape}`
+                : boardMode === 'oop'
+                  ? `无球站位 · ${tactic.oopFormationName}`
+                  : `双阶段透视 · ${tactic.ipFormationName} ↔ ${tactic.oopFormationName.split(' ')[0]}`}
+          </span>
+          <p
+            title={boardMode === 'simulate' ? simSample.frame.commentary : undefined}
+            className="text-[11.5px] font-semibold text-[#1c2c24] truncate"
+          >
+            {boardMode === 'simulate'
+              ? simSample.frame.commentary
+              : boardMode === 'morph'
+                ? `象牙白实心 = 持球 ${tactic.ipFormationName} · 深色虚线 = 无球 ${tactic.oopFormationName}`
+                : `点击球场上任意棋子，即可自定义 FM26 持球/无球角色与个人指令`}
+          </p>
+        </div>
+
+        <span className="hidden xl:inline-flex text-[10.5px] font-bold text-[#44594e] bg-[#d4dfd8] px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+          {boardMode === 'simulate' ? simSample.frame.restDefenceNote : shapeInfo.restDefence}
+        </span>
+      </div>
+
+      {/* Main Oversized Vivid Fresh-Green Vertical Pitch */}
       <div className="relative flex-1 min-h-0 w-full flex items-center justify-center">
-        {/* Compact vertical overlay toggle buttons tucked cleanly at top-right of stage */}
+        {/* Compact vertical overlay toggle buttons tucked cleanly at top-right */}
         <div className="glass-dock absolute top-1 right-1 z-20 rounded-xl p-1 flex flex-col gap-1">
           <button
             type="button"
             aria-pressed={showZones}
             onClick={toggleZones}
-            title="5 通道肋部网格"
-            aria-label="切换 5 通道肋部网格"
+            title="5 通道肋部与五条线标尺"
+            aria-label="切换 5 通道与五条线标尺"
             className={`p-2 rounded-lg cursor-pointer transition-colors ${
-              showZones ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+              showZones ? 'bg-[#cfe7dd] text-[#0b5c42]' : 'text-[#556a5f] hover:text-[#18261f] hover:bg-[#d4dfd8]'
             }`}
           >
             <Grid3X3 className="w-4 h-4" aria-hidden="true" />
@@ -173,10 +251,10 @@ export const SimulatorPitch: React.FC = () => {
             type="button"
             aria-pressed={showTrails}
             onClick={toggleTrails}
-            title="传跑箭头与魔方高亮"
-            aria-label="切换传跑箭头与魔方高亮"
+            title="传跑箭头与战术区域高亮"
+            aria-label="切换传跑箭头与战术区域高亮"
             className={`p-2 rounded-lg cursor-pointer transition-colors ${
-              showTrails ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+              showTrails ? 'bg-[#cfe7dd] text-[#0b5c42]' : 'text-[#556a5f] hover:text-[#18261f] hover:bg-[#d4dfd8]'
             }`}
           >
             <Route className="w-4 h-4" aria-hidden="true" />
@@ -188,7 +266,7 @@ export const SimulatorPitch: React.FC = () => {
             title="显示/隐藏对手"
             aria-label="切换对手阵型显示"
             className={`p-2 rounded-lg cursor-pointer transition-colors ${
-              showOpponent ? 'bg-rose-50 text-rose-600' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+              showOpponent ? 'bg-[#f2d6dc] text-[#9b1c31]' : 'text-[#556a5f] hover:text-[#18261f] hover:bg-[#d4dfd8]'
             }`}
           >
             {showOpponent ? (
@@ -199,9 +277,9 @@ export const SimulatorPitch: React.FC = () => {
           </button>
         </div>
 
-        {/* Pitch Container — bright crisp elevation frame on daylight stage */}
+        {/* Pitch Container — soft matte sage border ring (Zero white glare!) */}
         <div
-          className="relative h-full max-w-full rounded-2xl overflow-hidden shadow-[0_18px_48px_rgba(15,23,42,0.16),0_4px_12px_rgba(22,163,74,0.14)] ring-4 ring-white"
+          className="relative h-full max-w-full rounded-2xl overflow-hidden shadow-[0_18px_44px_rgba(16,38,24,0.20),0_4px_12px_rgba(16,38,24,0.10)] ring-[3px] ring-[#c1cfc6]"
           style={{
             aspectRatio: `${PITCH.WIDTH} / ${PITCH.HEIGHT}`,
             backgroundColor: '#259B43',
@@ -223,7 +301,7 @@ export const SimulatorPitch: React.FC = () => {
               </filter>
 
               <radialGradient id="sunlit-glow" cx="50%" cy="44%" r="65%">
-                <stop offset="0%" stopColor="#FFFEE8" stopOpacity="0.14" />
+                <stop offset="0%" stopColor="#FFFEE8" stopOpacity="0.12" />
                 <stop offset="68%" stopColor="#FFFFFF" stopOpacity="0" />
                 <stop offset="100%" stopColor="#0E5A23" stopOpacity="0.14" />
               </radialGradient>
@@ -306,13 +384,13 @@ export const SimulatorPitch: React.FC = () => {
               </g>
             )}
 
-            {/* Layer 3: Tactical Box-Midfield / 3-2 Build-Up Highlight Polygon */}
+            {/* Layer 3: Tactical Zone Highlight Polygon */}
             {showTrails && boxHighlightPoints && (
               <polygon
                 points={boxHighlightPoints}
-                fill="rgba(254, 240, 138, 0.22)"
-                stroke="rgba(254, 240, 138, 0.90)"
-                strokeWidth={2.5}
+                fill="rgba(254, 240, 138, 0.19)"
+                stroke="rgba(254, 240, 138, 0.85)"
+                strokeWidth={2.4}
                 strokeDasharray="8 6"
                 className="pointer-events-none"
               />
@@ -353,7 +431,7 @@ export const SimulatorPitch: React.FC = () => {
 
                       <g transform={`translate(${pOop.x}, ${pOop.y})`} className="pointer-events-none">
                         <circle
-                          r={27}
+                          r={26}
                           fill="rgba(15, 23, 42, 0.78)"
                           stroke="#FDE047"
                           strokeWidth={2.4}
@@ -364,7 +442,7 @@ export const SimulatorPitch: React.FC = () => {
                           textAnchor="middle"
                           dominantBaseline="central"
                           fill="#FEF08A"
-                          fontSize={16.5}
+                          fontSize={16}
                           fontWeight={800}
                           className="font-display"
                         >
@@ -392,13 +470,13 @@ export const SimulatorPitch: React.FC = () => {
                         y1={a.y}
                         x2={head.shaftEndX}
                         y2={head.shaftEndY}
-                        stroke="#FFFFFF"
+                        stroke="#F4F7F4"
                         strokeOpacity={0.92}
                         strokeWidth={3.4}
                         strokeDasharray="8 6"
                         strokeLinecap="round"
                       />
-                      <polygon points={head.polygon} fill="#FFFFFF" />
+                      <polygon points={head.polygon} fill="#F4F7F4" />
                     </g>
                   );
                 })}
@@ -449,7 +527,6 @@ export const SimulatorPitch: React.FC = () => {
                   );
                 })()}
 
-                {/* OOP Pressing Trigger Pulse */}
                 {simSample.frame.pressTarget && (() => {
                   const pt = normToSvg(simSample.frame.pressTarget);
                   return (
@@ -462,7 +539,7 @@ export const SimulatorPitch: React.FC = () => {
               </g>
             )}
 
-            {/* Layer 6: Opponent Tokens (Bold Crimson Red, Huge Legible Role Codes) */}
+            {/* Layer 6: Opponent Tokens */}
             {showOpponent && (
               <g className="pointer-events-none">
                 {opponent.players.map((op, i) => {
@@ -476,8 +553,8 @@ export const SimulatorPitch: React.FC = () => {
                     >
                       <circle
                         r={23.5}
-                        fill={isGk ? '#334155' : '#DC2626'}
-                        stroke="#FFFFFF"
+                        fill={isGk ? '#334155' : '#C82538'}
+                        stroke="#F2F5F0"
                         strokeWidth={2.8}
                         filter="url(#disc-shadow)"
                       />
@@ -485,7 +562,7 @@ export const SimulatorPitch: React.FC = () => {
                         y={1}
                         textAnchor="middle"
                         dominantBaseline="central"
-                        fill="#FFFFFF"
+                        fill="#F8FAF8"
                         fontSize={15.5}
                         fontWeight={800}
                         className="font-display"
@@ -498,7 +575,7 @@ export const SimulatorPitch: React.FC = () => {
               </g>
             )}
 
-            {/* Layer 7: Preston North End Tokens (LARGE, ULTRA-LEGIBLE FM26 ROLE BADGES) */}
+            {/* Layer 7: Preston North End Tokens (Soft Warm-Ivory Discs, Zero Overlap!) */}
             <g>
               {tactic.slots.map((slot, i) => {
                 const pos = normToSvg(displayHomeNorm[i]);
@@ -508,23 +585,23 @@ export const SimulatorPitch: React.FC = () => {
                 const isSelected = selectedSlotIndex === i;
 
                 const discFill = isGk
-                  ? '#FACC15'
+                  ? '#F4C430'
                   : isDisplayingOop
-                    ? '#111827'
-                    : '#FFFFFF';
+                    ? '#14212E'
+                    : '#F2F5F0';
                 const discStroke = isGk
-                  ? '#0F172A'
+                  ? '#15231C'
                   : isDisplayingOop
                     ? '#60A5FA'
-                    : '#0F172A';
+                    : '#15231C';
                 const discText = isGk
-                  ? '#0F172A'
+                  ? '#15231C'
                   : isDisplayingOop
-                    ? '#FFFFFF'
-                    : '#0F172A';
+                    ? '#F1F5F9'
+                    : '#15231C';
 
                 const tagText = roleDef?.shortZh ?? roleDef?.nameZh ?? slot.slotLabel;
-                const tagW = Math.max(60, tagText.length * 13.5 + 18);
+                const tagW = Math.max(58, tagText.length * 13 + 16);
 
                 return (
                   <g
@@ -548,60 +625,57 @@ export const SimulatorPitch: React.FC = () => {
                   >
                     {isSelected && (
                       <circle
-                        r={38}
+                        r={36}
                         fill="rgba(250, 204, 21, 0.28)"
                         stroke="#FDE047"
                         strokeWidth={3.5}
                       />
                     )}
 
-                    {/* Bold Large Player Disc (r=29) */}
                     <circle
-                      r={29}
+                      r={28.5}
                       fill={discFill}
                       stroke={discStroke}
-                      strokeWidth={3.6}
+                      strokeWidth={3.5}
                       filter="url(#disc-shadow)"
                     />
                     <circle
-                      r={23.8}
+                      r={23.5}
                       fill="none"
                       stroke={discText}
                       strokeOpacity={0.14}
                       strokeWidth={1.3}
                     />
 
-                    {/* Giant Condensed FM26 Role Code */}
                     <text
                       y={1}
                       textAnchor="middle"
                       dominantBaseline="central"
                       fill={discText}
-                      fontSize={roleCode.length >= 4 ? 16.5 : 20.5}
+                      fontSize={roleCode.length >= 4 ? 16 : 20}
                       fontWeight={800}
                       className="font-display"
                     >
                       {roleCode}
                     </text>
 
-                    {/* Crisp High-Contrast Chinese Role Pill Below */}
-                    <g transform="translate(0, 40)">
+                    <g transform="translate(0, 39)">
                       <rect
                         x={-tagW / 2}
-                        y={-11}
+                        y={-10.5}
                         width={tagW}
-                        height={22}
-                        rx={11}
-                        fill={isDisplayingOop ? 'rgba(15, 23, 42, 0.92)' : 'rgba(9, 25, 15, 0.86)'}
-                        stroke={isDisplayingOop ? 'rgba(96, 165, 250, 0.5)' : 'rgba(255, 255, 255, 0.3)'}
+                        height={21}
+                        rx={10.5}
+                        fill={isDisplayingOop ? 'rgba(15, 25, 42, 0.92)' : 'rgba(12, 28, 18, 0.86)'}
+                        stroke={isDisplayingOop ? 'rgba(96, 165, 250, 0.5)' : 'rgba(242, 245, 240, 0.28)'}
                         strokeWidth={1.1}
                       />
                       <text
-                        y={0.8}
+                        y={0.6}
                         textAnchor="middle"
                         dominantBaseline="central"
-                        fill="#FFFFFF"
-                        fontSize={12.5}
+                        fill="#F4F7F4"
+                        fontSize={12}
                         fontWeight={700}
                       >
                         {tagText}
@@ -618,56 +692,83 @@ export const SimulatorPitch: React.FC = () => {
                 <circle r={30} fill="rgba(251, 146, 60, 0.35)" stroke="#FDE047" strokeWidth={3} />
               )}
               <circle
-                r={14.5}
-                fill="#FFFFFF"
-                stroke="#0F172A"
+                r={14}
+                fill="#F4F6F2"
+                stroke="#15231C"
                 strokeWidth={2}
                 filter="url(#disc-shadow)"
               />
-              <polygon points="0,-5.8 5.5,-1.8 3.4,4.8 -3.4,4.8 -5.5,-1.8" fill="#0F172A" />
-              <g stroke="#0F172A" strokeWidth={1.3}>
-                <line x1={0} y1={-5.8} x2={0} y2={-13.5} />
-                <line x1={5.5} y1={-1.8} x2={12.8} y2={-4.2} />
-                <line x1={3.4} y1={4.8} x2={8} y2={11} />
-                <line x1={-3.4} y1={4.8} x2={-8} y2={11} />
-                <line x1={-5.5} y1={-1.8} x2={-12.8} y2={-4.2} />
+              <polygon points="0,-5.5 5.2,-1.7 3.2,4.6 -3.2,4.6 -5.2,-1.7" fill="#15231C" />
+              <g stroke="#15231C" strokeWidth={1.3}>
+                <line x1={0} y1={-5.5} x2={0} y2={-13} />
+                <line x1={5.2} y1={-1.7} x2={12.4} y2={-4} />
+                <line x1={3.2} y1={4.6} x2={7.8} y2={10.5} />
+                <line x1={-3.2} y1={4.6} x2={-7.8} y2={10.5} />
+                <line x1={-5.2} y1={-1.7} x2={-12.4} y2={-4} />
               </g>
             </g>
           </svg>
         </div>
       </div>
 
-      {/* Slim Floating Bright Glass Playback + Live Commentary Bar */}
-      <div className="glass-dock rounded-2xl px-3 py-1.5 mt-2 w-full max-w-[780px] shrink-0 flex flex-col gap-1">
-        {/* Row 1: Play + Phases + Live Commentary Snippet + Speed */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={togglePlaying}
-            aria-label={isPlaying && boardMode === 'simulate' ? '暂停 2D 演练' : '播放 2D 演练'}
-            className="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white flex items-center justify-center shadow-xs cursor-pointer shrink-0 transition-all"
-          >
-            {isPlaying && boardMode === 'simulate' ? (
-              <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-            ) : (
-              <Play className="w-3.5 h-3.5 ml-0.5 fill-current" aria-hidden="true" />
-            )}
-          </button>
+      {/* Upgraded Phase-by-Phase Study Transport & Scrubber Bar */}
+      <div className="glass-dock rounded-2xl px-3 py-1.5 mt-1.5 w-full max-w-[780px] shrink-0 flex flex-col gap-1">
+        {/* Row 1: Single-Step Transport + 4 Study Chapters + Study/Full Mode Toggle + Speed */}
+        <div className="flex items-center gap-1.5">
+          {/* Prev / Play-Pause / Next Step Transport */}
+          <div className="flex items-center gap-0.5 bg-[#d4dfd8] p-0.5 rounded-lg shrink-0">
+            <button
+              type="button"
+              onClick={() => stepFrame(-1)}
+              title="上一步（单帧剖析 · 快捷键 ←）"
+              aria-label="上一步单帧剖析"
+              className="w-6 h-6 rounded-md hover:bg-[#e8eee9] text-[#283930] flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={togglePlaying}
+              aria-label={isPlaying && boardMode === 'simulate' ? '暂停 2D 演练' : '播放 2D 演练'}
+              className="w-7 h-6 rounded-md bg-[#0d7a58] hover:bg-[#0a684a] text-[#eef5f1] flex items-center justify-center shadow-xs cursor-pointer transition-all"
+            >
+              {isPlaying && boardMode === 'simulate' ? (
+                <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+              ) : (
+                <Play className="w-3.5 h-3.5 ml-0.5 fill-current" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => stepFrame(1)}
+              title="下一步（单帧剖析 · 快捷键 →）"
+              aria-label="下一步单帧剖析"
+              className="w-6 h-6 rounded-md hover:bg-[#e8eee9] text-[#283930] flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
 
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
+          {/* 4 Independent Tactical Study Chapters */}
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0">
             {SIM_PHASES.map((ph) => {
-              const active = boardMode === 'simulate' && simSample.frame.phase === ph.id;
+              const active =
+                boardMode === 'simulate' &&
+                (simLoopMode === 'phase'
+                  ? activeStudyPhase === ph.id
+                  : simSample.frame.phase === ph.id);
               return (
                 <button
                   key={ph.id}
                   type="button"
+                  title={ph.topic}
                   onClick={() => jumpToPhase(ph.id)}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     active
                       ? ph.id === 'oop-transition'
-                        ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-500/35'
-                        : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/35'
-                      : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+                        ? 'bg-[#1e56b6] text-[#eff5fc] shadow-xs'
+                        : 'bg-[#0d7a58] text-[#eef5f1] shadow-xs'
+                      : 'text-[#45594e] hover:text-[#18261f] hover:bg-[#d4dfd8]'
                   }`}
                 >
                   {ph.short}
@@ -676,25 +777,21 @@ export const SimulatorPitch: React.FC = () => {
             })}
           </div>
 
-          {/* Live 1-line commentary ticker */}
-          <div className="hidden xl:flex items-center gap-1.5 flex-1 min-w-0 pl-2 border-l border-slate-200">
-            <span
-              className={`font-display text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                isDisplayingOop
-                  ? 'bg-blue-50 text-blue-700'
-                  : 'bg-emerald-50 text-emerald-700'
-              }`}
-            >
-              {isDisplayingOop ? 'OOP' : 'IP'}
-            </span>
-            <span className="text-[11px] text-slate-600 font-medium truncate">
-              {boardMode === 'simulate'
-                ? simSample.frame.commentary
-                : boardMode === 'morph'
-                  ? `实心白 = 有球 ${tactic.ipFormationName} · 虚线 = 无球 ${tactic.oopFormationName}`
-                  : `点击场上任意角色棋子可立即更换 FM26 有球/无球角色`}
-            </span>
-          </div>
+          {/* Loop Scope Toggle: 单章精研 vs 全程连播 */}
+          <button
+            type="button"
+            aria-pressed={simLoopMode === 'phase'}
+            onClick={() => setSimLoopMode(simLoopMode === 'phase' ? 'full' : 'phase')}
+            title="切换：单章精研（只循环剖析当前选中的章节） / 全程连播（12 步连贯播放）"
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-bold whitespace-nowrap cursor-pointer shrink-0 transition-colors ${
+              simLoopMode === 'phase'
+                ? 'bg-[#cfe7dd] text-[#0b5c42] border border-[#96c4b0]'
+                : 'bg-[#d4dfd8] text-[#35483e] hover:bg-[#c8d6ce]'
+            }`}
+          >
+            <Repeat className="w-3 h-3" aria-hidden="true" />
+            <span>{simLoopMode === 'phase' ? '单章精研' : '全程连播'}</span>
+          </button>
 
           <button
             type="button"
@@ -702,13 +799,13 @@ export const SimulatorPitch: React.FC = () => {
               setPlaybackSpeed(playbackSpeed === 0.5 ? 1 : playbackSpeed === 1 ? 1.5 : 0.5)
             }
             title="切换 2D 动画播放倍速"
-            className="font-display ml-auto px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer shrink-0"
+            className="font-display px-2 py-0.5 rounded-md bg-[#d4dfd8] hover:bg-[#c5d4cb] text-[#1c2c24] text-xs font-bold cursor-pointer shrink-0"
           >
             {playbackSpeed}x
           </button>
         </div>
 
-        {/* Row 2: Ultra-thin Scrubber */}
+        {/* Row 2: Scrubber + Sub-Hint + Exact Step Indicator */}
         <div className="flex items-center gap-2">
           <input
             type="range"
@@ -723,9 +820,14 @@ export const SimulatorPitch: React.FC = () => {
             aria-label="2D 战术动画进度条"
             className="fm-range flex-1"
           />
-          <span className="font-display text-[10.5px] text-slate-400 font-bold w-9 text-right">
+          <span className="hidden md:inline text-[10.5px] text-[#4c6055] truncate max-w-[360px]">
+            {boardMode === 'simulate' ? simSample.frame.subHint : ''}
+          </span>
+          <span className="font-display text-[11px] text-[#35483e] font-bold shrink-0">
             {boardMode === 'simulate'
-              ? `${simSample.frameIndex + 1}/${frames.length}`
+              ? simLoopMode === 'phase'
+                ? `第 ${simSample.frame.stepInPhase}/${simSample.frame.phaseTotalSteps} 步`
+                : `${simSample.frameIndex + 1}/${frames.length}`
               : 'STATIC'}
           </span>
         </div>

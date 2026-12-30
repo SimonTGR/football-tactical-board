@@ -5,9 +5,15 @@
     color-scheme: light;
     --font-display: "Barlow Condensed", "DIN Alternate", "Arial Narrow", "PingFang SC", sans-serif;
     --font-sans: "Plus Jakarta Sans", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", system-ui, sans-serif;
-    --bg-stage: #f4f7f9;
-    --bg-panel: #ffffff;
-    --border-hairline: #e5eaf0;
+
+    /* Low-Glare Soft Sage-Mist Studio Tokens (Zero Blinding #FFFFFF Surfaces) */
+    --bg-stage: #d7e0da;
+    --bg-panel: #e4ebe6;
+    --bg-card: #eef2ef;
+    --bg-inset: #d4dfd8;
+    --border-hairline: #c2cfc7;
+    --ink-primary: #18261f;
+    --ink-secondary: #4c6055;
   }
 
   html,
@@ -20,11 +26,11 @@
     overflow: hidden;
     font-family: var(--font-sans);
     background: var(--bg-stage);
-    color: #0f172a;
+    color: var(--ink-primary);
   }
 
   :where(button, input, select, textarea, a, [tabindex]):focus-visible {
-    outline: 2px solid #16a34a;
+    outline: 2px solid #0d7a58;
     outline-offset: 2px;
   }
 }
@@ -35,10 +41,14 @@
   letter-spacing: 0.03em;
 }
 
-/* Bright, airy daylight stage backdrop (clean snow-gray, zero clutter) */
+/* Soft Eye-Comfort Sage-Mist Stage Backdrop */
 .stage-backdrop {
-  background:
-    radial-gradient(ellipse 75% 65% at 50% 45%, #ffffff 0%, #f1f5f9 75%, #e9eff5 100%);
+  background: radial-gradient(
+    ellipse 78% 70% at 50% 45%,
+    #e0e8e3 0%,
+    #d6e0da 68%,
+    #cbd6cf 100%
+  );
 }
 
 .panel-surface {
@@ -46,26 +56,35 @@
   border-color: var(--border-hairline);
 }
 
-/* Bright frosted Apple-style floating glass dock */
-.glass-dock {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(15, 23, 42, 0.09);
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+.card-surface {
+  background: var(--bg-card);
+  border-color: var(--border-hairline);
 }
 
-/* Minimal crisp light scrollbar */
+.inset-surface {
+  background: var(--bg-inset);
+}
+
+/* Low-Glare Frosted Sage Floating Dock */
+.glass-dock {
+  background: rgba(230, 237, 232, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(24, 38, 31, 0.13);
+  box-shadow: 0 8px 24px rgba(17, 34, 24, 0.10), 0 1px 3px rgba(17, 34, 24, 0.06);
+}
+
+/* Minimal Soft Scrollbar */
 .panel-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(15, 23, 42, 0.14) transparent;
+  scrollbar-color: rgba(24, 38, 31, 0.22) transparent;
 }
 .panel-scroll::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
 }
 .panel-scroll::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, 0.15);
+  background: rgba(24, 38, 31, 0.22);
   border-radius: 999px;
 }
 .panel-scroll::-webkit-scrollbar-track {
@@ -82,7 +101,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .animate-fade-slide {
-    animation: fade-slide 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: fade-slide 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }
 
@@ -97,13 +116,13 @@
   }
 }
 
-/* Clean modern light range scrubber */
+/* Tactile Low-Glare Range Scrubber */
 input[type="range"].fm-range {
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: #bdcbc2;
   cursor: pointer;
 }
 input[type="range"].fm-range::-webkit-slider-thumb {
@@ -112,24 +131,24 @@ input[type="range"].fm-range::-webkit-slider-thumb {
   width: 14px;
   height: 14px;
   border-radius: 999px;
-  background: #16a34a;
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 1px 6px rgba(22, 163, 74, 0.45);
+  background: #0d7a58;
+  border: 2.5px solid #eef2ef;
+  box-shadow: 0 1px 6px rgba(13, 122, 88, 0.42);
 }
 input[type="range"].fm-range::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 999px;
-  background: #16a34a;
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 1px 6px rgba(22, 163, 74, 0.45);
+  background: #0d7a58;
+  border: 2.5px solid #eef2ef;
+  box-shadow: 0 1px 6px rgba(13, 122, 88, 0.42);
 }
 
 .ti-visual-card {
-  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 160ms ease,
-    border-color 160ms ease,
-    background-color 160ms ease;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
 }
 .ti-visual-card:hover {
   transform: translateY(-1px);
@@ -138,21 +157,21 @@ input[type="range"].fm-range::-moz-range-thumb {
   transform: translateY(0);
 }
 
-/* Draggable pitch tokens (Modern Web Guidance: touch-action none + webkit-user-select) */
+/* Draggable pitch tokens */
 .drag-token {
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
 }
 
-/* Crisp bright native accessible modal dialog */
+/* Eye-Comfort Matte Sage Native Accessible Dialog */
 dialog.fm-dialog {
   padding: 0;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #bdcbc2;
   border-radius: 1rem;
-  background: #ffffff;
-  color: #0f172a;
-  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18), 0 4px 16px rgba(15, 23, 42, 0.06);
+  background: #e7eee9;
+  color: #18261f;
+  box-shadow: 0 24px 64px rgba(17, 34, 24, 0.24), 0 4px 16px rgba(17, 34, 24, 0.1);
   max-width: min(92vw, 540px);
   width: 100%;
   margin: auto;
@@ -164,7 +183,7 @@ dialog.fm-dialog:modal {
   overscroll-behavior: contain;
 }
 dialog.fm-dialog::backdrop {
-  background: rgba(15, 23, 42, 0.28);
+  background: rgba(16, 29, 22, 0.38);
   backdrop-filter: blur(5px);
   overflow: hidden;
   overscroll-behavior: contain;

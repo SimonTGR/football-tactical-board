@@ -331,11 +331,11 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
           leftOpen ? 'flex' : 'hidden'
         } w-[296px] xl:w-[318px] shrink-0 h-full min-h-0 panel-surface border-r flex-col overflow-hidden`}
       >
-        <div className="px-3.5 py-3 border-b border-slate-200/80 bg-slate-50/70 shrink-0">
-          <h2 className="text-[13px] font-extrabold text-slate-900">
+        <div className="px-3.5 py-3 border-b border-[#c2cfc7] bg-[#dfe8e2] shrink-0">
+          <h2 className="text-[13px] font-extrabold text-[#18261f]">
             纯静态自由战术板
           </h2>
-          <p className="text-[11px] text-slate-500 mt-0.5">
+          <p className="text-[11px] text-[#4c6055] mt-0.5">
             一键生成两队常见阵型，直接拖拽任意球员/足球或画传跑箭头
           </p>
         </div>
@@ -419,8 +419,8 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
                     onClick={() => setStaticHomeFormation(f.id)}
                     className={`px-2.5 py-2 rounded-xl border text-left cursor-pointer transition-all ${
                       active
-                        ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
-                        : 'bg-white border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-slate-800'
+                        ? 'bg-[#0d7a58] border-[#0d7a58] text-[#eef5f1] shadow-xs'
+                        : 'bg-[#eef2ef] border-[#c8d5cd] hover:border-[#0d7a58] hover:bg-[#e1ece6] text-[#18261f]'
                     }`}
                   >
                     <div className="font-display text-sm font-extrabold leading-none">
@@ -480,8 +480,8 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
                     onClick={() => setStaticAwayFormation(f.id)}
                     className={`px-2.5 py-2 rounded-xl border text-left cursor-pointer transition-all ${
                       active
-                        ? 'bg-rose-600 border-rose-600 text-white shadow-xs'
-                        : 'bg-white border-slate-200 hover:border-rose-400 hover:bg-rose-50/50 text-slate-800'
+                        ? 'bg-[#be2a3e] border-[#be2a3e] text-[#fdf2f4] shadow-xs'
+                        : 'bg-[#eef2ef] border-[#c8d5cd] hover:border-[#be2a3e] hover:bg-[#f0e3e5] text-[#18261f]'
                     }`}
                   >
                     <div className="font-display text-sm font-extrabold leading-none">
@@ -502,7 +502,7 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
 
           {/* Selected Token Quick Editor */}
           {selectedToken && (
-            <section className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 animate-fade-slide">
+            <section className="p-3 rounded-xl bg-[#dce5df] border border-[#c3d0c8] space-y-2.5 animate-fade-slide">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-900">
                   编辑选中球员（{selectedToken.team === 'home' ? '我方' : '对手'}）
@@ -536,7 +536,7 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
                         selectedToken.labelZh
                       )
                     }
-                    className="w-full px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs font-display font-extrabold text-slate-900"
+                    className="w-full px-2 py-1 rounded-lg bg-[#eef2ef] border border-[#bac9c0] text-xs font-display font-extrabold text-[#18261f]"
                   />
                 </div>
                 <div>
@@ -558,7 +558,7 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
                         e.target.value
                       )
                     }
-                    className="w-full px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-900"
+                    className="w-full px-2 py-1 rounded-lg bg-[#eef2ef] border border-[#bac9c0] text-xs font-semibold text-[#18261f]"
                   />
                 </div>
               </div>
@@ -573,8 +573,8 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
                     }
                     className={`font-display px-1.5 py-0.5 rounded text-[10.5px] font-bold cursor-pointer ${
                       selectedToken.code === rc
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-white border border-slate-200 text-slate-600 hover:border-emerald-400'
+                        ? 'bg-[#0d7a58] text-[#f2f6f3]'
+                        : 'bg-[#eef2ef] border border-[#c3d0c8] text-[#4c6055] hover:border-[#0d7a58]'
                     }`}
                   >
                     {rc}
@@ -637,9 +637,9 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
             </button>
           </div>
 
-          {/* Pitch Frame */}
+          {/* Pitch Frame — soft sage matte ring */}
           <div
-            className="relative h-full max-w-full rounded-2xl overflow-hidden shadow-[0_18px_48px_rgba(15,23,42,0.16),0_4px_12px_rgba(22,163,74,0.14)] ring-4 ring-white"
+            className="relative h-full max-w-full rounded-2xl overflow-hidden shadow-[0_18px_44px_rgba(16,38,24,0.20),0_4px_12px_rgba(16,38,24,0.10)] ring-[3px] ring-[#c1cfc6]"
             style={{
               aspectRatio: `${PITCH.WIDTH} / ${PITCH.HEIGHT}`,
               backgroundColor: '#259B43',
@@ -818,8 +818,8 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
                       )}
                       <circle
                         r={29.5}
-                        fill={tok.isGk ? '#FACC15' : '#FFFFFF'}
-                        stroke="#0F172A"
+                        fill={tok.isGk ? '#F4C430' : '#F2F5F0'}
+                        stroke="#15231C"
                         strokeWidth={3.6}
                         filter="url(#static-disc-shadow)"
                       />

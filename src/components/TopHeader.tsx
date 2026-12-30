@@ -10,6 +10,7 @@ import {
   Shield,
   Sparkles,
   Trash2,
+  Zap,
 } from 'lucide-react';
 import { OPPONENT_LIST } from '../data/opponents';
 import { TACTIC_PRESET_LIST } from '../data/prestonTactics';
@@ -41,9 +42,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
   const activePresetId = useSimulatorStore((s) => s.activePresetId);
   const opponentId = useSimulatorStore((s) => s.opponentId);
+  const autoAdaptOpponent = useSimulatorStore((s) => s.autoAdaptOpponent);
   const boardMode = useSimulatorStore((s) => s.boardMode);
   const selectPreset = useSimulatorStore((s) => s.selectPreset);
   const setOpponentId = useSimulatorStore((s) => s.setOpponentId);
+  const toggleAutoAdaptOpponent = useSimulatorStore((s) => s.toggleAutoAdaptOpponent);
   const setBoardMode = useSimulatorStore((s) => s.setBoardMode);
   const resetCurrentPreset = useSimulatorStore((s) => s.resetCurrentPreset);
 
@@ -53,9 +56,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const clearStaticArrows = useSimulatorStore((s) => s.clearStaticArrows);
 
   return (
-    <header className="shrink-0 h-12 w-full bg-white border-b border-slate-200/90 px-3 flex items-center justify-between gap-2 z-30">
-      {/* Left: Sidebar Toggle + Brand + App Mode Switcher */}
-      <div className="flex items-center gap-2 min-w-0">
+    <header className="shrink-0 h-12 w-full bg-[#e4ebe6] border-b border-[#c2cfc7] px-2.5 flex items-center justify-between gap-1.5 z-30">
+      {/* Left: Sidebar Toggle + Brand + App Mode + Preston Presets */}
+      <div className="flex items-center gap-1.5 min-w-0 shrink-0">
         <button
           type="button"
           onClick={onToggleLeft}
@@ -64,36 +67,36 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           aria-label={leftOpen ? '收起左侧面板' : '展开左侧面板'}
           className={`hidden lg:inline-flex p-1.5 rounded-lg cursor-pointer transition-colors ${
             leftOpen
-              ? 'bg-slate-100 text-slate-900'
-              : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100/70'
+              ? 'bg-[#d4dfd8] text-[#18261f]'
+              : 'text-[#556a5f] hover:text-[#18261f] hover:bg-[#d8e2dc]'
           }`}
         >
           <PanelLeft className="w-4 h-4" aria-hidden="true" />
         </button>
 
-        <div className="flex items-center gap-1.5 shrink-0 pr-2 border-r border-slate-200">
-          <span className="font-display text-xs font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-600 text-white tracking-wider shadow-xs">
+        <div className="flex items-center gap-1.5 shrink-0 pr-1.5 border-r border-[#c2cfc7]">
+          <span className="font-display text-xs font-extrabold px-1.5 py-0.5 rounded-md bg-[#0d7a58] text-[#eef5f1] tracking-wider shadow-xs">
             FM26
           </span>
-          <h1 className="text-[13px] font-bold text-slate-900 tracking-tight whitespace-nowrap hidden 2xl:block">
+          <h1 className="text-[12.5px] font-bold text-[#18261f] tracking-tight whitespace-nowrap hidden 2xl:block">
             普雷斯顿 3-4-2-1
           </h1>
         </div>
 
-        {/* Primary Mode Switcher: FM26 Simulator vs Pure Static Free Tactical Board */}
+        {/* Mode Switcher */}
         <div
           role="group"
           aria-label="主功能模式切换"
-          className="flex items-center gap-0.5 bg-slate-900/5 p-0.5 rounded-lg shrink-0"
+          className="flex items-center gap-0.5 bg-[#d4dfd8] p-0.5 rounded-lg shrink-0"
         >
           <button
             type="button"
             aria-pressed={appMode === 'fm26'}
             onClick={() => setAppMode('fm26')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-bold whitespace-nowrap cursor-pointer transition-all ${
               appMode === 'fm26'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-950'
+                ? 'bg-[#1e2f26] text-[#eef5f1] shadow-xs'
+                : 'text-[#4c6055] hover:text-[#18261f]'
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
@@ -103,10 +106,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             type="button"
             aria-pressed={appMode === 'static'}
             onClick={() => setAppMode('static')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-bold whitespace-nowrap cursor-pointer transition-all ${
               appMode === 'static'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-950'
+                ? 'bg-[#0d7a58] text-[#eef5f1] shadow-xs'
+                : 'text-[#4c6055] hover:text-[#18261f]'
             }`}
           >
             <Hand className="w-3.5 h-3.5" aria-hidden="true" />
@@ -114,12 +117,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </button>
         </div>
 
-        {/* FM26 Presets (only in FM26 mode) */}
         {appMode === 'fm26' && (
           <div
             role="group"
             aria-label="普雷斯顿实战方案切换"
-            className="hidden sm:flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg overflow-x-auto no-scrollbar"
+            className="hidden sm:flex items-center gap-0.5 bg-[#d4dfd8] p-0.5 rounded-lg shrink-0"
           >
             {TACTIC_PRESET_LIST.map((preset) => {
               const active = activePresetId === preset.id;
@@ -129,10 +131,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => selectPreset(preset.id)}
-                  className={`px-2 py-1 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                  className={`px-2 py-1 rounded-md text-[11.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                     active
-                      ? 'bg-white text-slate-950 shadow-xs ring-1 ring-slate-900/5'
-                      : 'text-slate-500 hover:text-slate-900'
+                      ? 'bg-[#eef2ef] text-[#18261f] shadow-xs ring-1 ring-[#18261f]/10'
+                      : 'text-[#4c6055] hover:text-[#18261f]'
                   }`}
                 >
                   {preset.shortName}
@@ -143,14 +145,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         )}
       </div>
 
-      {/* Center / Right Controls depending on AppMode */}
+      {/* Center & Right */}
       {appMode === 'fm26' ? (
         <>
-          {/* Center: View Modes */}
           <div
             role="group"
             aria-label="战术板视图模式"
-            className="hidden md:flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg shrink-0"
+            className="hidden md:flex items-center gap-0.5 bg-[#d4dfd8] p-0.5 rounded-lg shrink-0"
           >
             {MODES.map((m) => {
               const active = boardMode === m.id;
@@ -160,12 +161,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setBoardMode(m.id)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                     active
                       ? m.id === 'oop'
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-950'
+                        ? 'bg-[#1e56b6] text-[#eff5fc] shadow-xs'
+                        : 'bg-[#0d7a58] text-[#eef5f1] shadow-xs'
+                      : 'text-[#4c6055] hover:text-[#18261f]'
                   }`}
                 >
                   {m.icon}
@@ -175,15 +176,27 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             })}
           </div>
 
-          {/* Right: Opponent Switcher + Reset + Right Sidebar Toggle */}
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="hidden 2xl:inline text-[11px] font-semibold text-slate-400">
-              对手
-            </span>
+            {/* Smart Auto-Adapt Toggle */}
+            <button
+              type="button"
+              aria-pressed={autoAdaptOpponent}
+              onClick={toggleAutoAdaptOpponent}
+              title="开启后，切换对手阵型会自动调整克制角色、无球阵型与 FM26 指令"
+              className={`hidden xl:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-all ${
+                autoAdaptOpponent
+                  ? 'bg-[#cfe7dd] border-[#8cc5b0] text-[#0b5e44]'
+                  : 'bg-[#d8e2dc] border-[#c2cfc7] text-[#556a5f] hover:text-[#18261f]'
+              }`}
+            >
+              <Zap className="w-3 h-3" aria-hidden="true" />
+              <span>{autoAdaptOpponent ? '自动适配开' : '手动模式'}</span>
+            </button>
+
             <div
               role="group"
               aria-label="选择对手阵型"
-              className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg overflow-x-auto no-scrollbar"
+              className="flex items-center gap-0.5 bg-[#d4dfd8] p-0.5 rounded-lg overflow-x-auto no-scrollbar"
             >
               {OPPONENT_LIST.map((opp) => {
                 const active = opponentId === opp.id;
@@ -193,10 +206,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setOpponentId(opp.id)}
-                    className={`font-display px-2 py-1 rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                    className={`font-display px-1.5 py-1 rounded-md text-[11.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                       active
-                        ? 'bg-rose-600 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-950'
+                        ? 'bg-[#be2a3e] text-[#fdf2f4] shadow-xs'
+                        : 'text-[#4c6055] hover:text-[#18261f]'
                     }`}
                   >
                     {opp.label}
@@ -210,7 +223,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               onClick={resetCurrentPreset}
               title="重置当前方案默认配置"
               aria-label="重置当前方案默认配置"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer transition-colors"
+              className="p-1.5 rounded-lg text-[#556a5f] hover:text-[#18261f] hover:bg-[#d4dfd8] cursor-pointer transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -223,8 +236,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               aria-label={rightOpen ? '收起右侧对位分析栏' : '展开右侧对位分析栏'}
               className={`hidden lg:inline-flex p-1.5 rounded-lg cursor-pointer transition-colors ${
                 rightOpen
-                  ? 'bg-slate-100 text-slate-900'
-                  : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100/70'
+                  ? 'bg-[#d4dfd8] text-[#18261f]'
+                  : 'text-[#556a5f] hover:text-[#18261f] hover:bg-[#d8e2dc]'
               }`}
             >
               <PanelRight className="w-4 h-4" aria-hidden="true" />
@@ -232,13 +245,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </div>
         </>
       ) : (
-        /* Pure Static Free Board Header Bar */
         <div className="flex items-center gap-2 shrink-0">
-          <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-100 text-xs font-bold">
-            <span className="text-slate-900">我方 {staticHomeFormation}</span>
-            <span className="text-slate-400 font-display">VS</span>
-            <span className="text-rose-600">对手 {staticAwayFormation}</span>
-            <span className="text-[11px] font-medium text-slate-500 pl-1.5 border-l border-slate-300">
+          <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-lg bg-[#d4dfd8] text-xs font-bold">
+            <span className="text-[#18261f]">我方 {staticHomeFormation}</span>
+            <span className="text-[#64786d] font-display">VS</span>
+            <span className="text-[#be2a3e]">对手 {staticAwayFormation}</span>
+            <span className="text-[11px] font-medium text-[#4c6055] pl-1.5 border-l border-[#b8c6be]">
               直接拖动任意球员与足球
             </span>
           </div>
@@ -246,7 +258,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <button
             type="button"
             onClick={clearStaticArrows}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#d4dfd8] hover:bg-[#c8d5cd] text-[#18261f] text-xs font-semibold cursor-pointer transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>清线条</span>
@@ -255,7 +267,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <button
             type="button"
             onClick={resetStaticBoard}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1e2f26] hover:bg-[#294034] text-[#eef5f1] text-xs font-semibold cursor-pointer transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>复位站位</span>

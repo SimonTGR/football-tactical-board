@@ -10,6 +10,7 @@ import type {
   OpponentFormationId,
   OutOfPossessionInstructions,
   Point,
+  SimLoopMode,
   SimPhaseId,
   StaticArrow,
   StaticBoardTool,
@@ -19,6 +20,45 @@ import type {
   TacticPresetId,
 } from '../types/fm26';
 
+function applyMatchupConfig(
+  currentPresetId: TacticPresetId,
+  currentTactic: TacticConfig,
+  opponentId: OpponentFormationId
+): { nextPresetId: TacticPresetId; nextTactic: TacticConfig } {
+  const guide = MATCHUP_GUIDES[opponentId];
+  const adj = guide.quickAdjustments;
+  const nextPresetId = adj.oopFormationOverride ?? currentPresetId;
+  const base = adj.oopFormationOverride
+    ? cloneTactic(PRESTON_TACTICS[adj.oopFormationOverride])
+    : cloneTactic(currentTactic);
+
+  if (adj.mentality) base.mentality = adj.mentality;
+  if (adj.roleOverrides) {
+    base.slots = base.slots.map((slot) => {
+      const ov = adj.roleOverrides?.[slot.slotIndex];
+      if (!ov) return slot;
+      return {
+        ...slot,
+        ipRole: ov.ipRole ?? slot.ipRole,
+        oopRole: ov.oopRole ?? slot.oopRole,
+      };
+    });
+  }
+  if (adj.instructionPatch) {
+    base.instructions = {
+      inPossession: {
+        ...base.instructions.inPossession,
+        ...(adj.instructionPatch.inPossession ?? {}),
+      },
+      outOfPossession: {
+        ...base.instructions.outOfPossession,
+        ...(adj.instructionPatch.outOfPossession ?? {}),
+      },
+    };
+  }
+  return { nextPresetId, nextTactic: base };
+}
+
 export interface SimulatorStore {
   appMode: AppMode;
 
@@ -26,6 +66,8 @@ export interface SimulatorStore {
   activePresetId: TacticPresetId;
   tactic: TacticConfig;
   opponentId: OpponentFormationId;
+  autoAdaptOpponent: boolean;
+  lastAutoAdaptedFor: OpponentFormationId | null;
   boardMode: BoardMode;
 
   showZones: boolean;
@@ -35,9 +77,13 @@ export interface SimulatorStore {
   selectedSlotIndex: number | null;
   editingSlotIndex: number | null;
 
+  // 2D Phase-by-Phase Study Playback State
   isPlaying: boolean;
   playbackSpeed: 0.5 | 1 | 1.5;
+  simLoopMode: SimLoopMode; // 'phase' (default: study 1 phase loop) | 'full' (all 12 frames)
+  activeStudyPhase: SimPhaseId; // default: 'buildup' (① 后场破逼抢)
   seekPhaseRequest: { phase: SimPhaseId; nonce: number } | null;
+  stepRequest: { dir: -1 | 1; nonce: number } | null;
 
   // ==================== PURE STATIC FREE BOARD STATE ====================
   staticHomeFormation: StaticFormationId;
@@ -62,6 +108,7 @@ export interface SimulatorStore {
   selectPreset: (id: TacticPresetId) => void;
   resetCurrentPreset: () => void;
   setOpponentId: (id: OpponentFormationId) => void;
+  toggleAutoAdaptOpponent: () => void;
   setBoardMode: (mode: BoardMode) => void;
   toggleZones: () => void;
   toggleOpponent: () => void;
@@ -80,7 +127,9 @@ export interface SimulatorStore {
   setIsPlaying: (playing: boolean) => void;
   togglePlaying: () => void;
   setPlaybackSpeed: (speed: 0.5 | 1 | 1.5) => void;
+  setSimLoopMode: (mode: SimLoopMode) => void;
   jumpToPhase: (phase: SimPhaseId) => void;
+  stepFrame: (dir: -1 | 1) => void;
 
   // Pure Static Board Actions
   setStaticHomeFormation: (id: StaticFormationId) => void;
@@ -109,6 +158,8 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   activePresetId: 'pne-possession',
   tactic: cloneTactic(PRESTON_TACTICS['pne-possession']),
   opponentId: '4-2-3-1',
+  autoAdaptOpponent: true,
+  lastAutoAdaptedFor: '4-2-3-1',
   boardMode: 'simulate',
 
   showZones: true,
@@ -118,9 +169,13 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   selectedSlotIndex: null,
   editingSlotIndex: null,
 
+  // Default: Phase-locked study on ① 后场破逼抢 (Build-Up)
   isPlaying: true,
   playbackSpeed: 1,
+  simLoopMode: 'phase',
+  activeStudyPhase: 'buildup',
   seekPhaseRequest: null,
+  stepRequest: null,
 
   // Static Board Defaults: Home 3-4-2-1 vs Away 4-2-3-1
   staticHomeFormation: '3-4-2-1',
@@ -151,6 +206,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     set({
       activePresetId: id,
       tactic: next,
+      lastAutoAdaptedFor: null,
       selectedSlotIndex: null,
       editingSlotIndex: null,
     });
@@ -161,12 +217,40 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     const id = get().activePresetId;
     const next = cloneTactic(PRESTON_TACTICS[id]);
     set({ tactic: next, selectedSlotIndex: null, editingSlotIndex: null });
-    get().notify('已恢复该战术默认 FM26 角色与指令配置');
+    get().notify('已恢复当前方案默认 FM26 角色与指令配置');
   },
 
   setOpponentId: (opponentId) => {
-    set({ opponentId });
-    get().notify(`已切换对手阵型：${opponentId}，2D演练与破局思路已同步更新`);
+    const s = get();
+    if (s.autoAdaptOpponent) {
+      const { nextPresetId, nextTactic } = applyMatchupConfig(
+        s.activePresetId,
+        s.tactic,
+        opponentId
+      );
+      set({
+        opponentId,
+        activePresetId: nextPresetId,
+        tactic: nextTactic,
+        lastAutoAdaptedFor: opponentId,
+        selectedSlotIndex: null,
+        editingSlotIndex: null,
+      });
+      get().notify(`对手 → ${opponentId}：已自动联动克制角色、无球阵型与 FM26 指令！`);
+    } else {
+      set({ opponentId, lastAutoAdaptedFor: null });
+      get().notify(`已切换对手阵型：${opponentId}（保持当前手动角色配置）`);
+    }
+  },
+
+  toggleAutoAdaptOpponent: () => {
+    const next = !get().autoAdaptOpponent;
+    set({ autoAdaptOpponent: next });
+    get().notify(
+      next
+        ? '已开启「智能对位适配」：切换对手将自动调整克制角色与战术指令'
+        : '已关闭「智能对位适配」：切换对手将保留你的自定义角色与指令'
+    );
   },
 
   setBoardMode: (boardMode) => {
@@ -244,44 +328,19 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
 
   applyQuickMatchupCounter: () => {
     const s = get();
-    const guide = MATCHUP_GUIDES[s.opponentId];
-    const adj = guide.quickAdjustments;
-    const base = adj.oopFormationOverride
-      ? cloneTactic(PRESTON_TACTICS[adj.oopFormationOverride])
-      : cloneTactic(s.tactic);
-
-    if (adj.mentality) base.mentality = adj.mentality;
-    if (adj.roleOverrides) {
-      base.slots = base.slots.map((slot) => {
-        const ov = adj.roleOverrides?.[slot.slotIndex];
-        if (!ov) return slot;
-        return {
-          ...slot,
-          ipRole: ov.ipRole ?? slot.ipRole,
-          oopRole: ov.oopRole ?? slot.oopRole,
-        };
-      });
-    }
-    if (adj.instructionPatch) {
-      base.instructions = {
-        inPossession: {
-          ...base.instructions.inPossession,
-          ...(adj.instructionPatch.inPossession ?? {}),
-        },
-        outOfPossession: {
-          ...base.instructions.outOfPossession,
-          ...(adj.instructionPatch.outOfPossession ?? {}),
-        },
-      };
-    }
-
+    const { nextPresetId, nextTactic } = applyMatchupConfig(
+      s.activePresetId,
+      s.tactic,
+      s.opponentId
+    );
     set({
-      activePresetId: adj.oopFormationOverride ?? s.activePresetId,
-      tactic: base,
+      activePresetId: nextPresetId,
+      tactic: nextTactic,
+      lastAutoAdaptedFor: s.opponentId,
       boardMode: 'simulate',
       isPlaying: true,
     });
-    get().notify(`已一键应用克制 ${s.opponentId} 的 FM26 角色与战术微调！`);
+    get().notify(`已套用克制 ${s.opponentId} 的完整角色与指令方案！`);
   },
 
   setSelectedSlotIndex: (selectedSlotIndex) => set({ selectedSlotIndex }),
@@ -294,10 +353,28 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       isPlaying: s.boardMode !== 'simulate' ? true : !s.isPlaying,
     })),
   setPlaybackSpeed: (playbackSpeed) => set({ playbackSpeed }),
+
+  setSimLoopMode: (simLoopMode) => {
+    set({ simLoopMode, boardMode: 'simulate', isPlaying: true });
+    get().notify(
+      simLoopMode === 'phase'
+        ? '已切换「单章精研」：循环剖析当前阶段（可用上下步单帧细看）'
+        : '已切换「全程连播」：连贯播放 12 步完整攻防演练'
+    );
+  },
+
   jumpToPhase: (phase) =>
     set((s) => ({
       boardMode: 'simulate',
+      activeStudyPhase: phase,
       seekPhaseRequest: { phase, nonce: (s.seekPhaseRequest?.nonce ?? 0) + 1 },
+    })),
+
+  stepFrame: (dir) =>
+    set((s) => ({
+      boardMode: 'simulate',
+      isPlaying: false,
+      stepRequest: { dir, nonce: (s.stepRequest?.nonce ?? 0) + 1 },
     })),
 
   // ==================== STATIC FREE BOARD ACTIONS ====================
@@ -333,7 +410,6 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     })),
 
   moveStaticBall: (pos) => set({ staticBall: pos }),
-
   setStaticTool: (staticTool) => set({ staticTool }),
 
   addStaticArrow: (arrow) =>
@@ -375,7 +451,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     set({ toast: msg, statusMessage: msg });
     toastTimer = window.setTimeout(() => {
       set({ toast: null });
-    }, 2600);
+    }, 2800);
   },
 
   announce: (msg) => set({ statusMessage: msg }),

@@ -115,15 +115,15 @@ export const RoleEditDialog: React.FC = () => {
       {slot && (
         <div className="p-5 flex flex-col max-h-[88vh] overflow-hidden space-y-3.5">
           {/* Header */}
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 shrink-0">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#c2cfc7] shrink-0">
             <div>
-              <h1 id="role-dialog-title" className="text-base font-extrabold text-slate-900">
+              <h1 id="role-dialog-title" className="text-base font-extrabold text-[#18261f]">
                 FM26 双阶段角色与个人指令 · {slot.slotLabel}
               </h1>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                持球位 <strong className="text-emerald-700">{slot.ipPosLabel} ({slot.ipRole})</strong>
+              <p className="text-[11px] text-[#4c6055] mt-0.5">
+                持球位 <strong className="text-[#0b5c42]">{slot.ipPosLabel} ({slot.ipRole})</strong>
                 {' ↔ '}
-                无球位 <strong className="text-blue-700">{slot.oopPosLabel} ({slot.oopRole})</strong>
+                无球位 <strong className="text-[#184391]">{slot.oopPosLabel} ({slot.oopRole})</strong>
                 {' · '}共收录 FM26 全量 40 持球 + 39 无球角色
               </p>
             </div>
@@ -131,22 +131,22 @@ export const RoleEditDialog: React.FC = () => {
               type="button"
               onClick={() => setEditingSlotIndex(null)}
               aria-label="关闭角色配置弹窗"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+              className="p-1.5 rounded-lg text-[#556a5f] hover:text-[#18261f] hover:bg-[#d4dfd8] cursor-pointer"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
           {/* Phase Switcher: IP (40 roles) vs OOP (39 roles) */}
-          <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+          <div className="grid grid-cols-2 gap-1.5 bg-[#d4dfd8] p-1 rounded-xl shrink-0">
             <button
               type="button"
               aria-pressed={phaseTab === 'ip'}
               onClick={() => setPhaseTab('ip')}
               className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                 phaseTab === 'ip'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-950'
+                  ? 'bg-[#0d7a58] text-[#eef5f1] shadow-xs'
+                  : 'text-[#4c6055] hover:text-[#18261f]'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
@@ -158,8 +158,8 @@ export const RoleEditDialog: React.FC = () => {
               onClick={() => setPhaseTab('oop')}
               className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                 phaseTab === 'oop'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-950'
+                  ? 'bg-[#1e56b6] text-[#eff5fc] shadow-xs'
+                  : 'text-[#4c6055] hover:text-[#18261f]'
               }`}
             >
               <Shield className="w-3.5 h-3.5" aria-hidden="true" />
@@ -201,7 +201,7 @@ export const RoleEditDialog: React.FC = () => {
                     ? phaseTab === 'ip'
                       ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-400'
                       : 'bg-blue-100 text-blue-800 ring-1 ring-blue-400'
-                    : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
+                    : 'bg-[#dce5df] text-[#4c6055] hover:bg-[#cfdbd3]'
                 }`}
               >
                 {POSITION_GROUP_META[g].short}
@@ -229,9 +229,9 @@ export const RoleEditDialog: React.FC = () => {
                     className={`p-3 rounded-xl border text-left cursor-pointer transition-all space-y-1.5 ${
                       active
                         ? phaseTab === 'ip'
-                          ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500/30'
-                          : 'bg-blue-50 border-blue-500 ring-1 ring-blue-500/30'
-                        : 'bg-slate-50/70 border-slate-200 hover:bg-slate-100/80'
+                          ? 'bg-[#d9ece3] border-[#0d7a58] ring-1 ring-[#0d7a58]/25'
+                          : 'bg-[#dce7f5] border-[#1e56b6] ring-1 ring-[#1e56b6]/25'
+                        : 'bg-[#eef2ef] border-[#c8d5cd] hover:bg-[#e4ece7]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
@@ -262,7 +262,7 @@ export const RoleEditDialog: React.FC = () => {
                         {r.traits.map((t) => (
                           <span
                             key={t}
-                            className="text-[9.5px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 font-semibold"
+                            className="text-[9.5px] px-1.5 py-0.5 rounded bg-[#e1eae4] border border-[#c3d0c8] text-[#3f5348] font-semibold"
                           >
                             {t}
                           </span>
@@ -299,15 +299,15 @@ export const RoleEditDialog: React.FC = () => {
 
             {/* Individual Player Instructions (Shows Role-Locked PIs + Editable Custom PIs!) */}
             {activeRoleDef && (
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-[#dce5df] border border-[#c2cfc7] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                    <Sliders className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#18261f]">
+                    <Sliders className="w-3.5 h-3.5 text-[#556a5f]" aria-hidden="true" />
                     <span>
                       当前角色个人指令 · {activeRoleDef.code} ({activeRoleDef.nameZh})
                     </span>
                   </div>
-                  <span className="text-[10.5px] text-slate-500">
+                  <span className="text-[10.5px] text-[#4c6055]">
                     关键属性：{activeRoleDef.keyAttrs.slice(0, 5).join(' / ')}
                   </span>
                 </div>
@@ -324,8 +324,8 @@ export const RoleEditDialog: React.FC = () => {
                         key={item.key}
                         className={`p-2 rounded-lg border ${
                           locked
-                            ? 'bg-amber-50/70 border-amber-200/80'
-                            : 'bg-white border-slate-200/80'
+                            ? 'bg-[#efe5d2] border-[#d6c29d]'
+                            : 'bg-[#eef2ef] border-[#c8d5cd]'
                         }`}
                       >
                         <div className="flex items-center justify-between text-[10.5px] mb-1">

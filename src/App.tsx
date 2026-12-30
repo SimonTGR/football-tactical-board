@@ -31,6 +31,8 @@ export const App: React.FC = () => {
   const togglePlaying = useSimulatorStore((s) => s.togglePlaying);
   const jumpToPhase = useSimulatorStore((s) => s.jumpToPhase);
 
+  const stepFrame = useSimulatorStore((s) => s.stepFrame);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (appMode !== 'fm26') return;
@@ -48,6 +50,12 @@ export const App: React.FC = () => {
       if (e.code === 'Space') {
         e.preventDefault();
         togglePlaying();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepFrame(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepFrame(1);
       } else if (e.key === '1') {
         jumpToPhase('buildup');
       } else if (e.key === '2') {
@@ -61,10 +69,10 @@ export const App: React.FC = () => {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [appMode, jumpToPhase, togglePlaying]);
+  }, [appMode, jumpToPhase, stepFrame, togglePlaying]);
 
   return (
-    <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#f4f7f9]">
+    <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#d7e0da]">
       {/* Slim Seamless Top Studio Bar */}
       <TopHeader
         leftOpen={leftOpen}
@@ -76,8 +84,8 @@ export const App: React.FC = () => {
       {appMode === 'fm26' ? (
         <>
           {/* Mobile Compact Mode Strip (< md) */}
-          <div className="md:hidden shrink-0 px-3 pt-1.5 pb-0.5 flex justify-center bg-[#f4f7f9]">
-            <div className="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg">
+          <div className="md:hidden shrink-0 px-3 pt-1.5 pb-0.5 flex justify-center bg-[#d7e0da]">
+            <div className="flex items-center gap-1 bg-[#cad6ce] p-0.5 rounded-lg">
               {MOBILE_MODES.map((m) => (
                 <button
                   key={m.id}
@@ -130,7 +138,7 @@ export const App: React.FC = () => {
           </main>
 
           {/* Mobile Bottom Navigation (< 1024px) */}
-          <nav aria-label="移动端视图切换" className="lg:hidden shrink-0 px-3 pb-2 pt-1 bg-[#f4f7f9]">
+          <nav aria-label="移动端视图切换" className="lg:hidden shrink-0 px-3 pb-2 pt-1 bg-[#d7e0da]">
             <div className="glass-dock rounded-xl p-1 grid grid-cols-3 gap-1">
               <button
                 type="button"
