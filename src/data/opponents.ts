@@ -542,7 +542,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
     autoChangesSummary: [
       { category: '心态', label: '进攻', detail: '对手全员退守，果断压上并保持耐心传导' },
       { category: '持球角色', label: 'OCB + IWB(R) + DM + P', detail: '取消 BBP/DLF 拥挤组合！DM 兜底保右肋，P 钉死双中卫腾出弧顶' },
-      { category: '持球指令', label: '尽量短传 · 传脚下 · 做入禁区', detail: '标准节奏耐心撕扯五人中场墙，低平球喂抢点前锋 P' },
+      { category: '持球指令', label: '尽量短传 · 平衡接球 · 做入禁区', detail: '标准节奏耐心撕扯五人中场墙，允许向抢点前锋 P 与 SS 送禁区空当直塞' },
       { category: '无球指令', label: '高位逼抢 · 立刻反抢', detail: '一丢球 5 秒反抢扼杀对手找单箭头的长传' },
     ],
     keyPoints: [
@@ -580,7 +580,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
           passingDirectness: 2,
           tempo: 3,
           attackingWidth: 4,
-          passReception: 'feet',
+          passReception: 'balanced',
           patience: 'work-box',
           creativeFreedom: 'expressive',
           supportingRuns: 'balanced',
@@ -621,8 +621,8 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
       },
       {
         tag: '角色微调',
-        title: '双边中卫切 CWCB 保护身后，取消门将冒险短传',
-        detail: '避免中路被对手断球打就地反击，前场靠 CHF 与 SS 的无球前插两三脚解决战斗。',
+        title: '双边中卫持球 WCB 绕开中路 + 无球 CB+CCB+CB 锁死双锋',
+        detail: '出球期用 WCB 拉边绕开中路 4 人绞杀，无球切回稳健 CB+CCB+CB 联防双前锋，反击靠 CHM+CHF+SS 三叉戟解决战斗。',
       },
     ],
     prestonTip: '碰上英超豪门或红牛系 4-2-2-2 疯狗逼抢，切「低位防反」往往比硬刚控球胜率翻倍！',
@@ -631,8 +631,8 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
       oopFormationOverride: 'pne-counter',
       mentality: 3,
       roleOverrides: {
-        1: { ipRole: 'WCB', oopRole: 'CWCB' },
-        3: { ipRole: 'WCB', oopRole: 'CWCB' },
+        1: { ipRole: 'WCB', oopRole: 'CB' },
+        3: { ipRole: 'WCB', oopRole: 'CB' },
         4: { ipRole: 'DLP', oopRole: 'SDM' },
         5: { ipRole: 'DM', oopRole: 'PDM' },
         10: { ipRole: 'CHF', oopRole: 'COCF' },
@@ -895,8 +895,8 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
           supportingRuns: 'overlap-l',
           passingDirectness: 2,
           tempo: 3,
-          passReception: 'feet',
-          patience: 'work-box',
+          passReception: 'balanced',
+          patience: 'standard',
         },
         outOfPossession: {
           lineOfEngagement: 'high',
@@ -918,7 +918,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
     autoChangesSummary: [
       { category: '心态', label: '进攻', detail: '全力压入对方半场撬开铁桶阵' },
       { category: '持球角色', label: 'OCB + IWB(R) + DM + P', detail: '修正：取消 BBP 避免 3 核抢球权及右侧真空！P 抢点前锋专吃低平球' },
-      { category: '持球指令', label: '尽量短传 · 传脚下 · 做入禁区', detail: '标准节奏大幅拉开，耐心撕开五后卫线' },
+      { category: '持球指令', label: '尽量短传 · 平衡接球 · 做入禁区', detail: '标准节奏大幅拉开，既稳控撕扯又给 P / SS 留足禁区空当直塞' },
       { category: '无球指令', label: '高位逼抢 · 干扰门将短传', detail: '丢球 5 秒立刻反抢把对手按死在本方禁区' },
     ],
     keyPoints: [
@@ -956,7 +956,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
           passingDirectness: 2,
           attackingWidth: 5,
           tempo: 3,
-          passReception: 'feet',
+          passReception: 'balanced',
           patience: 'work-box',
           creativeFreedom: 'expressive',
           dribbling: 'encourage',

@@ -170,9 +170,9 @@ export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
         oopPosGroup: 'DC', oopPosLabel: 'D(CL)', oopRole: 'CWCB', oopPos: { x: 0.31, y: 0.20 },
       },
       {
-        id: 'ccb', slotIndex: 2, slotLabel: '拖后中卫', lineGroup: 'DEF',
+        id: 'ccb', slotIndex: 2, slotLabel: '中路中卫', lineGroup: 'DEF',
         ipPosGroup: 'DC', ipPosLabel: 'D(C)', ipRole: 'BCB', ipPos: { x: 0.50, y: 0.18 },
-        oopPosGroup: 'DC', oopPosLabel: 'D(C)', oopRole: 'CCB', oopPos: { x: 0.50, y: 0.18 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(C)', oopRole: 'CB', oopPos: { x: 0.50, y: 0.195 },
       },
       {
         id: 'rcb', slotIndex: 3, slotLabel: '右中卫', lineGroup: 'DEF',
@@ -271,7 +271,7 @@ export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
       {
         id: 'lcb', slotIndex: 1, slotLabel: '左中卫', lineGroup: 'DEF',
         ipPosGroup: 'DC', ipPosLabel: 'D(CL)', ipRole: 'CB', ipPos: { x: 0.28, y: 0.18 },
-        oopPosGroup: 'DC', oopPosLabel: 'D(CL)', oopRole: 'CWCB', oopPos: { x: 0.31, y: 0.17 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(CL)', oopRole: 'CB', oopPos: { x: 0.31, y: 0.175 },
       },
       {
         id: 'ccb', slotIndex: 2, slotLabel: '中路清道夫', lineGroup: 'DEF',
@@ -281,7 +281,7 @@ export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
       {
         id: 'rcb', slotIndex: 3, slotLabel: '右中卫', lineGroup: 'DEF',
         ipPosGroup: 'DC', ipPosLabel: 'D(CR)', ipRole: 'CB', ipPos: { x: 0.72, y: 0.18 },
-        oopPosGroup: 'DC', oopPosLabel: 'D(CR)', oopRole: 'CWCB', oopPos: { x: 0.69, y: 0.17 },
+        oopPosGroup: 'DC', oopPosLabel: 'D(CR)', oopRole: 'CB', oopPos: { x: 0.69, y: 0.175 },
       },
       {
         id: 'ldm', slotIndex: 4, slotLabel: '左后腰', lineGroup: 'MID',
@@ -300,7 +300,7 @@ export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
       },
       {
         id: 'lam', slotIndex: 7, slotLabel: '左肋前腰', lineGroup: 'ATT',
-        ipPosGroup: 'AMC', ipPosLabel: 'AM(CL)', ipRole: 'AP', ipPos: { x: 0.35, y: 0.53 },
+        ipPosGroup: 'AMC', ipPosLabel: 'AM(CL)', ipRole: 'CHM', ipPos: { x: 0.35, y: 0.54 },
         oopPosGroup: 'MLR', oopPosLabel: 'M(L)', oopRole: 'TWM', oopPos: { x: 0.19, y: 0.35 },
       },
       {
@@ -348,7 +348,7 @@ export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
         supportingRuns: 'balanced', // 不对称套边/内收靠角色自然触发，避免双侧拥堵
         dribbling: 'encourage',
         progressThrough: 'balanced',
-        passReception: 'feet',
+        passReception: 'balanced', // 平衡：AP 接脚下发牌，同时允许给 P / SS / OCB 送禁区内空当直塞
         patience: 'work-box',
         shotsFromDistance: 'discourage',
         crossingStyle: 'low',

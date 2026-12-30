@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Lock, Shield, Sliders, Sparkles, X } from 'lucide-react';
+import { Check, Lock, Sliders, X } from 'lucide-react';
+import { DefenseLineIcon, FootballIcon } from './TacticPhaseIcons';
 import {
   getRoleDef,
   getRolesForGroup,
@@ -156,7 +157,7 @@ export const RoleEditDialog: React.FC = () => {
                   : 'text-[#4e5b69] hover:text-[#1c252c]'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <FootballIcon className="w-4 h-4" />
               <span>持球角色 In Possession ({slot.ipRole})</span>
             </button>
             <button
@@ -169,7 +170,7 @@ export const RoleEditDialog: React.FC = () => {
                   : 'text-[#4e5b69] hover:text-[#1c252c]'
               }`}
             >
-              <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+              <DefenseLineIcon className="w-4 h-4" />
               <span>无球角色 Out of Possession ({slot.oopRole})</span>
             </button>
           </div>

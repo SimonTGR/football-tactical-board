@@ -6,10 +6,9 @@ import {
   ChevronRight,
   Filter,
   Lock,
-  Shield,
-  Sparkles,
   Users,
 } from 'lucide-react';
+import { DefenseLineIcon, FootballIcon } from './TacticPhaseIcons';
 import {
   getActiveIpSummaries,
   getActiveOopSummaries,
@@ -188,25 +187,34 @@ export const TacticsControlPanel: React.FC = () => {
       {/* Compact Editorial Warm-Stone Header + Named FM26 Mentality Control */}
       <div className="px-3.5 pt-3 pb-0 border-b border-[#ccc7bc] bg-[#e5e1d8] shrink-0 space-y-2.5">
         <div className="p-2.5 rounded-xl bg-[#f7f5f0] border border-[#ccc7bc] shadow-xs space-y-2">
-          {/* Dual Formation + Live Morph Tag */}
-          <div className="flex items-center justify-between gap-1.5 text-[11px]">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#dff3ea] text-[#046c4e] border border-[#a8dac2] font-extrabold shrink-0">
-                <span className="text-[9.5px] opacity-85">持球</span>
-                <span className="font-display text-xs font-extrabold">{tactic.ipFormationName.split(' ')[0]}</span>
-              </span>
-              <ArrowRight className="w-3 h-3 text-[#7a8696] shrink-0" aria-hidden="true" />
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#e5eefc] text-[#1d4ed8] border border-[#bdd2f6] font-extrabold shrink-0">
-                <span className="text-[9.5px] opacity-85">无球</span>
-                <span className="font-display text-xs font-extrabold">{tactic.oopFormationName.split(' ')[0]}</span>
+          {/* Dual Formation + Live Morph Tag (Enlarged, High-Legibility Typography) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="inline-flex items-baseline gap-1.5 px-2.5 py-1 rounded-lg bg-[#e2f4eb] text-[#046c4e] border border-[#aad9c2] shrink-0">
+                  <span className="text-[11.5px] font-bold opacity-90">持球</span>
+                  <span className="font-display text-[17px] font-extrabold leading-none tracking-tight">
+                    {tactic.ipFormationName.split(' ')[0]}
+                  </span>
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#7a8696] shrink-0" aria-hidden="true" />
+                <span className="inline-flex items-baseline gap-1.5 px-2.5 py-1 rounded-lg bg-[#e6eefb] text-[#1e4b85] border border-[#bfd3f0] shrink-0">
+                  <span className="text-[11.5px] font-bold opacity-90">无球</span>
+                  <span className="font-display text-[17px] font-extrabold leading-none tracking-tight">
+                    {tactic.oopFormationName.split(' ')[0]}
+                  </span>
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-[11.5px] px-0.5">
+              <span className="font-semibold text-[#5a6672]">实时推进演变</span>
+              <span
+                title={dynamicShape.keyMechanism}
+                className="font-display text-[13px] font-extrabold text-[#142029] tracking-wide"
+              >
+                {dynamicShape.attackShape.split(' ')[0]}
               </span>
             </div>
-            <span
-              title={dynamicShape.keyMechanism}
-              className="text-[10.5px] font-extrabold text-[#1c252c] bg-[#eae5db] border border-[#d6d0c4] px-2 py-0.5 rounded-md truncate"
-            >
-              进攻态 {dynamicShape.attackShape.split(' ')[0]}
-            </span>
           </div>
 
           {/* Named FM26 Mentality Selector (Zero 1..7 Digits!) */}
@@ -334,10 +342,10 @@ export const TacticsControlPanel: React.FC = () => {
                 : 'border-transparent text-[#526074] hover:text-[#14243e]'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <FootballIcon className="w-4 h-4 shrink-0" />
             <span>持球</span>
             <span
-              className={`font-display text-[10.5px] px-1.5 rounded-full ${
+              className={`font-display text-[11px] px-1.5 rounded-full ${
                 tab === 'ip-ti' ? 'bg-[#047857] text-white' : 'bg-[#d6d1c6] text-[#3a4a61]'
               }`}
             >
@@ -352,11 +360,11 @@ export const TacticsControlPanel: React.FC = () => {
             onClick={() => setTab('oop-ti')}
             className={`inline-flex items-center justify-center gap-1 pb-2 pt-1 text-xs font-extrabold border-b-[2.5px] cursor-pointer transition-colors ${
               tab === 'oop-ti'
-                ? 'border-[#1d4ed8] text-[#1d4ed8]'
+                ? 'border-[#2b5b84] text-[#2b5b84]'
                 : 'border-transparent text-[#526074] hover:text-[#14243e]'
             }`}
           >
-            <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <DefenseLineIcon className="w-4 h-4 shrink-0" />
             <span>无球</span>
             <span
               className={`font-display text-[10.5px] px-1.5 rounded-full ${

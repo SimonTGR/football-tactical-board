@@ -196,6 +196,19 @@ export function auditTactic(
       detail: 'FM26 防线原则：有人前提阻截，必须配至少 1 名 CCB 或 CWCB 兜底保护身后直塞球。',
     });
   }
+  const allThreeCbCovering =
+    (ro[1] === 'CWCB' || ro[1] === 'CCB') &&
+    (ro[2] === 'CCB' || ro[2] === 'CWCB') &&
+    (ro[3] === 'CWCB' || ro[3] === 'CCB');
+  if (allThreeCbCovering) {
+    issues.push({
+      id: 'oop-triple-cover-cb',
+      severity: 'warn',
+      category: '无球失衡',
+      title: '三中卫全员退防补位（无正面顶防点）',
+      detail: '三名中卫全设补位（CWCB+CCB+CWCB）会让对手中锋在禁区前沿从容转身，建议至少将中路改为标准 CB 或 SCB。',
+    });
+  }
 
   // 5. Team Instruction Synergy / Conflict Check
   if (ip.passingDirectness >= 4 && ip.patience === 'work-box') {
