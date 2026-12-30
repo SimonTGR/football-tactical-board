@@ -72,11 +72,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </button>
 
         <div className="flex items-center gap-1.5 shrink-0 pr-2 border-r border-slate-200">
-          <span className="font-display text-xs font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-600 text-white tracking-wider">
+          <span className="font-display text-xs font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-600 text-white tracking-wider shadow-xs">
             FM26
           </span>
           <h1 className="text-[13px] font-bold text-slate-900 tracking-tight whitespace-nowrap hidden 2xl:block">
-            普雷斯顿 3-2-4-1
+            普雷斯顿 3-4-2-1
           </h1>
         </div>
 

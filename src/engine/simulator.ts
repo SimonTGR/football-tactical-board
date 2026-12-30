@@ -40,31 +40,31 @@ export function getAdjustedHomeIpPositions(tactic: TacticConfig): Point[] {
     } else if (r === 'WCB') {
       cx += slot.ipPos.x < 0.5 ? -0.025 : 0.025;
     } else if (r === 'AWB') {
-      cy += 0.055;
-      cx = slot.ipPos.x < 0.5 ? Math.min(cx, 0.1) : Math.max(cx, 0.9);
+      cy += 0.035;
+      cx = slot.ipPos.x < 0.5 ? Math.min(cx, 0.11) : Math.max(cx, 0.89);
     } else if (r === 'IWB' || r === 'PWB') {
       cx = slot.ipPos.x < 0.5 ? cx + 0.16 : cx - 0.16;
-      cy -= 0.08;
+      cy -= 0.015;
     } else if (r === 'IFB') {
       cx = slot.ipPos.x < 0.5 ? cx + 0.11 : cx - 0.11;
-      cy -= 0.14;
+      cy -= 0.12;
     } else if (r === 'HB') {
       cy -= 0.095;
     } else if (r === 'BBM') {
-      cy += 0.065;
+      cy += 0.03;
     } else if (r === 'BBP') {
-      cy += 0.05;
+      cy += 0.025;
     } else if (r === 'SS') {
-      cy += 0.045;
+      cy += 0.025;
     } else if (r === 'CHM') {
       cx += slot.ipPos.x < 0.5 ? -0.035 : 0.035;
-      cy += 0.03;
+      cy += 0.02;
     } else if (r === 'DLF') {
-      cy -= 0.025;
+      cy -= 0.02;
     } else if (r === 'F9') {
-      cy -= 0.055;
+      cy -= 0.05;
     } else if (r === 'P' || r === 'CHF' || r === 'TF') {
-      cy += 0.035;
+      cy += 0.025;
     }
 
     if (supportingRuns.startsWith('overlap') && (slot.ipPosGroup === 'WB' || slot.ipRole === 'OCB')) {
@@ -300,21 +300,21 @@ export function buildSimulationFrames(
       });
   const f6Away = shiftPositions(awayDefend, isWideSwitchOpp ? 0.06 : -0.06, 0.02);
 
-  // ===================== PHASE 3: FINISHING =====================
+  // ===================== PHASE 3: FINISHING (Generous non-overlapping spacing!) =====================
   const f7Home = isWideSwitchOpp
     ? shiftPositions(f6Home, 0, 0.02, {
-        9: { x: 0.86, y: 0.90 },
-        7: { x: 0.43, y: 0.90 },
-        8: { x: 0.61, y: 0.86 },
-        10: { x: 0.51, y: 0.91 },
-        6: { x: 0.22, y: 0.86 },
+        9: { x: 0.88, y: 0.89 },
+        7: { x: 0.37, y: 0.90 },
+        8: { x: 0.65, y: 0.83 },
+        10: { x: 0.52, y: 0.88 },
+        6: { x: 0.18, y: 0.84 },
       })
     : shiftPositions(f6Home, 0, 0.02, {
-        6: { x: 0.15, y: 0.90 },
-        7: { x: 0.44, y: 0.90 },
-        8: { x: 0.59, y: 0.83 },
-        10: { x: 0.53, y: rSt === 'DLF' ? 0.82 : 0.91 },
-        9: { x: 0.76, y: 0.86 },
+        6: { x: 0.13, y: 0.89 },
+        7: { x: 0.43, y: 0.91 }, // SS darts clearly to left-center of box
+        8: { x: 0.67, y: 0.82 }, // AP stays spaciously on right-edge of D (zero overlap with DLF!)
+        10: { x: 0.51, y: rSt === 'DLF' ? 0.78 : 0.90 }, // DLF holds cleanly top of D
+        9: { x: 0.86, y: 0.84 },
       });
   const f7Away = shiftPositions(awayDefend, isWideSwitchOpp ? 0.05 : -0.05, 0.03);
 
@@ -323,7 +323,7 @@ export function buildSimulationFrames(
   const shotTarget: Point = isWideSwitchOpp ? { x: 0.46, y: 0.99 } : { x: 0.54, y: 0.99 };
 
   const f8Home = shiftPositions(f7Home, 0, 0.01, {
-    [finisherIdx]: { x: shotFrom.x, y: clamp01(shotFrom.y + 0.015) },
+    [finisherIdx]: { x: shotFrom.x, y: clamp01(shotFrom.y + 0.012) },
   });
   const f8Away = shiftPositions(f7Away, 0, 0.01, {
     0: { x: isWideSwitchOpp ? 0.52 : 0.48, y: 0.96 },
@@ -407,7 +407,7 @@ export function buildSimulationFrames(
       phase: 'buildup',
       phaseLabel: '① 后场 3-2 破逼抢出球',
       durationMs: dur(1450),
-      commentary: `${rLcb} 穿透第一道逼抢直传节拍器 ${rLdm}！双翼卫与双 10 号平行站稳，真正翼卫版 3-2-4-1 成型`,
+      commentary: `${rLcb} 穿透第一道逼抢直传节拍器 ${rLdm}！双翼卫从后腰线狂压上与双 10 号形成 5 走廊攻击`,
       subHint: isDirectCounter
         ? `快速纵深模式：${rLdm} 抬头准备一脚直传打穿对手高位防线！`
         : `后场 3+2 稳健出球完成，中路 4 人魔方区全面接管比赛节奏`,
@@ -477,7 +477,7 @@ export function buildSimulationFrames(
       commentary: isWideSwitchOpp
         ? `右翼卫 ${rRwb} 沿边线突入底线吸引双人包夹，${rLam} 与 ${rSt} 抢占禁区双点！`
         : `${rRam} 斜传分到左路底线，左靠前翼卫 ${rLwb} 无人盯防高速套上准备低平球倒三角！`,
-      subHint: `五走廊完美占领：左翼卫拉满边线 + 双 10 号一发牌一穿插 + 中锋牵制 = 翼卫版 3-2-4-1 杀招`,
+      subHint: `五走廊完美占领：3-4-2-1 翼卫狂压拉满边线 + 双 10 号一发牌一穿插 + 中锋牵制`,
       isOopPhase: false,
       homePos: f6Home,
       awayPos: f6Away,
@@ -515,7 +515,7 @@ export function buildSimulationFrames(
       phase: 'finishing',
       phaseLabel: '③ 五走廊禁区渗透终结',
       durationMs: dur(1550),
-      commentary: `洞穿远角！完整呈现普雷斯顿翼卫版 3-2-4-1 从后场 3-2 出球到五走廊合围的美丽足球`,
+      commentary: `洞穿远角！完整呈现普雷斯顿 3-4-2-1 从后场 3-2 出球到五走廊合围的美丽足球`,
       subHint: `接下来演示：失球瞬间双翼卫如何原位回撤，11 人零错位变为无球 ${tactic.oopFormationName}`,
       isOopPhase: false,
       homePos: f8Home,
@@ -561,7 +561,7 @@ export function buildSimulationFrames(
       phaseLabel: '④ 丢球 → 无球五后卫落位',
       durationMs: dur(1800),
       commentary: `边路压迫陷阱成功关门！右路 ${tactic.slots[9].oopRole} 上抢夺回球权，前场 ${oopSt} 即刻发动反击`,
-      subHint: `FM26 双阶段精髓：有球双翼卫狂压 3-2-4-1，无球原位回撤铁壁 ${tactic.oopFormationName}`,
+      subHint: `FM26 双阶段精髓：有球 3-4-2-1 翼卫狂压传控，无球原位回撤铁壁 ${tactic.oopFormationName}`,
       isOopPhase: true,
       homePos: f11Home,
       awayPos: f11Away,

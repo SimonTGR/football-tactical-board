@@ -105,6 +105,38 @@ export const FreshPitchSvg: React.FC<FreshPitchSvgProps> = React.memo(({ showZon
               {item.label}
             </text>
           ))}
+
+          {/* FM26 Authentic 5 Tactical Strata Guides (left inner margin) */}
+          {[
+            { yNorm: 0.20, label: '后卫线' },
+            { yNorm: 0.36, label: '后腰·翼卫线' },
+            { yNorm: 0.49, label: '中场线' },
+            { yNorm: 0.61, label: '前腰线' },
+            { yNorm: 0.75, label: '前锋线' },
+          ].map((line) => {
+            const sy = PITCH.FIELD_BOTTOM - line.yNorm * PITCH.FIELD_H;
+            return (
+              <g key={line.label}>
+                <line
+                  x1={PITCH.FIELD_LEFT}
+                  y1={sy}
+                  x2={PITCH.FIELD_LEFT + 14}
+                  y2={sy}
+                  stroke="rgba(255,255,255,0.45)"
+                  strokeWidth={1.4}
+                />
+                <text
+                  x={PITCH.FIELD_LEFT + 19}
+                  y={sy + 3.5}
+                  fill="rgba(255,255,255,0.68)"
+                  fontSize={10.5}
+                  fontWeight={700}
+                >
+                  {line.label}
+                </text>
+              </g>
+            );
+          })}
         </g>
       )}
 

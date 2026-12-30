@@ -122,10 +122,10 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   playbackSpeed: 1,
   seekPhaseRequest: null,
 
-  // Static Board Defaults: Home 3-2-4-1 vs Away 4-2-3-1
-  staticHomeFormation: '3-2-4-1',
+  // Static Board Defaults: Home 3-4-2-1 vs Away 4-2-3-1
+  staticHomeFormation: '3-4-2-1',
   staticAwayFormation: '4-2-3-1',
-  staticHomeTokens: buildStaticTokens('3-2-4-1', 'home'),
+  staticHomeTokens: buildStaticTokens('3-4-2-1', 'home'),
   staticAwayTokens: buildStaticTokens('4-2-3-1', 'away'),
   staticBall: { x: 0.50, y: 0.50 },
   staticArrows: [],

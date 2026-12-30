@@ -211,7 +211,7 @@ export const SimulatorPitch: React.FC = () => {
             viewBox={`0 0 ${PITCH.WIDTH} ${PITCH.HEIGHT}`}
             className="w-full h-full block select-none"
             role="img"
-            aria-label="FM26 普雷斯顿 3-2-4-1 竖版 2D 战术模拟球场"
+            aria-label="FM26 普雷斯顿 3-4-2-1 竖版 2D 战术模拟球场"
           >
             <defs>
               <filter id="disc-shadow" x="-35%" y="-35%" width="170%" height="170%">
@@ -255,7 +255,7 @@ export const SimulatorPitch: React.FC = () => {
                   strokeDasharray="11 7"
                 />
                 <rect
-                  x={PITCH.FIELD_RIGHT - 110}
+                  x={PITCH.FIELD_LEFT + 6}
                   y={oopDefLineY - 26}
                   width={104}
                   height={22}
@@ -263,7 +263,7 @@ export const SimulatorPitch: React.FC = () => {
                   fill="rgba(15, 23, 42, 0.9)"
                 />
                 <text
-                  x={PITCH.FIELD_RIGHT - 58}
+                  x={PITCH.FIELD_LEFT + 58}
                   y={oopDefLineY - 14.5}
                   textAnchor="middle"
                   dominantBaseline="central"
@@ -475,10 +475,10 @@ export const SimulatorPitch: React.FC = () => {
                       opacity={boardMode === 'morph' ? 0.42 : 0.96}
                     >
                       <circle
-                        r={25}
+                        r={23.5}
                         fill={isGk ? '#334155' : '#DC2626'}
                         stroke="#FFFFFF"
-                        strokeWidth={3}
+                        strokeWidth={2.8}
                         filter="url(#disc-shadow)"
                       />
                       <text
@@ -486,7 +486,7 @@ export const SimulatorPitch: React.FC = () => {
                         textAnchor="middle"
                         dominantBaseline="central"
                         fill="#FFFFFF"
-                        fontSize={16.5}
+                        fontSize={15.5}
                         fontWeight={800}
                         className="font-display"
                       >
@@ -555,20 +555,20 @@ export const SimulatorPitch: React.FC = () => {
                       />
                     )}
 
-                    {/* Bold Large Player Disc (r=31) */}
+                    {/* Bold Large Player Disc (r=29) */}
                     <circle
-                      r={31}
+                      r={29}
                       fill={discFill}
                       stroke={discStroke}
-                      strokeWidth={3.8}
+                      strokeWidth={3.6}
                       filter="url(#disc-shadow)"
                     />
                     <circle
-                      r={25.5}
+                      r={23.8}
                       fill="none"
                       stroke={discText}
                       strokeOpacity={0.14}
-                      strokeWidth={1.4}
+                      strokeWidth={1.3}
                     />
 
                     {/* Giant Condensed FM26 Role Code */}
@@ -577,7 +577,7 @@ export const SimulatorPitch: React.FC = () => {
                       textAnchor="middle"
                       dominantBaseline="central"
                       fill={discText}
-                      fontSize={roleCode.length >= 4 ? 17.5 : 21.5}
+                      fontSize={roleCode.length >= 4 ? 16.5 : 20.5}
                       fontWeight={800}
                       className="font-display"
                     >
@@ -585,13 +585,13 @@ export const SimulatorPitch: React.FC = () => {
                     </text>
 
                     {/* Crisp High-Contrast Chinese Role Pill Below */}
-                    <g transform="translate(0, 42)">
+                    <g transform="translate(0, 40)">
                       <rect
                         x={-tagW / 2}
-                        y={-11.5}
+                        y={-11}
                         width={tagW}
-                        height={23}
-                        rx={11.5}
+                        height={22}
+                        rx={11}
                         fill={isDisplayingOop ? 'rgba(15, 23, 42, 0.92)' : 'rgba(9, 25, 15, 0.86)'}
                         stroke={isDisplayingOop ? 'rgba(96, 165, 250, 0.5)' : 'rgba(255, 255, 255, 0.3)'}
                         strokeWidth={1.1}
@@ -601,7 +601,7 @@ export const SimulatorPitch: React.FC = () => {
                         textAnchor="middle"
                         dominantBaseline="central"
                         fill="#FFFFFF"
-                        fontSize={13}
+                        fontSize={12.5}
                         fontWeight={700}
                       >
                         {tagText}

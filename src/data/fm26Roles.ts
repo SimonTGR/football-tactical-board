@@ -49,7 +49,7 @@ export const MENTALITY_META: Record<
   5: {
     label: '积极进取',
     en: 'Positive',
-    desc: '翼卫版 3-2-4-1 控球黄金心态：主动前压控制局面、鼓励向肋部直塞。',
+    desc: '翼卫版 3-4-2-1 控球黄金心态：主动前压控制局面、鼓励向肋部直塞。',
   },
   6: {
     label: '进攻',
@@ -143,7 +143,7 @@ export const IP_ROLES: RoleDefinition[] = [
       { key: 'forwardRuns', label: '向前插上', value: '增加插上' },
       { key: 'freedom', label: '行动自由度', value: '遵循战术位置' },
     ],
-    summary: '沿边线大幅前压拉开 3-2-4-1 边路宽度，高频下底/45°传中，同时保持较高战术纪律性。',
+    summary: '沿边线大幅前压拉开 3-4-2-1 边路宽度，高频下底/45°传中，同时保持较高战术纪律性。',
     keyAttrs: ['传中', '盯人', '抢断', '团队合作', '工作投入', '耐力', '速度'],
   },
   {
@@ -178,7 +178,7 @@ export const IP_ROLES: RoleDefinition[] = [
     groups: ['WB'],
     traits: ['向前压上', '抱紧边路'],
     lockedPIs: [{ key: 'forwardRuns', label: '向前插上', value: '增加插上' }],
-    summary: '翼卫版 3-2-4-1 边路爆点！无约束直插对方底线与边锋位，专攻盘带突破、套边与倒三角传中。',
+    summary: '翼卫版 3-4-2-1 边路爆点！无约束直插对方底线与边锋位，专攻盘带突破、套边与倒三角传中。',
     keyAttrs: ['传中', '盘带', '无球跑动', '技术', '团队合作', '工作投入', '耐力'],
   },
 
@@ -208,7 +208,7 @@ export const IP_ROLES: RoleDefinition[] = [
       { key: 'passingRisk', label: '传球风险', value: '更多冒险传球' },
       { key: 'forwardRuns', label: '向前插上', value: '减少插上' },
     ],
-    summary: '3-2-4-1 后场发牌塔（FM26 实机简码 BCB）：保持深度站位，用贴地穿透直塞直接联系双 10 号或中锋。',
+    summary: '3-4-2-1 后场发牌塔（FM26 实机简码 BCB）：保持深度站位，用贴地穿透直塞直接联系双 10 号或中锋。',
     keyAttrs: ['头球', '盯人', '传球', '抢断', '预判', '站位', '强壮'],
   },
   {
@@ -274,7 +274,7 @@ export const IP_ROLES: RoleDefinition[] = [
       { key: 'dribblingFreq', label: '盘带频率', value: '减少带球' },
       { key: 'forwardRuns', label: '向前插上', value: '减少插上' },
     ],
-    summary: '3-2-4-1 稳固防反保险丝：坐镇三中卫身前做安全简洁传导，绝不盲目前插，严防丢失球权。',
+    summary: '3-4-2-1 稳固防反保险丝：坐镇三中卫身前做安全简洁传导，绝不盲目前插，严防丢失球权。',
     keyAttrs: ['抢断', '预判', '站位', '团队合作', '集中'],
   },
   {
@@ -288,7 +288,7 @@ export const IP_ROLES: RoleDefinition[] = [
       { key: 'passingRisk', label: '传球风险', value: '更多冒险传球' },
       { key: 'forwardRuns', label: '向前插上', value: '减少插上' },
     ],
-    summary: '3-2-4-1 节拍器大脑：坐稳腰位接应所有回传再分配，用精准肋部直塞与大范围斜长传喂球给前场四人组。',
+    summary: '3-4-2-1 节拍器大脑：坐稳腰位接应所有回传再分配，用精准肋部直塞与大范围斜长传喂球给前场四人组。',
     keyAttrs: ['传球', '视野', '决断', '停球', '技术', '团队合作', '镇定'],
   },
   {
@@ -482,7 +482,7 @@ export const IP_ROLES: RoleDefinition[] = [
       { key: 'passingRisk', label: '传球风险', value: '更多冒险传球' },
       { key: 'boxDepth', label: '禁区进攻-纵深', value: '后插上进攻' },
     ],
-    summary: '3-2-4-1 双 10 号主组织核：潜伏对方双后腰与中卫夹缝转身发牌，延迟后插上绝不与中锋抢空间。',
+    summary: '3-4-2-1 双 10 号主组织核：潜伏对方双后腰与中卫夹缝转身发牌，延迟后插上绝不与中锋抢空间。',
     keyAttrs: ['无球跑动', '传球', '视野', '决断', '停球', '技术', '镇定'],
   },
   {
@@ -511,7 +511,7 @@ export const IP_ROLES: RoleDefinition[] = [
       { key: 'forwardRuns', label: '向前插上', value: '增加插上' },
       { key: 'boxDepth', label: '禁区进攻-纵深', value: '直击防线' },
     ],
-    summary: '3-2-4-1 禁区刺客（与 DLF/AP 黄金搭档）：趁中锋回撤吸出中卫瞬间，高速越位线前插杀入腹地破门。',
+    summary: '3-4-2-1 禁区刺客（与 DLF/AP 黄金搭档）：趁中锋回撤吸出中卫瞬间，高速越位线前插杀入腹地破门。',
     keyAttrs: ['射门', '无球跑动', '预判', '停球', '爆发力', '镇定'],
   },
 
@@ -547,7 +547,7 @@ export const IP_ROLES: RoleDefinition[] = [
     groups: ['ST'],
     traits: ['回撤找空当', '连线'],
     lockedPIs: [{ key: 'holdUpBall', label: '拿住球', value: '是' }],
-    summary: '3-2-4-1 传控支点核心：回撤背身护球吸出对方一名中卫，随即做球给高速前插的 SS 与 AWB 击穿真空。',
+    summary: '3-4-2-1 传控支点核心：回撤背身护球吸出对方一名中卫，随即做球给高速前插的 SS 与 AWB 击穿真空。',
     keyAttrs: ['射门', '无球跑动', '停球', '技术', '强壮', '镇定'],
   },
   {
@@ -828,7 +828,7 @@ export const OOP_ROLES: RoleDefinition[] = [
     conditionNote: '仅双后腰可用',
     traits: ['保护两翼'],
     lockedPIs: [{ key: 'defendChannels', label: '空间覆盖', value: '保护两翼与肋部' }],
-    summary: '3-2-4-1 补防边路神角色：无球主动向同侧边肋横移，第一时间填补翼卫压上留下的空当！',
+    summary: '3-4-2-1 补防边路神角色：无球主动向同侧边肋横移，第一时间填补翼卫压上留下的空当！',
     keyAttrs: ['盯人', '抢断', '预判', '站位', '工作投入', '耐力'],
   },
 

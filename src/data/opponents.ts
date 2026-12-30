@@ -118,7 +118,7 @@ export const OPPONENT_LIST: OpponentFormation[] = [
 export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
   '4-2-3-1': {
     recommendedPresetId: 'pne-possession',
-    headline: '翼卫版 3-2-4-1 天生克制 4-2-3-1：双 10 号锁死双后腰，翼卫拉爆边路',
+    headline: '3-4-2-1 天生克制 4-2-3-1：双 10 号锁死双后腰，双翼卫从后腰线狂压边路',
     midfieldBattle: '魔方 4 vs 3 占优',
     buildupBattle: '3+2 破 2人逼抢',
     flankRisk: '中',

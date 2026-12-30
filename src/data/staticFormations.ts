@@ -15,22 +15,22 @@ export interface StaticFormationTemplate {
  * so both 11-player formations are immediately legible with zero overlapping!
  */
 export const STATIC_FORMATIONS: Record<StaticFormationId, StaticFormationTemplate> = {
-  '3-2-4-1': {
-    id: '3-2-4-1',
-    label: '3-2-4-1',
+  '3-4-2-1': {
+    id: '3-4-2-1',
+    label: '3-4-2-1',
     shortTag: '翼卫传控',
     slots: [
       { code: 'BGK', labelZh: '出球门将', pos: { x: 0.50, y: 0.06 }, isGk: true },
       { code: 'BCB', labelZh: '左中卫', pos: { x: 0.27, y: 0.165 } },
       { code: 'CB', labelZh: '中后卫', pos: { x: 0.50, y: 0.15 } },
       { code: 'WCB', labelZh: '右中卫', pos: { x: 0.73, y: 0.165 } },
+      { code: 'AWB', labelZh: '左翼卫', pos: { x: 0.12, y: 0.275 } },
       { code: 'DLP', labelZh: '左后腰', pos: { x: 0.38, y: 0.265 } },
       { code: 'BBM', labelZh: '右后腰', pos: { x: 0.62, y: 0.265 } },
-      { code: 'AWB', labelZh: '左翼卫', pos: { x: 0.11, y: 0.365 } },
-      { code: 'SS', labelZh: '左前腰', pos: { x: 0.35, y: 0.375 } },
-      { code: 'AP', labelZh: '右前腰', pos: { x: 0.65, y: 0.375 } },
-      { code: 'WB', labelZh: '右翼卫', pos: { x: 0.89, y: 0.365 } },
-      { code: 'DLF', labelZh: '拖后前锋', pos: { x: 0.50, y: 0.46 } },
+      { code: 'WB', labelZh: '右翼卫', pos: { x: 0.88, y: 0.275 } },
+      { code: 'SS', labelZh: '左前腰', pos: { x: 0.35, y: 0.38 } },
+      { code: 'AP', labelZh: '右前腰', pos: { x: 0.65, y: 0.38 } },
+      { code: 'DLF', labelZh: '拖后前锋', pos: { x: 0.50, y: 0.465 } },
     ],
   },
 
