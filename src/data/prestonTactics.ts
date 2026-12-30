@@ -33,7 +33,7 @@ export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
         buildUpStrategy: 'play-through', // 穿透压迫
         goalKicks: 'short', // 短传
         gkDistribution: 'cb', // 中后卫
-        supportingRuns: 'underlap-l', // 左侧肋部（FM26 实测单侧非对称优于双侧同时内收）
+        supportingRuns: 'balanced', // 平衡（让 AWB 全速下底，SS 自主直插禁区，不强行拖慢边翼卫持球等套上）
         dribbling: 'balanced',
         progressThrough: 'middle', // 中路
         passReception: 'balanced', // 平衡（DLF 接脚下，SS 吃空当）

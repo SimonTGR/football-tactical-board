@@ -267,7 +267,7 @@ export const SimulatorPitch: React.FC = () => {
             title="显示/隐藏对手"
             aria-label="切换对手阵型显示"
             className={`p-2 rounded-lg cursor-pointer transition-colors ${
-              showOpponent ? 'bg-[#ffe4e6] text-[#be123c]' : 'text-[#526074] hover:text-[#14243e] hover:bg-[#e5e1d8]'
+              showOpponent ? 'bg-[#1e293b] text-[#faf8f4]' : 'text-[#526074] hover:text-[#14243e] hover:bg-[#e5e1d8]'
             }`}
           >
             {showOpponent ? (

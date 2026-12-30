@@ -25,11 +25,11 @@ interface TopHeaderProps {
   onToggleRight: () => void;
 }
 
-const MODES: { id: BoardMode; label: string; icon: React.ReactNode }[] = [
-  { id: 'simulate', label: '2D 演练', icon: <Play className="w-3.5 h-3.5" aria-hidden="true" /> },
-  { id: 'ip', label: '持球 IP', icon: <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> },
-  { id: 'oop', label: '无球 OOP', icon: <Shield className="w-3.5 h-3.5" aria-hidden="true" /> },
-  { id: 'morph', label: '变形透视', icon: <GitCompareArrows className="w-3.5 h-3.5" aria-hidden="true" /> },
+const MODES: { id: BoardMode; label: string; tip: string; icon: React.ReactNode }[] = [
+  { id: 'simulate', label: '2D 演练', tip: '动态演示从后场出球、推进、破阵到丢球退防的全流程跑位', icon: <Play className="w-3.5 h-3.5" aria-hidden="true" /> },
+  { id: 'ip', label: '持球 IP', tip: '持球阶段（In Possession）：我方控球进攻时的阵型站位与角色', icon: <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> },
+  { id: 'oop', label: '无球 OOP', tip: '无球阶段（Out of Possession）：我方丢球防守时的退防阵型、防线与逼抢线', icon: <Shield className="w-3.5 h-3.5" aria-hidden="true" /> },
+  { id: 'morph', label: '变形透视', tip: '同屏叠加持球实心位与无球虚线位，用箭头直观查看 11 人攻防转换跑动距离', icon: <GitCompareArrows className="w-3.5 h-3.5" aria-hidden="true" /> },
 ];
 
 /** Mini 40x52 SVG pitch dot thumbnail showing exact shape of each of the 12 opponent formations */
@@ -40,7 +40,7 @@ const MiniOpponentThumb: React.FC<{ opp: OpponentFormation; active: boolean }> =
   <svg
     viewBox="0 0 40 52"
     className={`w-9 h-11 rounded-md shrink-0 border shadow-2xs ${
-      active ? 'border-[#dc2626]' : 'border-[#b9c9bc]'
+      active ? 'border-[#1e293b]' : 'border-[#b9c9bc]'
     }`}
     aria-hidden="true"
   >
@@ -239,11 +239,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   key={m.id}
                   type="button"
                   aria-pressed={active}
+                  title={m.tip}
                   onClick={() => setBoardMode(m.id)}
                   className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                     active
                       ? m.id === 'oop'
-                        ? 'bg-[#1d4ed8] text-white shadow-xs'
+                        ? 'bg-[#2b5b84] text-white shadow-xs'
                         : 'bg-[#047857] text-white shadow-xs'
                       : 'text-[#586472] hover:text-[#1c252c]'
                   }`}
@@ -292,7 +293,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                       }}
                       className={`font-display px-2 py-1 rounded-md text-[11.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                         active
-                          ? 'bg-[#dc2626] text-white shadow-xs'
+                          ? 'bg-[#1e293b] text-[#faf8f4] shadow-xs'
                           : 'text-[#4e5b69] hover:text-[#1c252c] hover:bg-[#efebe2]'
                       }`}
                     >
@@ -333,7 +334,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                         选择对手阵型（12 套 FM26 主流实战阵型）
                       </div>
                       <div className="text-[11px] text-[#586472] mt-0.5">
-                        当前：<strong className="text-[#dc2626]">{activeOpp.label}</strong> ·{' '}
+                        当前：<strong className="text-[#1e293b]">{activeOpp.label}</strong> ·{' '}
                         {activeOpp.styleTag}（{autoAdaptOpponent ? '点击即自动联动克制战术' : '手动保留当前角色'}）
                       </div>
                     </div>
@@ -355,7 +356,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                           }}
                           className={`flex items-center gap-2.5 p-2 rounded-xl border text-left cursor-pointer transition-all ${
                             active
-                              ? 'bg-[#fdf2f4] border-[#dc2626] ring-1 ring-[#dc2626]/25 shadow-xs'
+                              ? 'bg-[#ece8df] border-[#1e293b] ring-1 ring-[#1e293b]/15 shadow-xs'
                               : 'bg-[#fbf9f5] border-[#d7d1c5] hover:bg-[#efece4] hover:border-[#b9b2a4]'
                           }`}
                         >
@@ -368,7 +369,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                               <span
                                 className={`text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
                                   active
-                                    ? 'bg-[#dc2626] text-white'
+                                    ? 'bg-[#1e293b] text-[#faf8f4]'
                                     : 'bg-[#eae5db] text-[#4e5b69]'
                                 }`}
                               >
@@ -416,9 +417,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       ) : (
         <div className="flex items-center gap-2 shrink-0">
           <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-lg bg-[#e5e0d5] border border-[#d6d0c4] text-xs font-bold">
-            <span className="text-[#1c252c]">我方 {staticHomeFormation}</span>
+            <span className="text-[#047857]">我方 {staticHomeFormation}</span>
             <span className="text-[#74808e] font-display">VS</span>
-            <span className="text-[#dc2626]">对手 {staticAwayFormation}</span>
+            <span className="text-[#1e293b]">对手 {staticAwayFormation}</span>
             <span className="text-[11px] font-medium text-[#586472] pl-1.5 border-l border-[#cbc5b8]">
               直接拖动任意球员与足球
             </span>

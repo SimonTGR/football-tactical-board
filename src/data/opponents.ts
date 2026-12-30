@@ -288,7 +288,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
       { category: '心态', label: '积极进取', detail: '主攻控球 + 压制双后腰' },
       { category: '持球角色', label: 'DM(R) BBM + ST DLF', detail: '推进实时变 3-1-5-1，DLP 收单枢轴' },
       { category: '无球角色', label: '5-2-3（SDM+PDM）', detail: '右中卫切 CWCB 防对手左边锋反击' },
-      { category: '持球指令', label: '中路推进 · 左侧肋部 · 低平球', detail: '尽量短传 + 标准节奏 + 均衡接球，兼顾脚下做球与空当直塞' },
+      { category: '持球指令', label: '中路推进 · 平衡支援 · 低平球', detail: '尽量短传 + 标准节奏 + 均衡接球，AWB 全速下底与 SS 自主直插不互相拖慢' },
     ],
     keyPoints: [
       {
@@ -329,7 +329,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
           passingDirectness: 2,
           tempo: 3,
           passReception: 'balanced',
-          supportingRuns: 'underlap-l',
+          supportingRuns: 'balanced',
           buildUpStrategy: 'play-through',
           crossingStyle: 'low',
         },
@@ -417,7 +417,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
       { category: '心态', label: '积极进取', detail: '掌控球权，拒绝与对手拼高空球' },
       { category: '持球角色', label: 'DM(R) → BBM · ST → DLF', detail: 'BBM 无球冲禁区，避免和 AP/DLP 三组织核抢球权' },
       { category: '无球角色', label: 'SCB + 双 CWCB · SDM + PDM', detail: '中卫争顶第一点并有双侧补位兜底，后腰一压一屏' },
-      { category: '持球指令', label: '尽量短传 · 标准节奏 · 左侧肋部', detail: '稳健地面传控撕裂平行双中场，绝不仓促丢球' },
+      { category: '持球指令', label: '尽量短传 · 标准节奏 · 平衡支援', detail: '稳健地面传控撕裂平行双中场，AWB 全速下底 + 低平球传中' },
     ],
     keyPoints: [
       {
@@ -459,7 +459,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
           attackingWidth: 4,
           progressThrough: 'middle',
           crossingStyle: 'low',
-          supportingRuns: 'underlap-l',
+          supportingRuns: 'balanced',
         },
         outOfPossession: {
           defensiveTransition: 'counter-press',
