@@ -72,8 +72,8 @@ export const App: React.FC = () => {
   }, [appMode, jumpToPhase, stepFrame, togglePlaying]);
 
   return (
-    <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#d7e0da]">
-      {/* Slim Seamless Top Studio Bar */}
+    <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#dddad1]">
+      {/* Preston Deep Navy Broadcast Top Studio Bar */}
       <TopHeader
         leftOpen={leftOpen}
         rightOpen={rightOpen}
@@ -84,8 +84,8 @@ export const App: React.FC = () => {
       {appMode === 'fm26' ? (
         <>
           {/* Mobile Compact Mode Strip (< md) */}
-          <div className="md:hidden shrink-0 px-3 pt-1.5 pb-0.5 flex justify-center bg-[#d7e0da]">
-            <div className="flex items-center gap-1 bg-[#cad6ce] p-0.5 rounded-lg">
+          <div className="md:hidden shrink-0 px-3 pt-1.5 pb-0.5 flex justify-center bg-[#dddad1]">
+            <div className="flex items-center gap-1 bg-[#cfcac0] p-0.5 rounded-lg">
               {MOBILE_MODES.map((m) => (
                 <button
                   key={m.id}
@@ -95,9 +95,9 @@ export const App: React.FC = () => {
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
                     boardMode === m.id
                       ? m.id === 'oop'
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-emerald-600 text-white'
-                      : 'text-slate-600'
+                        ? 'bg-[#1d4ed8] text-white'
+                        : 'bg-[#059669] text-white'
+                      : 'text-[#3d4d63]'
                   }`}
                 >
                   {m.icon}
@@ -109,11 +109,11 @@ export const App: React.FC = () => {
 
           {/* Seamless Edge-to-Edge Pro Studio Workspace */}
           <main className="flex-1 min-h-0 w-full flex overflow-hidden">
-            {/* Left Sidebar: Clear Active Tactic Overview, 11 Dual-Phase Roles & All 27 FM26 TIs */}
+            {/* Left Sidebar: High-Contrast Single-Column FM26 Instructions & 11 Dual-Phase Roles */}
             <div
               className={`${
                 mobileTab === 'tactics' ? 'flex w-full' : 'hidden'
-              } ${leftOpen ? 'lg:flex' : 'lg:hidden'} lg:w-[310px] xl:w-[330px] shrink-0 h-full min-h-0 flex-col`}
+              } ${leftOpen ? 'lg:flex' : 'lg:hidden'} lg:w-[324px] xl:w-[346px] shrink-0 h-full min-h-0 flex-col`}
             >
               <TacticsControlPanel />
             </div>
@@ -127,25 +127,25 @@ export const App: React.FC = () => {
               <SimulatorPitch />
             </div>
 
-            {/* Right Sidebar: Opponent Matchup & Counter Playbook */}
+            {/* Right Sidebar: Broadcast Matchup & Counter Studio */}
             <div
               className={`${
                 mobileTab === 'matchup' ? 'flex w-full' : 'hidden'
-              } ${rightOpen ? 'lg:flex' : 'lg:hidden'} lg:w-[290px] xl:w-[308px] shrink-0 h-full min-h-0 flex-col`}
+              } ${rightOpen ? 'lg:flex' : 'lg:hidden'} lg:w-[310px] xl:w-[332px] shrink-0 h-full min-h-0 flex-col`}
             >
               <MatchupPanel />
             </div>
           </main>
 
           {/* Mobile Bottom Navigation (< 1024px) */}
-          <nav aria-label="移动端视图切换" className="lg:hidden shrink-0 px-3 pb-2 pt-1 bg-[#d7e0da]">
+          <nav aria-label="移动端视图切换" className="lg:hidden shrink-0 px-3 pb-2 pt-1 bg-[#dddad1]">
             <div className="glass-dock rounded-xl p-1 grid grid-cols-3 gap-1">
               <button
                 type="button"
                 aria-pressed={mobileTab === 'pitch'}
                 onClick={() => setMobileTab('pitch')}
                 className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
-                  mobileTab === 'pitch' ? 'bg-slate-900 text-white' : 'text-slate-500'
+                  mobileTab === 'pitch' ? 'bg-[#14243e] text-white' : 'text-[#4e5d73]'
                 }`}
               >
                 <PlaySquare className="w-4 h-4" aria-hidden="true" />
@@ -156,7 +156,7 @@ export const App: React.FC = () => {
                 aria-pressed={mobileTab === 'tactics'}
                 onClick={() => setMobileTab('tactics')}
                 className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
-                  mobileTab === 'tactics' ? 'bg-slate-900 text-white' : 'text-slate-500'
+                  mobileTab === 'tactics' ? 'bg-[#14243e] text-white' : 'text-[#4e5d73]'
                 }`}
               >
                 <Sliders className="w-4 h-4" aria-hidden="true" />
@@ -167,7 +167,7 @@ export const App: React.FC = () => {
                 aria-pressed={mobileTab === 'matchup'}
                 onClick={() => setMobileTab('matchup')}
                 className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
-                  mobileTab === 'matchup' ? 'bg-slate-900 text-white' : 'text-slate-500'
+                  mobileTab === 'matchup' ? 'bg-[#14243e] text-white' : 'text-[#4e5d73]'
                 }`}
               >
                 <Swords className="w-4 h-4" aria-hidden="true" />
@@ -187,7 +187,7 @@ export const App: React.FC = () => {
       {toast && (
         <div
           aria-hidden="true"
-          className="animate-fade-slide pointer-events-none fixed bottom-24 lg:bottom-[86px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold shadow-lg"
+          className="animate-fade-slide pointer-events-none fixed bottom-24 lg:bottom-[92px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#14243e] text-[#f7f5f0] border border-white/15 text-xs font-bold shadow-xl"
         >
           {toast}
         </div>

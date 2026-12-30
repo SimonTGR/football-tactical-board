@@ -47,33 +47,33 @@ function getMentalityAccent(lvl: MentalityLevel): {
 } {
   if (lvl <= 2) {
     return {
-      dot: 'bg-[#1e56b6]',
-      bar: 'bg-[#2a65c8]',
-      badgeText: 'text-[#184391]',
-      badgeBg: 'bg-[#d3e1f5]',
+      dot: 'bg-[#1d4ed8]',
+      bar: 'bg-[#2563eb]',
+      badgeText: 'text-[#1e40af]',
+      badgeBg: 'bg-[#dbeafe]',
     };
   }
   if (lvl === 3) {
     return {
       dot: 'bg-[#0e7490]',
-      bar: 'bg-[#1486a5]',
-      badgeText: 'text-[#0e5c72]',
-      badgeBg: 'bg-[#cde6ec]',
+      bar: 'bg-[#0891b2]',
+      badgeText: 'text-[#155e75]',
+      badgeBg: 'bg-[#cffafe]',
     };
   }
   if (lvl <= 5) {
     return {
-      dot: 'bg-[#0d7a58]',
-      bar: 'bg-[#118c66]',
-      badgeText: 'text-[#0b5c42]',
-      badgeBg: 'bg-[#cfe7dd]',
+      dot: 'bg-[#059669]',
+      bar: 'bg-[#059669]',
+      badgeText: 'text-[#065f46]',
+      badgeBg: 'bg-[#d1fae5]',
     };
   }
   return {
-    dot: 'bg-[#c26d0a]',
-    bar: 'bg-[#d97b0c]',
-    badgeText: 'text-[#8c4d06]',
-    badgeBg: 'bg-[#efe1c8]',
+    dot: 'bg-[#d97706]',
+    bar: 'bg-[#d97706]',
+    badgeText: 'text-[#92400e]',
+    badgeBg: 'bg-[#fef3c7]',
   };
 }
 
@@ -136,9 +136,7 @@ export const TacticsControlPanel: React.FC = () => {
   useEffect(() => {
     if (!mentalityMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMentalityMenuOpen(false);
-      }
+      if (e.key === 'Escape') setMentalityMenuOpen(false);
     };
     const onPointerDown = (e: PointerEvent) => {
       if (mentalityBoxRef.current && !mentalityBoxRef.current.contains(e.target as Node)) {
@@ -162,12 +160,23 @@ export const TacticsControlPanel: React.FC = () => {
   const activeOopCount = getActiveOopSummaries(oop).length;
   const dynamicShape = useMemo(() => describeDynamicAttackShape(tactic), [tactic]);
 
-  const visibleIpCards = onlyModifiedIp
-    ? IP_TI_CARDS.filter((c) => ip[c.key] !== c.defaultValue)
-    : IP_TI_CARDS;
-  const visibleOopCards = onlyModifiedOop
-    ? OOP_TI_CARDS.filter((c) => oop[c.key] !== c.defaultValue)
-    : OOP_TI_CARDS;
+  const activeIpCards = useMemo(
+    () => IP_TI_CARDS.filter((c) => ip[c.key] !== c.defaultValue),
+    [ip]
+  );
+  const defaultIpCards = useMemo(
+    () => IP_TI_CARDS.filter((c) => ip[c.key] === c.defaultValue),
+    [ip]
+  );
+
+  const activeOopCards = useMemo(
+    () => OOP_TI_CARDS.filter((c) => oop[c.key] !== c.defaultValue),
+    [oop]
+  );
+  const defaultOopCards = useMemo(
+    () => OOP_TI_CARDS.filter((c) => oop[c.key] === c.defaultValue),
+    [oop]
+  );
 
   const stepMentality = (delta: -1 | 1) => {
     const next = Math.max(1, Math.min(7, tactic.mentality + delta)) as MentalityLevel;
@@ -176,32 +185,31 @@ export const TacticsControlPanel: React.FC = () => {
 
   return (
     <aside className="panel-surface border-r flex flex-col h-full min-h-0 overflow-hidden">
-      {/* Redesigned Ultra-Clean 2-Block Left Header (Zero Clutter, Zero Duplicate Title, Zero 1..7 Digits!) */}
-      <div className="px-3.5 pt-3 pb-0 border-b border-[#c2cfc7] bg-[#dfe8e2] shrink-0 space-y-2.5">
-        {/* Block 1: Unified Compact Shape + Named FM26 Mentality Control */}
-        <div className="p-2.5 rounded-xl bg-[#eef2ef] border border-[#c5d2ca] space-y-2">
-          {/* Dual Formation + Live Morph Indicator */}
+      {/* Compact Editorial Warm-Stone Header + Named FM26 Mentality Control */}
+      <div className="px-3.5 pt-3 pb-0 border-b border-[#ccc7bc] bg-[#e5e1d8] shrink-0 space-y-2.5">
+        <div className="p-2.5 rounded-xl bg-[#f7f5f0] border border-[#ccc7bc] shadow-xs space-y-2">
+          {/* Dual Formation + Live Morph Tag */}
           <div className="flex items-center justify-between gap-1.5 text-[11px]">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#cfe7dd] text-[#0b5c42] font-bold shrink-0">
-                <span className="text-[9.5px] opacity-80">持球</span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#047857] text-white font-bold shrink-0">
+                <span className="text-[9.5px] opacity-85">持球</span>
                 <span className="font-display text-xs font-extrabold">{tactic.ipFormationName.split(' ')[0]}</span>
               </span>
-              <ArrowRight className="w-3 h-3 text-[#71857a] shrink-0" aria-hidden="true" />
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#d3e1f5] text-[#184391] font-bold shrink-0">
-                <span className="text-[9.5px] opacity-80">无球</span>
+              <ArrowRight className="w-3 h-3 text-[#6c7c93] shrink-0" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#1d4ed8] text-white font-bold shrink-0">
+                <span className="text-[9.5px] opacity-85">无球</span>
                 <span className="font-display text-xs font-extrabold">{tactic.oopFormationName.split(' ')[0]}</span>
               </span>
             </div>
             <span
               title={dynamicShape.keyMechanism}
-              className="text-[10px] font-bold text-[#0b5c42] bg-[#ddebe4] px-1.5 py-0.5 rounded truncate"
+              className="text-[10.5px] font-extrabold text-[#14243e] bg-[#e4dfd4] px-2 py-0.5 rounded-md truncate"
             >
               进攻态 {dynamicShape.attackShape.split(' ')[0]}
             </span>
           </div>
 
-          {/* Named FM26 Mentality Selector (NO 1 2 3 4 5 6 7 raw digits!) */}
+          {/* Named FM26 Mentality Selector (Zero 1..7 Digits!) */}
           <div ref={mentalityBoxRef} className="space-y-1.5">
             <div className="flex items-center gap-1">
               <button
@@ -209,28 +217,28 @@ export const TacticsControlPanel: React.FC = () => {
                 disabled={tactic.mentality <= 1}
                 onClick={() => stepMentality(-1)}
                 aria-label="降低球队心态一档"
-                className="w-7 h-7 rounded-lg bg-[#dce5df] hover:bg-[#cedad2] disabled:opacity-35 text-[#22342b] flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                className="w-7 h-7 rounded-lg bg-[#e5e1d8] hover:bg-[#d7d2c6] disabled:opacity-35 text-[#14243e] flex items-center justify-center cursor-pointer transition-colors shrink-0"
               >
-                <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
 
               <button
                 type="button"
                 aria-expanded={mentalityMenuOpen}
                 onClick={() => setMentalityMenuOpen((v) => !v)}
-                className="flex-1 h-7 px-2.5 rounded-lg bg-[#e2eae5] hover:bg-[#d7e2db] border border-[#c2cfc7] flex items-center justify-between gap-1.5 cursor-pointer transition-colors min-w-0"
+                className="flex-1 h-7 px-2.5 rounded-lg bg-[#edeae3] hover:bg-[#e3dfd6] border border-[#c7c2b6] flex items-center justify-between gap-1.5 cursor-pointer transition-colors min-w-0"
               >
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${mentalAccent.dot}`} />
-                  <span className="text-xs font-extrabold text-[#18261f] truncate">
+                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${mentalAccent.dot}`} />
+                  <span className="text-xs font-extrabold text-[#14243e] truncate">
                     {mentalMeta.label}
                   </span>
-                  <span className="text-[10px] font-medium text-[#5c7065] truncate">
+                  <span className="text-[10.5px] font-semibold text-[#5a6980] truncate">
                     {mentalMeta.en}
                   </span>
                 </div>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-[#556a5f] shrink-0 transition-transform ${
+                  className={`w-3.5 h-3.5 text-[#4e5d73] shrink-0 transition-transform ${
                     mentalityMenuOpen ? 'rotate-180' : ''
                   }`}
                   aria-hidden="true"
@@ -242,13 +250,13 @@ export const TacticsControlPanel: React.FC = () => {
                 disabled={tactic.mentality >= 7}
                 onClick={() => stepMentality(1)}
                 aria-label="提高球队心态一档"
-                className="w-7 h-7 rounded-lg bg-[#dce5df] hover:bg-[#cedad2] disabled:opacity-35 text-[#22342b] flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                className="w-7 h-7 rounded-lg bg-[#e5e1d8] hover:bg-[#d7d2c6] disabled:opacity-35 text-[#14243e] flex items-center justify-center cursor-pointer transition-colors shrink-0"
               >
-                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Sleek Non-Numbered 7-Segment Color Spectrum Bar */}
+            {/* 7-Segment Color Spectrum Bar */}
             <div className="grid grid-cols-7 gap-1 px-0.5" aria-hidden="true">
               {MENTALITY_LEVELS.map((lvl) => {
                 const filled = lvl <= tactic.mentality;
@@ -265,222 +273,217 @@ export const TacticsControlPanel: React.FC = () => {
                       isCurrent
                         ? `${segCol} scale-y-125`
                         : filled
-                          ? `${segCol} opacity-45 hover:opacity-80`
-                          : 'bg-[#ccd7d0] hover:bg-[#b8c7be]'
+                          ? `${segCol} opacity-50 hover:opacity-80`
+                          : 'bg-[#d4cfc4] hover:bg-[#c2bcb0]'
                     }`}
                   />
                 );
               })}
             </div>
 
-            {/* Expandable Named 7-Tier FM26 Mentality Picker */}
+            {/* Named 7-Tier Mentality Dropdown */}
             {mentalityMenuOpen && (
-              <div className="pt-1.5 mt-1 border-t border-[#d0dcd4] space-y-1 animate-fade-slide">
+              <div className="animate-fade-slide pt-1 grid grid-cols-1 gap-1 border-t border-[#dbd6cb]">
                 {MENTALITY_LEVELS.map((lvl) => {
                   const m = MENTALITY_META[lvl];
-                  const acc = getMentalityAccent(lvl);
                   const active = tactic.mentality === lvl;
+                  const acc = getMentalityAccent(lvl);
                   return (
                     <button
                       key={lvl}
                       type="button"
-                      aria-pressed={active}
                       onClick={() => {
                         setMentality(lvl);
                         setMentalityMenuOpen(false);
                       }}
-                      className={`w-full px-2 py-1.5 rounded-lg text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                      className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left cursor-pointer transition-colors ${
                         active
-                          ? `${acc.badgeBg} ${acc.badgeText} font-bold`
-                          : 'hover:bg-[#e1e9e4] text-[#283930]'
+                          ? 'bg-[#14243e] text-white font-extrabold'
+                          : 'bg-[#ece9e2] text-[#14243e] hover:bg-[#e1ddd4] font-bold'
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${acc.dot}`} />
-                        <span className="text-[11.5px] font-bold">{m.label}</span>
-                      </div>
-                      <span className="text-[10px] opacity-70 truncate">{m.en}</span>
+                      <span className="inline-flex items-center gap-2 text-xs">
+                        <span className={`w-2 h-2 rounded-full ${acc.dot}`} />
+                        <span>{m.label}</span>
+                      </span>
+                      <span
+                        className={`text-[10.5px] font-medium ${
+                          active ? 'text-[#9bb0cc]' : 'text-[#5a6980]'
+                        }`}
+                      >
+                        {m.en}
+                      </span>
                     </button>
                   );
                 })}
-                <p className="text-[10.5px] text-[#51655a] px-1 pt-0.5 leading-snug">
-                  {mentalMeta.desc}
-                </p>
               </div>
             )}
           </div>
         </div>
 
-        {/* Block 2: Clean Architectural Underline Navigation Tabs */}
-        <div className="grid grid-cols-3 gap-1 -mb-px">
+        {/* High-Contrast Underline Navigation Tabs */}
+        <div role="tablist" aria-label="FM26 战术配置分区" className="grid grid-cols-3 gap-1">
           <button
             type="button"
-            aria-pressed={tab === 'ip-ti'}
+            role="tab"
+            aria-selected={tab === 'ip-ti'}
             onClick={() => setTab('ip-ti')}
-            className={`inline-flex items-center justify-center gap-1 py-2 text-[11.5px] font-bold border-b-2 cursor-pointer transition-colors ${
+            className={`inline-flex items-center justify-center gap-1 pb-2 pt-1 text-xs font-extrabold border-b-[2.5px] cursor-pointer transition-colors ${
               tab === 'ip-ti'
-                ? 'border-[#0d7a58] text-[#0b5c42]'
-                : 'border-transparent text-[#556a5f] hover:text-[#18261f]'
+                ? 'border-[#047857] text-[#047857]'
+                : 'border-transparent text-[#526074] hover:text-[#14243e]'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>持球</span>
-            <span className="text-[10px] px-1.5 rounded-full bg-[#cfe7dd] text-[#0b5c42]">
+            <span
+              className={`font-display text-[10.5px] px-1.5 rounded-full ${
+                tab === 'ip-ti' ? 'bg-[#047857] text-white' : 'bg-[#d6d1c6] text-[#3a4a61]'
+              }`}
+            >
               {activeIpCount}
             </span>
           </button>
 
           <button
             type="button"
-            aria-pressed={tab === 'oop-ti'}
+            role="tab"
+            aria-selected={tab === 'oop-ti'}
             onClick={() => setTab('oop-ti')}
-            className={`inline-flex items-center justify-center gap-1 py-2 text-[11.5px] font-bold border-b-2 cursor-pointer transition-colors ${
+            className={`inline-flex items-center justify-center gap-1 pb-2 pt-1 text-xs font-extrabold border-b-[2.5px] cursor-pointer transition-colors ${
               tab === 'oop-ti'
-                ? 'border-[#1e56b6] text-[#184391]'
-                : 'border-transparent text-[#556a5f] hover:text-[#18261f]'
+                ? 'border-[#1d4ed8] text-[#1d4ed8]'
+                : 'border-transparent text-[#526074] hover:text-[#14243e]'
             }`}
           >
-            <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+            <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>无球</span>
-            <span className="text-[10px] px-1.5 rounded-full bg-[#d3e1f5] text-[#184391]">
+            <span
+              className={`font-display text-[10.5px] px-1.5 rounded-full ${
+                tab === 'oop-ti' ? 'bg-[#1d4ed8] text-white' : 'bg-[#d6d1c6] text-[#3a4a61]'
+              }`}
+            >
               {activeOopCount}
             </span>
           </button>
 
           <button
             type="button"
-            aria-pressed={tab === 'roles'}
+            role="tab"
+            aria-selected={tab === 'roles'}
             onClick={() => setTab('roles')}
-            className={`inline-flex items-center justify-center gap-1 py-2 text-[11.5px] font-bold border-b-2 cursor-pointer transition-colors ${
+            className={`inline-flex items-center justify-center gap-1 pb-2 pt-1 text-xs font-extrabold border-b-[2.5px] cursor-pointer transition-colors ${
               tab === 'roles'
-                ? 'border-[#18261f] text-[#18261f]'
-                : 'border-transparent text-[#556a5f] hover:text-[#18261f]'
+                ? 'border-[#14243e] text-[#14243e]'
+                : 'border-transparent text-[#526074] hover:text-[#14243e]'
             }`}
           >
-            <Users className="w-3.5 h-3.5" aria-hidden="true" />
+            <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>11人角色</span>
           </button>
         </div>
       </div>
 
-      {/* Main Scrollable Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto panel-scroll px-3 py-3">
-        {/* ==================== TAB 1: IN POSSESSION VISUAL CARDS (18) ==================== */}
+      {/* Scrollable Workspace */}
+      <div className="flex-1 min-h-0 overflow-y-auto panel-scroll px-3 py-3 space-y-3">
+        {/* ==================== TAB 1: SINGLE-COLUMN HIGH-CONTRAST IP INSTRUCTIONS ==================== */}
         {tab === 'ip-ti' && (
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between px-0.5">
-              <span className="text-[11px] font-bold text-[#3f5348]">
-                持球球队指令 · 18 项图示
-              </span>
+          <div className="space-y-3 animate-fade-slide">
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <div className="text-[11.5px] font-extrabold text-[#14243e]">
+                持球指令 · 已启 <span className="text-[#047857]">{activeIpCount}</span> / 18 项
+              </div>
               <button
                 type="button"
                 aria-pressed={onlyModifiedIp}
                 onClick={() => setOnlyModifiedIp((v) => !v)}
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
                   onlyModifiedIp
-                    ? 'bg-[#0d7a58] text-[#eef5f1]'
-                    : 'bg-[#d4dfd8] text-[#3f5348] hover:bg-[#c8d6ce]'
+                    ? 'bg-[#047857] border-[#047857] text-white'
+                    : 'bg-[#f7f5f0] border-[#c7c2b6] text-[#35455c] hover:border-[#14243e]'
                 }`}
               >
-                <Filter className="w-2.5 h-2.5" aria-hidden="true" />
-                {onlyModifiedIp ? `已启 ${activeIpCount} 项` : '只看已启'}
+                <Filter className="w-3 h-3" aria-hidden="true" />
+                <span>{onlyModifiedIp ? '显示全部 18 项' : '只看已开启'}</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              {visibleIpCards.map((card) => {
-                const curVal = ip[card.key];
-                const isModified = curVal !== card.defaultValue;
-                const curOpt = card.options.find((o) => o.value === curVal);
-                const isExpanded = expandedIpKey === card.key;
-
-                return (
-                  <React.Fragment key={card.key}>
-                    <button
-                      type="button"
-                      aria-expanded={isExpanded}
-                      onClick={() => setExpandedIpKey(isExpanded ? null : card.key)}
-                      className={`ti-visual-card group relative flex flex-col items-center justify-between p-2.5 rounded-2xl border text-center cursor-pointer transition-all ${
+            {/* Group A: Active (Modified) IP Instructions — Pinned Top, Crystal-Clear Contrast! */}
+            {activeIpCards.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold text-[#047857] uppercase tracking-wider px-0.5">
+                  <span className="w-2 h-2 rounded-full bg-[#059669]" />
+                  <span>已开启核心指令（点击展开修改）</span>
+                </div>
+                {activeIpCards.map((card) => {
+                  const currentVal = ip[card.key];
+                  const activeOpt =
+                    card.options.find((o) => o.value === currentVal) ?? card.options[0];
+                  const isExpanded = expandedIpKey === card.key;
+                  return (
+                    <div
+                      key={card.key}
+                      className={`ti-visual-card rounded-xl border border-l-4 border-l-[#059669] overflow-hidden ${
                         isExpanded
-                          ? 'bg-[#0d7a58] border-[#0d7a58] text-[#eef5f1] shadow-[0_8px_18px_rgba(13,122,88,0.25)]'
-                          : isModified
-                            ? 'bg-[#e6f0ea] border-[#96c4b0] hover:border-[#6eb094]'
-                            : 'bg-[#eef2ef] border-[#c8d5cd] hover:border-[#aebfb5] hover:bg-[#e8eee9]'
+                          ? 'bg-[#eff9f4] border-[#66bd97] shadow-sm'
+                          : 'bg-[#f4fbf7] border-[#a9d9c2]'
                       }`}
                     >
-                      <div className="w-full flex items-center justify-between gap-1">
-                        <span
-                          className={`text-[10.5px] font-bold truncate ${
-                            isExpanded
-                              ? 'text-[#cdebe0]'
-                              : isModified
-                                ? 'text-[#0b5c42]'
-                                : 'text-[#54685d]'
-                          }`}
-                        >
-                          {card.title}
-                        </span>
-                        {isModified && !isExpanded && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#0d7a58] shrink-0" />
-                        )}
-                      </div>
-
-                      <div className="my-1.5 flex items-center justify-center">
-                        <Fm26TiVisualIcon
-                          instructionKey={card.key}
-                          value={curVal}
-                          phase="ip"
-                          inverted={isExpanded}
-                        />
-                      </div>
-
-                      <span
-                        className={`w-full py-0.5 px-1.5 rounded-lg text-[11px] font-extrabold truncate ${
-                          isExpanded
-                            ? 'bg-white/15 text-[#eef5f1]'
-                            : isModified
-                              ? 'bg-[#cfe7dd] text-[#094b36]'
-                              : 'bg-[#dce5df] text-[#45594e]'
-                        }`}
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() => setExpandedIpKey(isExpanded ? null : card.key)}
+                        className="w-full px-2.5 py-2 flex items-center justify-between gap-2.5 text-left cursor-pointer"
                       >
-                        {curOpt?.label ?? String(curVal)}
-                      </span>
-                    </button>
-
-                    {isExpanded && (
-                      <div className="col-span-2 p-2.5 rounded-2xl bg-[#dceae3] border border-[#9dc7b5] space-y-2 animate-fade-slide">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-bold text-[#0b4d38]">
-                            {card.title}
-                            <span className="text-[10px] font-medium text-[#2c6b54] ml-1.5">
-                              {card.en}
-                            </span>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setExpandedIpKey(null)}
-                            className="text-[10.5px] font-bold text-[#0b5c42] hover:underline cursor-pointer"
-                          >
-                            收起
-                          </button>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-[66px] h-[44px] rounded-lg bg-[#e0f2e9] border border-[#b4e0cb] flex items-center justify-center shrink-0">
+                            <Fm26TiVisualIcon
+                              instructionKey={card.key}
+                              value={currentVal}
+                              phase="ip"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[13px] font-extrabold text-[#14243e] leading-tight">
+                              {card.title}
+                            </div>
+                            <div className="text-[11px] font-semibold text-[#047857] mt-0.5">
+                              已开启 · 点击调整
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#047857] text-white text-[11.5px] font-extrabold shadow-xs whitespace-nowrap">
+                            {activeOpt.label}
+                          </span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 text-[#047857] transition-transform ${
+                              isExpanded ? 'rotate-180' : ''
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="px-2.5 pb-2.5 pt-2 border-t border-[#bfe5d3] bg-[#f7f5f0] flex flex-wrap gap-1.5 animate-fade-slide">
                           {card.options.map((opt) => {
-                            const active = curVal === opt.value;
+                            const selected = opt.value === currentVal;
                             return (
                               <button
                                 key={String(opt.value)}
                                 type="button"
-                                aria-pressed={active}
+                                aria-pressed={selected}
                                 onClick={() =>
                                   patchInPossession({
                                     [card.key]: opt.value,
                                   } as Partial<InPossessionInstructions>)
                                 }
-                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
-                                  active
-                                    ? 'bg-[#0d7a58] text-[#eef5f1] shadow-xs'
-                                    : 'bg-[#eef2ef] text-[#283930] border border-[#bdcbc2] hover:border-[#0d7a58]'
+                                className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                                  selected
+                                    ? 'bg-[#047857] text-white shadow-xs'
+                                    : 'bg-[#eae6dd] text-[#1f314d] hover:bg-[#ded9ce]'
                                 }`}
                               >
                                 {opt.label}
@@ -488,131 +491,201 @@ export const TacticsControlPanel: React.FC = () => {
                             );
                           })}
                         </div>
-                      </div>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          </div>
-        )}
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
-        {/* ==================== TAB 2: OUT OF POSSESSION VISUAL CARDS (9) ==================== */}
-        {tab === 'oop-ti' && (
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between px-0.5">
-              <span className="text-[11px] font-bold text-[#3f5348]">
-                无球防守指令 · 9 项图示
-              </span>
-              <button
-                type="button"
-                aria-pressed={onlyModifiedOop}
-                onClick={() => setOnlyModifiedOop((v) => !v)}
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
-                  onlyModifiedOop
-                    ? 'bg-[#1e56b6] text-[#eff5fc]'
-                    : 'bg-[#d4dfd8] text-[#3f5348] hover:bg-[#c8d6ce]'
-                }`}
-              >
-                <Filter className="w-2.5 h-2.5" aria-hidden="true" />
-                {onlyModifiedOop ? `已启 ${activeOopCount} 项` : '只看已启'}
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {visibleOopCards.map((card) => {
-                const curVal = oop[card.key];
-                const isModified = curVal !== card.defaultValue;
-                const curOpt = card.options.find((o) => o.value === curVal);
-                const isExpanded = expandedOopKey === card.key;
-
-                return (
-                  <React.Fragment key={card.key}>
-                    <button
-                      type="button"
-                      aria-expanded={isExpanded}
-                      onClick={() => setExpandedOopKey(isExpanded ? null : card.key)}
-                      className={`ti-visual-card group relative flex flex-col items-center justify-between p-2.5 rounded-2xl border text-center cursor-pointer transition-all ${
+            {/* Group B: Default IP Instructions (Clean, High-Contrast Warm Ivory) */}
+            {!onlyModifiedIp && defaultIpCards.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <div className="text-[10.5px] font-extrabold text-[#526074] uppercase tracking-wider px-0.5">
+                  其余标准默认指令（{defaultIpCards.length}）
+                </div>
+                {defaultIpCards.map((card) => {
+                  const currentVal = ip[card.key];
+                  const activeOpt =
+                    card.options.find((o) => o.value === currentVal) ?? card.options[0];
+                  const isExpanded = expandedIpKey === card.key;
+                  return (
+                    <div
+                      key={card.key}
+                      className={`ti-visual-card rounded-xl border overflow-hidden ${
                         isExpanded
-                          ? 'bg-[#1e56b6] border-[#1e56b6] text-[#eff5fc] shadow-[0_8px_18px_rgba(30,86,182,0.25)]'
-                          : isModified
-                            ? 'bg-[#e4ecf5] border-[#9fb9e0] hover:border-[#769dd4]'
-                            : 'bg-[#eef2ef] border-[#c8d5cd] hover:border-[#aebfb5] hover:bg-[#e8eee9]'
+                          ? 'bg-[#f7f5f0] border-[#14243e] shadow-sm'
+                          : 'bg-[#f7f5f0] border-[#cfc9be]'
                       }`}
                     >
-                      <div className="w-full flex items-center justify-between gap-1">
-                        <span
-                          className={`text-[10.5px] font-bold truncate ${
-                            isExpanded
-                              ? 'text-[#d3e3fa]'
-                              : isModified
-                                ? 'text-[#184391]'
-                                : 'text-[#54685d]'
-                          }`}
-                        >
-                          {card.title}
-                        </span>
-                        {isModified && !isExpanded && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#1e56b6] shrink-0" />
-                        )}
-                      </div>
-
-                      <div className="my-1.5 flex items-center justify-center">
-                        <Fm26TiVisualIcon
-                          instructionKey={card.key}
-                          value={curVal}
-                          phase="oop"
-                          inverted={isExpanded}
-                        />
-                      </div>
-
-                      <span
-                        className={`w-full py-0.5 px-1.5 rounded-lg text-[11px] font-extrabold truncate ${
-                          isExpanded
-                            ? 'bg-white/15 text-[#eff5fc]'
-                            : isModified
-                              ? 'bg-[#d3e1f5] text-[#153a7e]'
-                              : 'bg-[#dce5df] text-[#45594e]'
-                        }`}
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() => setExpandedIpKey(isExpanded ? null : card.key)}
+                        className="w-full px-2.5 py-2 flex items-center justify-between gap-2.5 text-left cursor-pointer"
                       >
-                        {curOpt?.label ?? String(curVal)}
-                      </span>
-                    </button>
-
-                    {isExpanded && (
-                      <div className="col-span-2 p-2.5 rounded-2xl bg-[#dce6f2] border border-[#9cb7de] space-y-2 animate-fade-slide">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-bold text-[#153a7e]">
-                            {card.title}
-                            <span className="text-[10px] font-medium text-[#2f5da8] ml-1.5">
-                              {card.en}
-                            </span>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setExpandedOopKey(null)}
-                            className="text-[10.5px] font-bold text-[#184391] hover:underline cursor-pointer"
-                          >
-                            收起
-                          </button>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-[66px] h-[44px] rounded-lg bg-[#ece8df] border border-[#dad5ca] flex items-center justify-center shrink-0">
+                            <Fm26TiVisualIcon
+                              instructionKey={card.key}
+                              value={currentVal}
+                              phase="ip"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[12.5px] font-extrabold text-[#1c2e4a] leading-tight">
+                              {card.title}
+                            </div>
+                            <div className="text-[10.5px] font-medium text-[#5e6e85] mt-0.5">
+                              标准默认 · 点击定制
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#e4e0d7] text-[#283a56] text-[11.5px] font-bold whitespace-nowrap">
+                            {activeOpt.label}
+                          </span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 text-[#5e6e85] transition-transform ${
+                              isExpanded ? 'rotate-180' : ''
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="px-2.5 pb-2.5 pt-2 border-t border-[#ded9ce] bg-[#f2efe8] flex flex-wrap gap-1.5 animate-fade-slide">
                           {card.options.map((opt) => {
-                            const active = curVal === opt.value;
+                            const selected = opt.value === currentVal;
                             return (
                               <button
                                 key={String(opt.value)}
                                 type="button"
-                                aria-pressed={active}
+                                aria-pressed={selected}
+                                onClick={() =>
+                                  patchInPossession({
+                                    [card.key]: opt.value,
+                                  } as Partial<InPossessionInstructions>)
+                                }
+                                className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                                  selected
+                                    ? 'bg-[#047857] text-white shadow-xs'
+                                    : 'bg-[#f7f5f0] border border-[#cfc9be] text-[#1f314d] hover:border-[#047857]'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================== TAB 2: SINGLE-COLUMN HIGH-CONTRAST OOP INSTRUCTIONS ==================== */}
+        {tab === 'oop-ti' && (
+          <div className="space-y-3 animate-fade-slide">
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <div className="text-[11.5px] font-extrabold text-[#14243e]">
+                无球指令 · 已启 <span className="text-[#1d4ed8]">{activeOopCount}</span> / 9 项
+              </div>
+              <button
+                type="button"
+                aria-pressed={onlyModifiedOop}
+                onClick={() => setOnlyModifiedOop((v) => !v)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                  onlyModifiedOop
+                    ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
+                    : 'bg-[#f7f5f0] border-[#c7c2b6] text-[#35455c] hover:border-[#14243e]'
+                }`}
+              >
+                <Filter className="w-3 h-3" aria-hidden="true" />
+                <span>{onlyModifiedOop ? '显示全部 9 项' : '只看已开启'}</span>
+              </button>
+            </div>
+
+            {activeOopCards.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold text-[#1d4ed8] uppercase tracking-wider px-0.5">
+                  <span className="w-2 h-2 rounded-full bg-[#2563eb]" />
+                  <span>已开启无球指令（点击展开修改）</span>
+                </div>
+                {activeOopCards.map((card) => {
+                  const currentVal = oop[card.key];
+                  const activeOpt =
+                    card.options.find((o) => o.value === currentVal) ?? card.options[0];
+                  const isExpanded = expandedOopKey === card.key;
+                  return (
+                    <div
+                      key={card.key}
+                      className={`ti-visual-card rounded-xl border border-l-4 border-l-[#1d4ed8] overflow-hidden ${
+                        isExpanded
+                          ? 'bg-[#eef5fd] border-[#6a9ce8] shadow-sm'
+                          : 'bg-[#f3f8fe] border-[#acc9f2]'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() => setExpandedOopKey(isExpanded ? null : card.key)}
+                        className="w-full px-2.5 py-2 flex items-center justify-between gap-2.5 text-left cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-[66px] h-[44px] rounded-lg bg-[#dfebfc] border border-[#b5cff5] flex items-center justify-center shrink-0">
+                            <Fm26TiVisualIcon
+                              instructionKey={card.key}
+                              value={currentVal}
+                              phase="oop"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[13px] font-extrabold text-[#14243e] leading-tight">
+                              {card.title}
+                            </div>
+                            <div className="text-[11px] font-semibold text-[#1d4ed8] mt-0.5">
+                              已开启 · 点击调整
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#1d4ed8] text-white text-[11.5px] font-extrabold shadow-xs whitespace-nowrap">
+                            {activeOpt.label}
+                          </span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 text-[#1d4ed8] transition-transform ${
+                              isExpanded ? 'rotate-180' : ''
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="px-2.5 pb-2.5 pt-2 border-t border-[#bdd5f5] bg-[#f7f5f0] flex flex-wrap gap-1.5 animate-fade-slide">
+                          {card.options.map((opt) => {
+                            const selected = opt.value === currentVal;
+                            return (
+                              <button
+                                key={String(opt.value)}
+                                type="button"
+                                aria-pressed={selected}
                                 onClick={() =>
                                   patchOutOfPossession({
                                     [card.key]: opt.value,
                                   } as Partial<OutOfPossessionInstructions>)
                                 }
-                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
-                                  active
-                                    ? 'bg-[#1e56b6] text-[#eff5fc] shadow-xs'
-                                    : 'bg-[#eef2ef] text-[#283930] border border-[#bdcbc2] hover:border-[#1e56b6]'
+                                className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                                  selected
+                                    ? 'bg-[#1d4ed8] text-white shadow-xs'
+                                    : 'bg-[#eae6dd] text-[#1f314d] hover:bg-[#ded9ce]'
                                 }`}
                               >
                                 {opt.label}
@@ -620,167 +693,255 @@ export const TacticsControlPanel: React.FC = () => {
                             );
                           })}
                         </div>
-                      </div>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {!onlyModifiedOop && defaultOopCards.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <div className="text-[10.5px] font-extrabold text-[#526074] uppercase tracking-wider px-0.5">
+                  其余标准默认指令（{defaultOopCards.length}）
+                </div>
+                {defaultOopCards.map((card) => {
+                  const currentVal = oop[card.key];
+                  const activeOpt =
+                    card.options.find((o) => o.value === currentVal) ?? card.options[0];
+                  const isExpanded = expandedOopKey === card.key;
+                  return (
+                    <div
+                      key={card.key}
+                      className={`ti-visual-card rounded-xl border overflow-hidden ${
+                        isExpanded
+                          ? 'bg-[#f7f5f0] border-[#14243e] shadow-sm'
+                          : 'bg-[#f7f5f0] border-[#cfc9be]'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() => setExpandedOopKey(isExpanded ? null : card.key)}
+                        className="w-full px-2.5 py-2 flex items-center justify-between gap-2.5 text-left cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-[66px] h-[44px] rounded-lg bg-[#ece8df] border border-[#dad5ca] flex items-center justify-center shrink-0">
+                            <Fm26TiVisualIcon
+                              instructionKey={card.key}
+                              value={currentVal}
+                              phase="oop"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[12.5px] font-extrabold text-[#1c2e4a] leading-tight">
+                              {card.title}
+                            </div>
+                            <div className="text-[10.5px] font-medium text-[#5e6e85] mt-0.5">
+                              标准默认 · 点击定制
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#e4e0d7] text-[#283a56] text-[11.5px] font-bold whitespace-nowrap">
+                            {activeOpt.label}
+                          </span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 text-[#5e6e85] transition-transform ${
+                              isExpanded ? 'rotate-180' : ''
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="px-2.5 pb-2.5 pt-2 border-t border-[#ded9ce] bg-[#f2efe8] flex flex-wrap gap-1.5 animate-fade-slide">
+                          {card.options.map((opt) => {
+                            const selected = opt.value === currentVal;
+                            return (
+                              <button
+                                key={String(opt.value)}
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() =>
+                                  patchOutOfPossession({
+                                    [card.key]: opt.value,
+                                  } as Partial<OutOfPossessionInstructions>)
+                                }
+                                className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                                  selected
+                                    ? 'bg-[#1d4ed8] text-white shadow-xs'
+                                    : 'bg-[#f7f5f0] border border-[#cfc9be] text-[#1f314d] hover:border-[#1d4ed8]'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
-        {/* ==================== TAB 3: DEDICATED 11-PLAYER ROLES ==================== */}
+        {/* ==================== TAB 3: 11 PLAYERS DUAL-PHASE ROLES ==================== */}
         {tab === 'roles' && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-3 gap-1 bg-[#d4dfd8] p-0.5 rounded-xl">
+          <div className="space-y-3 animate-fade-slide">
+            <div className="grid grid-cols-3 gap-1 bg-[#ded9ce] p-1 rounded-xl">
               <button
                 type="button"
                 aria-pressed={roleView === 'ip'}
                 onClick={() => setRoleView('ip')}
-                className={`py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                className={`py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-all ${
                   roleView === 'ip'
-                    ? 'bg-[#0d7a58] text-[#eef5f1] shadow-xs'
-                    : 'text-[#4c6055] hover:text-[#18261f]'
+                    ? 'bg-[#047857] text-white shadow-xs'
+                    : 'text-[#425269] hover:text-[#14243e]'
                 }`}
               >
-                持球 {tactic.ipFormationName.split(' ')[0]}
+                持球角色
               </button>
               <button
                 type="button"
                 aria-pressed={roleView === 'oop'}
                 onClick={() => setRoleView('oop')}
-                className={`py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                className={`py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-all ${
                   roleView === 'oop'
-                    ? 'bg-[#1e56b6] text-[#eff5fc] shadow-xs'
-                    : 'text-[#4c6055] hover:text-[#18261f]'
+                    ? 'bg-[#1d4ed8] text-white shadow-xs'
+                    : 'text-[#425269] hover:text-[#14243e]'
                 }`}
               >
-                无球 {tactic.oopFormationName.split(' ')[0]}
+                无球角色
               </button>
               <button
                 type="button"
                 aria-pressed={roleView === 'dual'}
                 onClick={() => setRoleView('dual')}
-                className={`py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                className={`py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-all ${
                   roleView === 'dual'
-                    ? 'bg-[#1e2f26] text-[#eef5f1] shadow-xs'
-                    : 'text-[#4c6055] hover:text-[#18261f]'
+                    ? 'bg-[#14243e] text-white shadow-xs'
+                    : 'text-[#425269] hover:text-[#14243e]'
                 }`}
               >
-                双轨对照
+                双阶段对照
               </button>
             </div>
 
-            <div className="space-y-3">
-              {getSlotGroups(tactic.slots, roleView).map((grp) => {
-                const groupSlots = grp.items;
-                return (
-                  <div key={grp.id} className="space-y-1.5">
-                    <div className="text-[10px] font-bold text-[#5a6f64] uppercase tracking-wider px-1">
-                      {grp.title}
-                    </div>
-                    <div className="space-y-1.5">
-                      {groupSlots.map((slot) => {
-                        const ipDef = getRoleDef(slot.ipRole, 'ip');
-                        const oopDef = getRoleDef(slot.oopRole, 'oop');
-                        const isSelected = selectedSlotIndex === slot.slotIndex;
+            {getSlotGroups(tactic.slots, roleView).map((grp) => (
+              <div key={grp.id} className="space-y-1.5">
+                <div className="text-[11px] font-extrabold text-[#526074] px-0.5">{grp.title}</div>
+                {grp.items.map((slot) => {
+                  const ipDef = getRoleDef(slot.ipRole, 'ip');
+                  const oopDef = getRoleDef(slot.oopRole, 'oop');
+                  const isSelected = selectedSlotIndex === slot.slotIndex;
 
-                        const activeDef = roleView === 'oop' ? oopDef : ipDef;
-                        const activeCode = roleView === 'oop' ? slot.oopRole : slot.ipRole;
-                        const activePos = roleView === 'oop' ? slot.oopPosLabel : slot.ipPosLabel;
-                        const lockedList = activeDef?.lockedPIs ?? [];
+                  const ipPiItems = [
+                    ...(ipDef?.lockedPIs.map((p) => formatPiLabel(p)) ?? []),
+                    ...Object.entries(slot.ipCustomPIs ?? {}).map(([k, v]) => `${k}:${v}`),
+                  ];
+                  const oopPiItems = [
+                    ...(oopDef?.lockedPIs.map((p) => formatPiLabel(p)) ?? []),
+                    ...Object.entries(slot.oopCustomPIs ?? {}).map(([k, v]) => `${k}:${v}`),
+                  ];
 
-                        return (
-                          <button
-                            key={slot.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedSlotIndex(slot.slotIndex);
-                              setEditingSlotIndex(slot.slotIndex);
-                            }}
-                            className={`w-full px-2.5 py-2 rounded-xl border text-left cursor-pointer transition-all ${
-                              isSelected
-                                ? roleView === 'oop'
-                                  ? 'bg-[#dce7f5] border-[#5f8fd4]'
-                                  : 'bg-[#d9ece3] border-[#4ca683]'
-                                : 'bg-[#eef2ef] border-[#c8d5cd] hover:border-[#aebfb5] hover:bg-[#e8eee9]'
-                            }`}
-                          >
-                            {roleView === 'dual' ? (
-                              <div className="space-y-1.5">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-xs font-bold text-[#18261f]">
-                                    {slot.slotLabel}
-                                  </span>
-                                  <span className="text-[10px] font-mono text-[#5a6f64]">
-                                    {slot.ipPosLabel} → <strong className="text-[#1e56b6]">{slot.oopPosLabel}</strong>
-                                  </span>
-                                </div>
-                                <div className="grid grid-cols-2 gap-1.5">
-                                  <div className="flex items-center gap-1 px-1.5 py-1 rounded-lg bg-[#d9ece3] border border-[#b0d4c4] min-w-0">
-                                    <span className="font-display text-[11px] font-extrabold px-1 rounded bg-[#0d7a58] text-[#eef5f1] shrink-0">
-                                      {slot.ipRole}
-                                    </span>
-                                    <span className="text-[10.5px] font-bold text-[#094b36] truncate">
-                                      {ipDef?.shortZh ?? ipDef?.nameZh ?? slot.ipRole}
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center gap-1 px-1.5 py-1 rounded-lg bg-[#dce7f5] border border-[#b4cbe9] min-w-0">
-                                    <span className="font-display text-[11px] font-extrabold px-1 rounded bg-[#1e56b6] text-[#eff5fc] shrink-0">
-                                      {slot.oopRole}
-                                    </span>
-                                    <span className="text-[10.5px] font-bold text-[#153a7e] truncate">
-                                      {oopDef?.shortZh ?? oopDef?.nameZh ?? slot.oopRole}
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span
-                                    className={`font-display text-xs font-extrabold w-11 py-1 rounded-lg text-center text-[#eef5f1] shrink-0 shadow-xs ${
-                                      roleView === 'oop' ? 'bg-[#1e56b6]' : 'bg-[#0d7a58]'
-                                    }`}
-                                  >
-                                    {activeCode}
-                                  </span>
-                                  <div className="min-w-0">
-                                    <div className="flex items-center gap-1.5">
-                                      <span className="text-xs font-bold text-[#18261f] truncate">
-                                        {activeDef?.nameZh ?? activeCode}
-                                      </span>
-                                      <span className="text-[10px] font-mono text-[#5c7065] shrink-0">
-                                        {activePos}
-                                      </span>
-                                    </div>
-                                    {lockedList.length > 0 ? (
-                                      <div className="flex items-center gap-1 text-[10px] text-[#8d5207] mt-0.5 truncate">
-                                        <Lock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
-                                        <span className="truncate">
-                                          {lockedList.map((p) => formatPiLabel(p)).join(' · ')}
-                                        </span>
-                                      </div>
-                                    ) : (
-                                      <div className="text-[10px] text-[#5c7065] mt-0.5 truncate">
-                                        {activeDef?.traits.length
-                                          ? activeDef.traits.join(' · ')
-                                          : '标准灵活（无锁定指令）'}
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                                <ChevronRight className="w-3.5 h-3.5 text-[#8a9e92] shrink-0" aria-hidden="true" />
-                              </div>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSlotIndex(slot.slotIndex);
+                        setEditingSlotIndex(slot.slotIndex);
+                      }}
+                      className={`w-full p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
+                        isSelected
+                          ? 'bg-[#eff8f3] border-[#059669] ring-1 ring-[#059669]/25'
+                          : 'bg-[#f7f5f0] border-[#cfc9be] hover:border-[#8c97a8]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="text-xs font-extrabold text-[#14243e]">
+                          {slot.slotLabel}
+                        </span>
+                        <div className="flex items-center gap-1 text-[10.5px] font-semibold text-[#5a6980]">
+                          <span className="font-display">
+                            {roleView === 'ip'
+                              ? slot.ipPosLabel
+                              : roleView === 'oop'
+                                ? slot.oopPosLabel
+                                : `${slot.ipPosLabel} → ${slot.oopPosLabel}`}
+                          </span>
+                          <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </div>
+                      </div>
+
+                      {roleView === 'ip' && (
+                        <>
+                          <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-[#e8f5ee] border border-[#b4dfc9]">
+                            <span className="font-display text-xs font-extrabold px-1.5 py-0.5 rounded bg-[#047857] text-white shrink-0">
+                              {slot.ipRole}
+                            </span>
+                            <span className="text-xs font-extrabold text-[#064e3b] truncate">
+                              {ipDef?.nameZh ?? slot.ipRole}
+                            </span>
+                          </div>
+                          {ipPiItems.length > 0 && (
+                            <div className="mt-1.5 flex items-center gap-1 text-[10.5px] font-semibold text-[#92400e] truncate">
+                              <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{ipPiItems.join(' · ')}</span>
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {roleView === 'oop' && (
+                        <>
+                          <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-[#eaf2fe] border border-[#b7d0f5]">
+                            <span className="font-display text-xs font-extrabold px-1.5 py-0.5 rounded bg-[#1d4ed8] text-white shrink-0">
+                              {slot.oopRole}
+                            </span>
+                            <span className="text-xs font-extrabold text-[#1e3a8a] truncate">
+                              {oopDef?.nameZh ?? slot.oopRole}
+                            </span>
+                          </div>
+                          {oopPiItems.length > 0 && (
+                            <div className="mt-1.5 flex items-center gap-1 text-[10.5px] font-semibold text-[#1e40af] truncate">
+                              <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{oopPiItems.join(' · ')}</span>
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {roleView === 'dual' && (
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-[#e8f5ee] border border-[#b4dfc9] min-w-0">
+                            <span className="font-display text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-[#047857] text-white shrink-0">
+                              {slot.ipRole}
+                            </span>
+                            <span className="text-[11.5px] font-bold text-[#064e3b] truncate">
+                              {ipDef?.nameZh ?? slot.ipRole}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-[#eaf2fe] border border-[#b7d0f5] min-w-0">
+                            <span className="font-display text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-[#1d4ed8] text-white shrink-0">
+                              {slot.oopRole}
+                            </span>
+                            <span className="text-[11.5px] font-bold text-[#1e3a8a] truncate">
+                              {oopDef?.nameZh ?? slot.oopRole}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         )}
       </div>

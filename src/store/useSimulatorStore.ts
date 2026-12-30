@@ -169,10 +169,10 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   selectedSlotIndex: null,
   editingSlotIndex: null,
 
-  // Default: Phase-locked study on ① 后场破逼抢 (Build-Up)
+  // Default: Smooth Full Attacking Progression (① Build-up -> ② Morph -> ③ Goal)
   isPlaying: true,
   playbackSpeed: 1,
-  simLoopMode: 'phase',
+  simLoopMode: 'attack',
   activeStudyPhase: 'buildup',
   seekPhaseRequest: null,
   stepRequest: null,
@@ -357,9 +357,11 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   setSimLoopMode: (simLoopMode) => {
     set({ simLoopMode, boardMode: 'simulate', isPlaying: true });
     get().notify(
-      simLoopMode === 'phase'
-        ? '已切换「单章精研」：循环剖析当前阶段（可用上下步单帧细看）'
-        : '已切换「全程连播」：连贯播放 12 步完整攻防演练'
+      simLoopMode === 'attack'
+        ? '已切换「▶ 完整推进」：一气呵成演练 门将出球 → 变阵推进 → 三区破门（9 步连贯）'
+        : simLoopMode === 'phase'
+          ? '已切换「◎ 分步精研」：单章循环细看（可用左右箭头逐帧步进）'
+          : '已切换「↻ 攻防闭环」：连贯播放 12 步完整进攻 + 丢球转换落位'
     );
   },
 
@@ -367,6 +369,9 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     set((s) => ({
       boardMode: 'simulate',
       activeStudyPhase: phase,
+      // If user clicks ④ 转换防守 while in 'attack' (9-step attack only), switch to 'phase' so OOP defense plays immediately
+      simLoopMode:
+        phase === 'oop-transition' && s.simLoopMode === 'attack' ? 'phase' : s.simLoopMode,
       seekPhaseRequest: { phase, nonce: (s.seekPhaseRequest?.nonce ?? 0) + 1 },
     })),
 

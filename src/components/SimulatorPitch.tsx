@@ -21,7 +21,9 @@ import {
   getFrameStartMsInScope,
   getLocalDurationMs,
   getPhaseFramesRange,
+  getScopeRange,
   sampleSimulationAt,
+  separateAwayFromHome,
   SIM_PHASES,
 } from '../engine/simulator';
 import { useSimulatorStore } from '../store/useSimulatorStore';
@@ -74,7 +76,7 @@ export const SimulatorPitch: React.FC = () => {
     setElapsedMs(0);
   }, [opponentId, tactic.id, simLoopMode]);
 
-  // Handle explicit chapter jumps
+  // Handle explicit chapter jumps across all 3 modes ('attack' | 'phase' | 'full')
   useEffect(() => {
     if (!seekPhaseRequest) return;
     if (simLoopMode === 'phase') {
@@ -82,7 +84,7 @@ export const SimulatorPitch: React.FC = () => {
       setElapsedMs(0);
     } else {
       const { startIdx } = getPhaseFramesRange(frames, seekPhaseRequest.phase);
-      const start = getFrameStartMsInScope(frames, startIdx, 'full', seekPhaseRequest.phase);
+      const start = getFrameStartMsInScope(frames, startIdx, simLoopMode, seekPhaseRequest.phase);
       elapsedRef.current = start;
       setElapsedMs(start);
     }
@@ -92,17 +94,14 @@ export const SimulatorPitch: React.FC = () => {
   useEffect(() => {
     if (!stepRequest) return;
     const current = sampleSimulationAt(frames, elapsedRef.current, simLoopMode, activeStudyPhase);
-    const { startIdx, endIdx } =
-      simLoopMode === 'phase'
-        ? getPhaseFramesRange(frames, activeStudyPhase)
-        : { startIdx: 0, endIdx: frames.length - 1 };
+    const { startIdx, endIdx } = getScopeRange(frames, simLoopMode, activeStudyPhase);
 
     const count = endIdx - startIdx + 1;
     const curLocal = current.frameIndex - startIdx;
     const nextLocal = ((curLocal + stepRequest.dir) % count + count) % count;
     const targetGlobalIdx = startIdx + nextLocal;
 
-    // Land at ~75% of target frame so the transition has completed cleanly for inspection!
+    // Land at ~78% of target frame so the transition has completed cleanly for inspection!
     const baseMs = getFrameStartMsInScope(frames, targetGlobalIdx, simLoopMode, activeStudyPhase);
     const settledMs = baseMs + Math.round(frames[targetGlobalIdx].durationMs * 0.78);
     elapsedRef.current = settledMs;
@@ -147,12 +146,14 @@ export const SimulatorPitch: React.FC = () => {
         ? oopPositions
         : ipPositions;
 
-  const displayAwayNorm: Point[] =
-    boardMode === 'simulate'
-      ? simSample.awayPos
-      : boardMode === 'oop'
+  const displayAwayNorm: Point[] = useMemo(() => {
+    if (boardMode === 'simulate') return simSample.awayPos;
+    const rawAway =
+      boardMode === 'oop'
         ? opponent.players.map((p) => ({ x: p.basePos.x, y: Math.max(0.28, p.basePos.y - 0.16) }))
         : opponent.players.map((p) => p.basePos);
+    return separateAwayFromHome(rawAway, displayHomeNorm);
+  }, [boardMode, simSample.awayPos, opponent.players, displayHomeNorm]);
 
   const displayBallSvg = normToSvg(
     boardMode === 'simulate'
@@ -197,13 +198,13 @@ export const SimulatorPitch: React.FC = () => {
   return (
     <section className="stage-backdrop relative flex flex-col h-full min-h-0 flex-1 items-center justify-between px-3 py-2 overflow-hidden">
       {/* Compact Live Tactical Shape & Step Explanation Header Above Pitch */}
-      <div className="glass-dock rounded-xl px-3 py-1.5 mb-1.5 w-full max-w-[840px] shrink-0 flex items-center justify-between gap-2">
+      <div className="glass-dock rounded-xl px-3 py-1.5 mb-1.5 w-full max-w-[860px] shrink-0 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span
             className={`px-2 py-0.5 rounded-md text-[10.5px] font-extrabold whitespace-nowrap shrink-0 ${
               isDisplayingOop
-                ? 'bg-[#1e56b6] text-[#eff5fc]'
-                : 'bg-[#0d7a58] text-[#eef5f1]'
+                ? 'bg-[#1d4ed8] text-white'
+                : 'bg-[#047857] text-white'
             }`}
           >
             {boardMode === 'simulate'
@@ -216,7 +217,7 @@ export const SimulatorPitch: React.FC = () => {
           </span>
           <p
             title={boardMode === 'simulate' ? simSample.frame.commentary : undefined}
-            className="text-[11.5px] font-semibold text-[#1c2c24] truncate"
+            className="text-[11.5px] font-bold text-[#14243e] truncate"
           >
             {boardMode === 'simulate'
               ? simSample.frame.commentary
@@ -226,7 +227,7 @@ export const SimulatorPitch: React.FC = () => {
           </p>
         </div>
 
-        <span className="hidden xl:inline-flex text-[10.5px] font-bold text-[#44594e] bg-[#d4dfd8] px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+        <span className="hidden xl:inline-flex text-[10.5px] font-extrabold text-[#14243e] bg-[#e5e1d8] border border-[#cfc9be] px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
           {boardMode === 'simulate' ? simSample.frame.restDefenceNote : shapeInfo.restDefence}
         </span>
       </div>
@@ -242,7 +243,7 @@ export const SimulatorPitch: React.FC = () => {
             title="5 通道肋部与五条线标尺"
             aria-label="切换 5 通道与五条线标尺"
             className={`p-2 rounded-lg cursor-pointer transition-colors ${
-              showZones ? 'bg-[#cfe7dd] text-[#0b5c42]' : 'text-[#556a5f] hover:text-[#18261f] hover:bg-[#d4dfd8]'
+              showZones ? 'bg-[#d1fae5] text-[#047857]' : 'text-[#526074] hover:text-[#14243e] hover:bg-[#e5e1d8]'
             }`}
           >
             <Grid3X3 className="w-4 h-4" aria-hidden="true" />
@@ -254,7 +255,7 @@ export const SimulatorPitch: React.FC = () => {
             title="传跑箭头与战术区域高亮"
             aria-label="切换传跑箭头与战术区域高亮"
             className={`p-2 rounded-lg cursor-pointer transition-colors ${
-              showTrails ? 'bg-[#cfe7dd] text-[#0b5c42]' : 'text-[#556a5f] hover:text-[#18261f] hover:bg-[#d4dfd8]'
+              showTrails ? 'bg-[#d1fae5] text-[#047857]' : 'text-[#526074] hover:text-[#14243e] hover:bg-[#e5e1d8]'
             }`}
           >
             <Route className="w-4 h-4" aria-hidden="true" />
@@ -266,7 +267,7 @@ export const SimulatorPitch: React.FC = () => {
             title="显示/隐藏对手"
             aria-label="切换对手阵型显示"
             className={`p-2 rounded-lg cursor-pointer transition-colors ${
-              showOpponent ? 'bg-[#f2d6dc] text-[#9b1c31]' : 'text-[#556a5f] hover:text-[#18261f] hover:bg-[#d4dfd8]'
+              showOpponent ? 'bg-[#ffe4e6] text-[#be123c]' : 'text-[#526074] hover:text-[#14243e] hover:bg-[#e5e1d8]'
             }`}
           >
             {showOpponent ? (
@@ -277,9 +278,9 @@ export const SimulatorPitch: React.FC = () => {
           </button>
         </div>
 
-        {/* Pitch Container — soft matte sage border ring (Zero white glare!) */}
+        {/* Pitch Container — crisp architectural warm-stone border frame */}
         <div
-          className="relative h-full max-w-full rounded-2xl overflow-hidden shadow-[0_18px_44px_rgba(16,38,24,0.20),0_4px_12px_rgba(16,38,24,0.10)] ring-[3px] ring-[#c1cfc6]"
+          className="relative h-full max-w-full rounded-2xl overflow-hidden shadow-[0_20px_48px_rgba(20,36,62,0.22),0_4px_12px_rgba(20,36,62,0.10)] ring-[3px] ring-[#c4bfb3]"
           style={{
             aspectRatio: `${PITCH.WIDTH} / ${PITCH.HEIGHT}`,
             backgroundColor: '#259B43',
@@ -711,18 +712,18 @@ export const SimulatorPitch: React.FC = () => {
         </div>
       </div>
 
-      {/* Upgraded Phase-by-Phase Study Transport & Scrubber Bar */}
-      <div className="glass-dock rounded-2xl px-3 py-1.5 mt-1.5 w-full max-w-[780px] shrink-0 flex flex-col gap-1">
-        {/* Row 1: Single-Step Transport + 4 Study Chapters + Study/Full Mode Toggle + Speed */}
-        <div className="flex items-center gap-1.5">
+      {/* Upgraded 3-Mode Transport & Phase Study Bar (完整推进 | 分步精研 | 攻防闭环) */}
+      <div className="glass-dock rounded-2xl px-3 py-1.5 mt-1.5 w-full max-w-[860px] shrink-0 flex flex-col gap-1.5">
+        {/* Row 1: Transport + 3-Mode Animation Switcher + 4 Chapter Buttons + Speed */}
+        <div className="flex items-center gap-1.5 flex-wrap xl:flex-nowrap">
           {/* Prev / Play-Pause / Next Step Transport */}
-          <div className="flex items-center gap-0.5 bg-[#d4dfd8] p-0.5 rounded-lg shrink-0">
+          <div className="flex items-center gap-0.5 bg-[#e2dfd7] p-0.5 rounded-lg shrink-0 border border-[#cfc9be]">
             <button
               type="button"
               onClick={() => stepFrame(-1)}
               title="上一步（单帧剖析 · 快捷键 ←）"
               aria-label="上一步单帧剖析"
-              className="w-6 h-6 rounded-md hover:bg-[#e8eee9] text-[#283930] flex items-center justify-center cursor-pointer transition-colors"
+              className="w-6 h-6 rounded-md hover:bg-[#f7f5f0] text-[#14243e] flex items-center justify-center cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -730,7 +731,7 @@ export const SimulatorPitch: React.FC = () => {
               type="button"
               onClick={togglePlaying}
               aria-label={isPlaying && boardMode === 'simulate' ? '暂停 2D 演练' : '播放 2D 演练'}
-              className="w-7 h-6 rounded-md bg-[#0d7a58] hover:bg-[#0a684a] text-[#eef5f1] flex items-center justify-center shadow-xs cursor-pointer transition-all"
+              className="w-7 h-6 rounded-md bg-[#047857] hover:bg-[#065f46] text-white flex items-center justify-center shadow-xs cursor-pointer transition-all"
             >
               {isPlaying && boardMode === 'simulate' ? (
                 <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
@@ -743,13 +744,61 @@ export const SimulatorPitch: React.FC = () => {
               onClick={() => stepFrame(1)}
               title="下一步（单帧剖析 · 快捷键 →）"
               aria-label="下一步单帧剖析"
-              className="w-6 h-6 rounded-md hover:bg-[#e8eee9] text-[#283930] flex items-center justify-center cursor-pointer transition-colors"
+              className="w-6 h-6 rounded-md hover:bg-[#f7f5f0] text-[#14243e] flex items-center justify-center cursor-pointer transition-colors"
             >
               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
 
-          {/* 4 Independent Tactical Study Chapters */}
+          {/* 3-Mode Animation Switcher */}
+          <div
+            role="group"
+            aria-label="2D 动画播放模式"
+            className="flex items-center gap-0.5 bg-[#e2dfd7] p-0.5 rounded-lg shrink-0 border border-[#cfc9be]"
+          >
+            <button
+              type="button"
+              aria-pressed={simLoopMode === 'attack'}
+              onClick={() => setSimLoopMode('attack')}
+              title="从门将出球到破门一气呵成连贯播放（9步完整进攻）"
+              className={`px-2 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
+                simLoopMode === 'attack'
+                  ? 'bg-[#14243e] text-white shadow-xs'
+                  : 'text-[#425269] hover:text-[#14243e]'
+              }`}
+            >
+              完整推进
+            </button>
+            <button
+              type="button"
+              aria-pressed={simLoopMode === 'phase'}
+              onClick={() => setSimLoopMode('phase')}
+              title="锁定当前阶段循环精研（支持上下步单帧拆解）"
+              className={`px-2 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
+                simLoopMode === 'phase'
+                  ? 'bg-[#047857] text-white shadow-xs'
+                  : 'text-[#425269] hover:text-[#14243e]'
+              }`}
+            >
+              分步精研
+            </button>
+            <button
+              type="button"
+              aria-pressed={simLoopMode === 'full'}
+              onClick={() => setSimLoopMode('full')}
+              title="连贯播放 12 步完整进攻 + 丢球转换落位闭环"
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
+                simLoopMode === 'full'
+                  ? 'bg-[#1d4ed8] text-white shadow-xs'
+                  : 'text-[#425269] hover:text-[#14243e]'
+              }`}
+            >
+              <Repeat className="w-3 h-3" aria-hidden="true" />
+              <span>攻防闭环</span>
+            </button>
+          </div>
+
+          {/* 4 Chapter Jump Buttons */}
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0">
             {SIM_PHASES.map((ph) => {
               const active =
@@ -766,9 +815,9 @@ export const SimulatorPitch: React.FC = () => {
                   className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     active
                       ? ph.id === 'oop-transition'
-                        ? 'bg-[#1e56b6] text-[#eff5fc] shadow-xs'
-                        : 'bg-[#0d7a58] text-[#eef5f1] shadow-xs'
-                      : 'text-[#45594e] hover:text-[#18261f] hover:bg-[#d4dfd8]'
+                        ? 'bg-[#1d4ed8] text-white shadow-xs'
+                        : 'bg-[#047857] text-white shadow-xs'
+                      : 'text-[#425269] hover:text-[#14243e] hover:bg-[#e2dfd7]'
                   }`}
                 >
                   {ph.short}
@@ -777,36 +826,20 @@ export const SimulatorPitch: React.FC = () => {
             })}
           </div>
 
-          {/* Loop Scope Toggle: 单章精研 vs 全程连播 */}
-          <button
-            type="button"
-            aria-pressed={simLoopMode === 'phase'}
-            onClick={() => setSimLoopMode(simLoopMode === 'phase' ? 'full' : 'phase')}
-            title="切换：单章精研（只循环剖析当前选中的章节） / 全程连播（12 步连贯播放）"
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-bold whitespace-nowrap cursor-pointer shrink-0 transition-colors ${
-              simLoopMode === 'phase'
-                ? 'bg-[#cfe7dd] text-[#0b5c42] border border-[#96c4b0]'
-                : 'bg-[#d4dfd8] text-[#35483e] hover:bg-[#c8d6ce]'
-            }`}
-          >
-            <Repeat className="w-3 h-3" aria-hidden="true" />
-            <span>{simLoopMode === 'phase' ? '单章精研' : '全程连播'}</span>
-          </button>
-
           <button
             type="button"
             onClick={() =>
               setPlaybackSpeed(playbackSpeed === 0.5 ? 1 : playbackSpeed === 1 ? 1.5 : 0.5)
             }
             title="切换 2D 动画播放倍速"
-            className="font-display px-2 py-0.5 rounded-md bg-[#d4dfd8] hover:bg-[#c5d4cb] text-[#1c2c24] text-xs font-bold cursor-pointer shrink-0"
+            className="font-display px-2 py-1 rounded-lg bg-[#e2dfd7] hover:bg-[#d5d0c5] text-[#14243e] text-xs font-extrabold cursor-pointer shrink-0 border border-[#cfc9be]"
           >
             {playbackSpeed}x
           </button>
         </div>
 
         {/* Row 2: Scrubber + Sub-Hint + Exact Step Indicator */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <input
             type="range"
             min={0}
@@ -820,14 +853,16 @@ export const SimulatorPitch: React.FC = () => {
             aria-label="2D 战术动画进度条"
             className="fm-range flex-1"
           />
-          <span className="hidden md:inline text-[10.5px] text-[#4c6055] truncate max-w-[360px]">
+          <span className="hidden md:inline text-[11px] font-semibold text-[#475870] truncate max-w-[400px]">
             {boardMode === 'simulate' ? simSample.frame.subHint : ''}
           </span>
-          <span className="font-display text-[11px] text-[#35483e] font-bold shrink-0">
+          <span className="font-display text-[11.5px] text-[#14243e] font-extrabold shrink-0 bg-[#e5e1d8] px-2 py-0.5 rounded-md">
             {boardMode === 'simulate'
               ? simLoopMode === 'phase'
                 ? `第 ${simSample.frame.stepInPhase}/${simSample.frame.phaseTotalSteps} 步`
-                : `${simSample.frameIndex + 1}/${frames.length}`
+                : simLoopMode === 'attack'
+                  ? `推进 ${simSample.frameIndex + 1}/9`
+                  : `${simSample.frameIndex + 1}/${frames.length}`
               : 'STATIC'}
           </span>
         </div>

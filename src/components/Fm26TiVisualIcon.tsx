@@ -17,17 +17,17 @@ export const Fm26TiVisualIcon: React.FC<Fm26TiVisualIconProps> = React.memo(
     const accent = inverted
       ? '#FFFFFF'
       : phase === 'ip'
-        ? '#059669'
-        : '#2563EB';
+        ? '#047857'
+        : '#1D4ED8';
     const accentSoft = inverted
       ? 'rgba(255,255,255,0.28)'
       : phase === 'ip'
-        ? 'rgba(16,185,129,0.20)'
-        : 'rgba(37,99,235,0.18)';
-    const muted = inverted ? 'rgba(255,255,255,0.42)' : '#CBD5E1';
-    const ink = inverted ? 'rgba(255,255,255,0.88)' : '#475569';
-    const warm = inverted ? '#FDE047' : '#F59E0B';
-    const rose = inverted ? '#FDA4AF' : '#E11D48';
+        ? 'rgba(5,150,105,0.22)'
+        : 'rgba(29,78,216,0.20)';
+    const muted = inverted ? 'rgba(255,255,255,0.42)' : '#9AA7B8';
+    const ink = inverted ? 'rgba(255,255,255,0.92)' : '#1E3252';
+    const warm = inverted ? '#FDE047' : '#D97706';
+    const rose = inverted ? '#FDA4AF' : '#DC2626';
 
     switch (instructionKey) {
       // ==================== 18 IN POSSESSION VISUAL ICONS ====================

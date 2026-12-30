@@ -1,26 +1,46 @@
-import React, { useMemo } from 'react';
-import { CheckCircle2, Lightbulb, Sparkles, Zap } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { CheckCircle2, Lightbulb, ShieldAlert, Sparkles, Zap } from 'lucide-react';
 import { MATCHUP_GUIDES, OPPONENT_FORMATIONS } from '../data/opponents';
 import { PRESTON_TACTICS } from '../data/prestonTactics';
 import { describeDynamicAttackShape } from '../engine/simulator';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 
-const RISK_STYLE: Record<'低' | '中' | '高', string> = {
-  低: 'text-[#0b5c42] bg-[#cfe7dd]',
-  中: 'text-[#8c4d06] bg-[#efe1c8]',
-  高: 'text-[#9b1c31] bg-[#f2d6dc]',
+type RightTab = 'plan' | 'diff';
+
+const RISK_META: Record<'低' | '中' | '高', { text: string; bar: string; width: string; badge: string }> = {
+  低: {
+    text: 'text-[#047857]',
+    bar: 'bg-[#10b981]',
+    width: 'w-1/3',
+    badge: 'bg-[#d1fae5] text-[#065f46]',
+  },
+  中: {
+    text: 'text-[#b45309]',
+    bar: 'bg-[#f59e0b]',
+    width: 'w-2/3',
+    badge: 'bg-[#fef3c7] text-[#92400e]',
+  },
+  高: {
+    text: 'text-[#be123c]',
+    bar: 'bg-[#ef4444]',
+    width: 'w-11/12',
+    badge: 'bg-[#ffe4e6] text-[#9f1239]',
+  },
 };
 
-const TAG_BORDER: Record<'进攻破局' | '防守要点' | '角色微调', string> = {
-  进攻破局: 'border-l-[#0d7a58]',
-  防守要点: 'border-l-[#1e56b6]',
-  角色微调: 'border-l-[#c26d0a]',
+const TAG_PILL: Record<'进攻破局' | '防守要点' | '角色微调', string> = {
+  进攻破局: 'bg-[#d1fae5] text-[#065f46] border border-[#86efac]',
+  防守要点: 'bg-[#dbeafe] text-[#1e40af] border border-[#93c5fd]',
+  角色微调: 'bg-[#fef3c7] text-[#92400e] border border-[#fcd34d]',
 };
 
-const TAG_TEXT: Record<'进攻破局' | '防守要点' | '角色微调', string> = {
-  进攻破局: 'text-[#0b5c42]',
-  防守要点: 'text-[#184391]',
-  角色微调: 'text-[#8c4d06]',
+const CATEGORY_PILL: Record<string, string> = {
+  心态: 'bg-[#14243e] text-white',
+  持球角色: 'bg-[#047857] text-white',
+  持球指令: 'bg-[#0f766e] text-white',
+  无球阵型: 'bg-[#1d4ed8] text-white',
+  无球角色: 'bg-[#2563eb] text-white',
+  无球指令: 'bg-[#4338ca] text-white',
 };
 
 export const MatchupPanel: React.FC = () => {
@@ -31,161 +51,266 @@ export const MatchupPanel: React.FC = () => {
   const applyQuickMatchupCounter = useSimulatorStore((s) => s.applyQuickMatchupCounter);
   const selectPreset = useSimulatorStore((s) => s.selectPreset);
 
+  const [rightTab, setRightTab] = useState<RightTab>('plan');
+
   const opp = OPPONENT_FORMATIONS[opponentId];
   const guide = MATCHUP_GUIDES[opponentId];
   const recommendedPreset = PRESTON_TACTICS[guide.recommendedPresetId];
   const shapeInfo = useMemo(() => describeDynamicAttackShape(tactic), [tactic]);
   const isAdaptedNow = lastAutoAdaptedFor === opponentId;
 
+  const flankRisk = RISK_META[guide.flankRisk];
+  const counterRisk = RISK_META[guide.counterThreat];
+
   return (
     <aside className="panel-surface border-l flex flex-col h-full min-h-0 overflow-hidden">
-      {/* Crisp Soft Sage Matchup Header */}
-      <div className="px-4 py-3 border-b border-[#c2cfc7] bg-[#dfe8e2] shrink-0">
-        <div className="flex items-center justify-between text-[11px] mb-1">
-          <span className="font-bold text-[#5a6f64] uppercase tracking-wider">对位分析</span>
-          <span className="text-[#35483e] bg-[#d2ddd6] px-2 py-0.5 rounded-md text-[10.5px] font-semibold">
+      {/* Broadcast Scoreboard Header Banner (Preston Deep Navy) */}
+      <div
+        className="px-4 py-3.5 text-white shrink-0 border-b border-[#0b1526]"
+        style={{
+          background: 'linear-gradient(135deg, #14243e 0%, #1d355c 100%)',
+        }}
+      >
+        <div className="flex items-center justify-between gap-2 text-[11px] mb-1.5">
+          <span className="font-bold text-[#9bb0cc] tracking-wider">对位战术演播台</span>
+          <span className="px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-200 border border-rose-400/30 font-bold">
             {opp.styleTag}
           </span>
         </div>
+
         <div className="flex items-baseline justify-between gap-2">
-          <div className="font-display text-xl font-extrabold tracking-wide text-[#18261f] leading-none whitespace-nowrap">
-            3-4-2-1 <span className="text-[#8a9e92] text-base mx-0.5">VS</span>{' '}
-            <span className="text-[#be2a3e]">{opp.label}</span>
+          <div className="font-display text-2xl font-extrabold tracking-wide leading-none whitespace-nowrap">
+            3-4-2-1 <span className="text-[#7e96b8] text-base mx-1">VS</span>{' '}
+            <span className="text-rose-400">{opp.label}</span>
           </div>
-          <span className="text-[11px] text-[#184391] font-bold whitespace-nowrap shrink-0">
+          <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white/10 text-sky-200 whitespace-nowrap shrink-0">
             无球 {tactic.oopFormationName.split(' ')[0]}
+          </span>
+        </div>
+
+        {/* Live Adaptation Status Ribbon */}
+        <div className="mt-2.5 pt-2 border-t border-white/12 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-emerald-300 truncate">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {isAdaptedNow
+                ? `已自动适配克制 ${opp.label}`
+                : `实时进攻态 ${shapeInfo.attackShape}`}
+            </span>
+          </span>
+          <span className="font-display text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-500 text-[#081a12] shrink-0">
+            {shapeInfo.attackShape.split(' ')[0]}
           </span>
         </div>
       </div>
 
-      {/* Scrollable Breakdown */}
-      <div className="flex-1 min-h-0 overflow-y-auto panel-scroll px-3.5 py-3.5 space-y-3.5">
-        {/* Core Verdict */}
-        <p className="text-[12.5px] font-bold text-[#18261f] leading-relaxed">
-          {guide.headline}
-        </p>
-
-        {/* Live Dynamic Shape & Auto-Adapt Diff Box */}
-        <div className="p-2.5 rounded-xl bg-[#dcebe4] border border-[#9fcab8] space-y-2">
-          <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0b543c]">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              {isAdaptedNow
-                ? `已自动适配克制 ${opp.label}`
-                : `当前实时进攻态：${shapeInfo.attackShape}`}
+      {/* Clean Segmented Sub-Tabs (Eliminates Vertical Wall-of-Text Soup!) */}
+      <div className="px-3.5 pt-3 pb-2 bg-[#e5e1d8] border-b border-[#ccc7bc] shrink-0">
+        <div role="tablist" aria-label="对位分析视图" className="grid grid-cols-2 gap-1 bg-[#d8d3c8] p-1 rounded-xl">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={rightTab === 'plan'}
+            onClick={() => setRightTab('plan')}
+            className={`py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-all ${
+              rightTab === 'plan'
+                ? 'bg-[#f7f5f0] text-[#14243e] shadow-xs'
+                : 'text-[#4e5d73] hover:text-[#14243e]'
+            }`}
+          >
+            实战破局思路
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={rightTab === 'diff'}
+            onClick={() => setRightTab('diff')}
+            className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-all ${
+              rightTab === 'diff'
+                ? 'bg-[#f7f5f0] text-[#14243e] shadow-xs'
+                : 'text-[#4e5d73] hover:text-[#14243e]'
+            }`}
+          >
+            <span>自动适配明细</span>
+            <span className="font-display text-[10.5px] px-1.5 rounded-full bg-[#047857] text-white">
+              {guide.autoChangesSummary.length}
             </span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#eef2ef] text-[#0b5c42]">
-              {shapeInfo.attackShape.split(' ')[0]}
-            </span>
-          </div>
-
-          <div className="space-y-1">
-            {guide.autoChangesSummary.map((c, idx) => (
-              <div
-                key={idx}
-                className="flex items-start gap-1.5 text-[10.5px] leading-snug bg-[#eef2ef]/85 px-2 py-1 rounded-lg border border-[#c3d9cf]"
-              >
-                <span className="text-[9.5px] font-bold px-1 py-0.5 rounded bg-[#d2e6dc] text-[#0b5c42] shrink-0">
-                  {c.category}
-                </span>
-                <div className="min-w-0">
-                  <span className="font-bold text-[#18261f]">{c.label}</span>
-                  <span className="text-[#4c6055]"> · {c.detail}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {!isAdaptedNow && (
-            <button
-              type="button"
-              onClick={applyQuickMatchupCounter}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#0d7a58] hover:bg-[#0a684a] text-[#eef5f1] text-xs font-bold cursor-pointer transition-all"
-            >
-              <Zap className="w-3.5 h-3.5 fill-current text-amber-200" aria-hidden="true" />
-              <span>{guide.quickApplyLabel}</span>
-            </button>
-          )}
-          {isAdaptedNow && !autoAdaptOpponent && (
-            <p className="text-[10px] text-[#3c6352]">
-              提示：当前处于手动模式，你可以自由微调左侧角色观察动态变阵。
-            </p>
-          )}
+          </button>
         </div>
+      </div>
 
-        {/* Clean 2x2 Metrics Grid */}
-        <div className="grid grid-cols-2 gap-2">
-          <div className="p-2.5 rounded-xl bg-[#eef2ef] border border-[#c8d5cd]">
-            <div className="text-[10.5px] text-[#5c7065] font-medium">进攻动态对决</div>
-            <div className="text-xs font-bold text-[#18261f] mt-0.5">{guide.midfieldBattle}</div>
-          </div>
-          <div className="p-2.5 rounded-xl bg-[#eef2ef] border border-[#c8d5cd]">
-            <div className="text-[10.5px] text-[#5c7065] font-medium">后场破逼抢</div>
-            <div className="text-xs font-bold text-[#18261f] mt-0.5">{guide.buildupBattle}</div>
-          </div>
-          <div className="px-2.5 py-2 rounded-xl bg-[#eef2ef] border border-[#c8d5cd] flex items-center justify-between">
-            <span className="text-[10.5px] text-[#5c7065] font-medium">边路风险</span>
-            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${RISK_STYLE[guide.flankRisk]}`}>
-              {guide.flankRisk}
-            </span>
-          </div>
-          <div className="px-2.5 py-2 rounded-xl bg-[#eef2ef] border border-[#c8d5cd] flex items-center justify-between">
-            <span className="text-[10.5px] text-[#5c7065] font-medium">身后反击</span>
-            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${RISK_STYLE[guide.counterThreat]}`}>
-              {guide.counterThreat}
-            </span>
-          </div>
-        </div>
-
-        {/* Suggested Preset Strip if manually switched away */}
-        {tactic.id !== guide.recommendedPresetId && (
-          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#efe5d2] border border-[#d6c29d] text-[11px]">
-            <span className="text-[#663f06]">
-              推荐底板：<strong>{recommendedPreset.shortName}</strong>
-            </span>
-            <button
-              type="button"
-              onClick={() => selectPreset(guide.recommendedPresetId)}
-              className="px-2.5 py-1 rounded-md bg-[#c26d0a] hover:bg-[#a65c08] text-[#fdf7ec] font-bold cursor-pointer shrink-0"
-            >
-              切换
-            </button>
-          </div>
+      {/* Scrollable Content */}
+      <div className="flex-1 min-h-0 overflow-y-auto panel-scroll px-3.5 py-3 space-y-3">
+        {/* Manual Apply CTA when not currently auto-adapted */}
+        {!isAdaptedNow && (
+          <button
+            type="button"
+            onClick={applyQuickMatchupCounter}
+            className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white text-xs font-extrabold shadow-xs cursor-pointer transition-all"
+          >
+            <Zap className="w-3.5 h-3.5 fill-current text-amber-200" aria-hidden="true" />
+            <span>{guide.quickApplyLabel}</span>
+          </button>
         )}
 
-        {/* Editorial Key Points */}
-        <div className="space-y-3 pt-0.5">
-          <div className="text-[10.5px] font-bold text-[#5a6f64] uppercase tracking-wider">
-            怎么打 {opp.label}
-          </div>
-          {guide.keyPoints.map((kp, i) => (
-            <div key={i} className={`pl-3 border-l-2 ${TAG_BORDER[kp.tag]} space-y-1`}>
-              <div className="flex items-center gap-2">
-                <span className={`text-[10px] font-bold ${TAG_TEXT[kp.tag]}`}>{kp.tag}</span>
-                <h3 className="text-xs font-bold text-[#18261f]">{kp.title}</h3>
+        {rightTab === 'plan' ? (
+          <div className="space-y-3 animate-fade-slide">
+            {/* Core Headline Card */}
+            <div className="p-3 rounded-xl bg-[#f7f5f0] border border-[#cfc9be] border-l-4 border-l-[#14243e]">
+              <div className="text-[10.5px] font-extrabold text-[#526074] uppercase tracking-wider mb-1">
+                核心胜负手
               </div>
-              <p className="text-[11.5px] text-[#45594e] leading-relaxed">{kp.detail}</p>
+              <p className="text-[12.5px] font-extrabold text-[#14243e] leading-relaxed">
+                {guide.headline}
+              </p>
             </div>
-          ))}
-        </div>
 
-        {/* Preston Save Practical Tip */}
-        <div className="p-3 rounded-xl bg-[#eef2ef] border border-[#c8d5cd] space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#18261f]">
-            <Lightbulb className="w-3.5 h-3.5 text-[#c26d0a]" aria-hidden="true" />
-            <span>普雷斯顿实操贴士</span>
-          </div>
-          <p className="text-[11.5px] text-[#45594e] leading-relaxed">{guide.prestonTip}</p>
-        </div>
+            {/* Clean Visual Matchup Meters & Key Battles */}
+            <div className="p-3 rounded-xl bg-[#f7f5f0] border border-[#cfc9be] space-y-3">
+              <div className="grid grid-cols-2 gap-2.5 pb-2.5 border-b border-[#e2ded5]">
+                <div>
+                  <div className="text-[10.5px] font-bold text-[#5a6980]">中前场动态对决</div>
+                  <div className="text-xs font-extrabold text-[#14243e] mt-0.5 leading-snug">
+                    {guide.midfieldBattle}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10.5px] font-bold text-[#5a6980]">后场破逼抢关键</div>
+                  <div className="text-xs font-extrabold text-[#14243e] mt-0.5 leading-snug">
+                    {guide.buildupBattle}
+                  </div>
+                </div>
+              </div>
 
-        {/* Active Plan & Dynamic Shape Footer */}
-        <div className="pt-2.5 border-t border-[#c2cfc7] space-y-1">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#0b5c42]">
-            <Sparkles className="w-3 h-3" aria-hidden="true" />
-            <span>{tactic.name} · {shapeInfo.restDefence}</span>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <div className="flex items-center justify-between text-[11px] font-bold">
+                    <span className="text-[#4e5d73]">边路反击压力</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold ${flankRisk.badge}`}>
+                      {guide.flankRisk}
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-[#e3dfd6] mt-1.5 overflow-hidden">
+                    <div className={`h-full rounded-full ${flankRisk.bar} ${flankRisk.width}`} />
+                  </div>
+                </div>
+                <div>
+                  <div className="flex items-center justify-between text-[11px] font-bold">
+                    <span className="text-[#4e5d73]">身后反击威胁</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold ${counterRisk.badge}`}>
+                      {guide.counterThreat}
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-[#e3dfd6] mt-1.5 overflow-hidden">
+                    <div className={`h-full rounded-full ${counterRisk.bar} ${counterRisk.width}`} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 3 Crystal-Clear Non-Wrapping Tactical Insight Cards */}
+            <div className="space-y-2">
+              <div className="text-[11px] font-extrabold text-[#526074] uppercase tracking-wider px-0.5">
+                怎么打 {opp.label} · 三大实操要点
+              </div>
+              {guide.keyPoints.map((kp, idx) => (
+                <div
+                  key={idx}
+                  className="p-3 rounded-xl bg-[#f7f5f0] border border-[#cfc9be] space-y-1.5"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10.5px] font-extrabold whitespace-nowrap shrink-0 ${TAG_PILL[kp.tag]}`}
+                    >
+                      {kp.tag}
+                    </span>
+                    <h3 className="text-[12.5px] font-extrabold text-[#14243e] leading-snug">
+                      {kp.title}
+                    </h3>
+                  </div>
+                  <p className="text-[11.5px] text-[#3f5069] leading-relaxed">{kp.detail}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Preston Tip Card */}
+            <div className="p-3 rounded-xl bg-[#f6efe0] border border-[#dfd0ae] space-y-1">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#8a4b08]">
+                <Lightbulb className="w-3.5 h-3.5 text-[#c26d0a] shrink-0" aria-hidden="true" />
+                <span>普雷斯顿开档贴士</span>
+              </div>
+              <p className="text-[11.5px] text-[#5c3c12] leading-relaxed">{guide.prestonTip}</p>
+            </div>
           </div>
-          <p className="text-[11px] text-[#51655a] leading-relaxed">{shapeInfo.keyMechanism}</p>
-        </div>
+        ) : (
+          /* TAB 2: Structured Auto-Adaptation Change Diff List */
+          <div className="space-y-3 animate-fade-slide">
+            <div className="p-3 rounded-xl bg-[#f7f5f0] border border-[#cfc9be] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#14243e]">
+                  <Sparkles className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+                  <span>对阵 {opp.label} 联动调整清单</span>
+                </div>
+                <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#e4dfd4] text-[#14243e]">
+                  {autoAdaptOpponent ? '自动生效中' : '手动模式'}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {guide.autoChangesSummary.map((c, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2.5 rounded-lg bg-[#ece9e2] border border-[#d6d1c6] space-y-1"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 ${
+                          CATEGORY_PILL[c.category] ?? 'bg-[#14243e] text-white'
+                        }`}
+                      >
+                        {c.category}
+                      </span>
+                      <span className="text-xs font-extrabold text-[#14243e] leading-snug">
+                        {c.label}
+                      </span>
+                    </div>
+                    <p className="text-[11.5px] text-[#43546d] leading-relaxed pl-0.5">
+                      {c.detail}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Opponent Scouting Brief */}
+            <div className="p-3 rounded-xl bg-[#f7f5f0] border border-[#cfc9be] space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#14243e]">
+                <ShieldAlert className="w-3.5 h-3.5 text-rose-600 shrink-0" aria-hidden="true" />
+                <span>对手 {opp.label} 阵型特点</span>
+              </div>
+              <p className="text-[11.5px] text-[#43546d] leading-relaxed">{opp.summary}</p>
+            </div>
+
+            {/* Live Dynamic Shape Summary */}
+            <div className="p-3 rounded-xl bg-[#eef7f2] border border-[#a9d9c2] space-y-1.5">
+              <div className="text-xs font-extrabold text-[#065f46]">
+                当前演化机制：{shapeInfo.attackShape} · {shapeInfo.restDefence}
+              </div>
+              <p className="text-[11.5px] text-[#285242] leading-relaxed">
+                {shapeInfo.keyMechanism}
+              </p>
+              {recommendedPreset.id !== tactic.id && (
+                <button
+                  type="button"
+                  onClick={() => selectPreset(recommendedPreset.id)}
+                  className="mt-1 inline-flex items-center gap-1 text-xs font-extrabold text-[#047857] hover:underline cursor-pointer"
+                >
+                  切换到推荐基底方案：{recommendedPreset.name} →
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </aside>
   );

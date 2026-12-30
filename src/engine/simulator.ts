@@ -3,16 +3,17 @@ import type {
   OpponentFormationId,
   Point,
   SimFrame,
+  SimLoopMode,
   SimPhaseId,
   TacticConfig,
 } from '../types/fm26';
 import { clamp01, easeInOutCubic, lerpPoint } from './pitchCoords';
 
 export const SIM_PHASES: { id: SimPhaseId; label: string; short: string; topic: string }[] = [
-  { id: 'buildup', label: '① 后场破逼抢', short: '① 后场出球', topic: '破解第一道逼抢与制造自由人' },
-  { id: 'progression', label: '② 中场变阵推进', short: '② 变阵推进', topic: '角色驱动动态阵型演化与破中场' },
-  { id: 'finishing', label: '③ 进攻三区破阵地', short: '③ 三区破阵地', topic: '五走廊渗透、牵制与门前终结' },
-  { id: 'oop-transition', label: '④ 丢球转换防守', short: '④ 转换防守', topic: '反抢/重整、五后卫落位与陷阱' },
+  { id: 'buildup', label: '① 后场破逼抢', short: '① 出球', topic: '① 后场破逼抢：破解第一道逼抢与制造自由人' },
+  { id: 'progression', label: '② 中场变阵推进', short: '② 推进', topic: '② 中场变阵推进：角色驱动动态阵型演化与破中场' },
+  { id: 'finishing', label: '③ 进攻三区破阵地', short: '③ 破阵', topic: '③ 进攻三区破阵地：五走廊渗透、牵制与门前终结' },
+  { id: 'oop-transition', label: '④ 丢球转换防守', short: '④ 转换', topic: '④ 丢球转换防守：反抢/重整、五后卫落位与陷阱' },
 ];
 
 /**
@@ -54,6 +55,43 @@ function separateTokens(pts: Point[], minDist = 0.118, lockedIndices: number[] =
     }
   }
   return out;
+}
+
+/**
+ * Guarantees NO away token can ever sit underneath or overlap a home token
+ * (specifically prevents 4-3-3 lone striker CFD or pressers from disappearing behind BCB/DLP).
+ * Keeps home tokens anchored on their exact FM26 tactical lanes while offsetting colliding away players
+ * slightly toward the realistic front-side pressing posture.
+ */
+export function separateAwayFromHome(awayPts: Point[], homePts: Point[], minDist = 0.088): Point[] {
+  const out = awayPts.map((p) => ({ ...p }));
+  const yWeight = 956 / 800;
+
+  for (let iter = 0; iter < 5; iter++) {
+    for (let a = 1; a < out.length; a++) {
+      for (let h = 0; h < homePts.length; h++) {
+        const dx = out[a].x - homePts[h].x;
+        const dy = (out[a].y - homePts[h].y) * yWeight;
+        const dist = Math.hypot(dx, dy);
+        if (dist < minDist) {
+          // If nearly identical (e.g. central striker vs central CB), push presser cleanly in front (+y)
+          let ux = 0;
+          let uy = 1;
+          if (dist > 0.008) {
+            ux = dx / dist;
+            uy = dy / dist;
+          } else {
+            ux = a % 2 === 0 ? 0.25 : -0.25;
+            uy = 0.96;
+          }
+          const push = minDist - dist + 0.008;
+          out[a].x = clamp01(out[a].x + ux * push, 0.075, 0.925);
+          out[a].y = clamp01(out[a].y + (uy * push) / yWeight, 0.14, 0.92);
+        }
+      }
+    }
+  }
+  return separateTokens(out, 0.09, [0]);
 }
 
 /**
@@ -547,31 +585,36 @@ export function buildSimulationFrames(
 
   // ==================== CHAPTER 1: BUILD-UP (3 STEPS) ====================
   const b1Home = synthesizeInPossessionShape(tactic, 'buildup-1', sideBias);
-  const b1Away = shiftAway(awayPress, 0, -0.02);
+  const b1Away = separateAwayFromHome(shiftAway(awayPress, 0, -0.01), b1Home);
 
   const b2Home = synthesizeInPossessionShape(tactic, 'buildup-2', -1);
-  const b2Away = shiftAway(awayPress, -0.055, -0.03);
+  const b2Away = separateAwayFromHome(shiftAway(awayPress, -0.05, -0.015), b2Home);
 
   const b3Home = synthesizeInPossessionShape(tactic, 'buildup-3', sideBias);
-  const b3Away = shiftAway(awayBase, -0.03, -0.05);
+  const b3Away = separateAwayFromHome(shiftAway(awayBase, -0.03, -0.03), b3Home);
 
   const buildupHint: Record<OpponentFormationId, string> = {
-    '4-2-3-1': `对手前腰+中锋 2 人逼抢我方后腰，三中卫 + ${r[0]} 天然 4v2 必出自由人 ${r[1]}`,
-    '4-3-3': `对手三叉戟 3v3 盯防三中卫，依靠门将 ${r[0]} 充当第 4 出球点与 ${r[4]} 破解高位紧逼`,
+    '4-2-3-1': `对手前腰 + 中锋 2 人逼抢我方后腰，三中卫 + ${r[0]} 天然 4v2 必出自由人 ${r[1]}`,
+    '4-3-3': `对手三叉戟（单箭头 CFD + 双边锋）3v3 紧逼三中卫，门将 ${r[0]} 充当第 4 出球点破解高压`,
     '4-4-2': `三中卫天然 3v2 稳吃对手双前锋，${r[1]} 从左侧轻松带球过中线直联前腰线`,
-    '3-5-2': `后场三中卫拉宽稳破双前锋围抢，吸引对手三中场前顶后准备找边翼卫`,
+    '4-4-2-diamond': `对手窄菱形堆积中路，双边中卫拉宽绕开中圈绞杀直接连线两翼边翼卫`,
+    '4-1-4-1': `对手仅留单箭头在中圈游弋，三中卫零压力压过中线把球稳稳送入双肋`,
+    '4-2-2-2': `对手四人中路疯狗逼抢，门将与三中卫拉大间距坚决避开中路陷阱找边线快出`,
+    '3-4-2-1': `镜像 1v1 人盯人压迫下，出球门将 ${r[0]} 就是全场唯一自由人，率先多打一人破局`,
+    '3-5-2': `后场三中卫拉宽稳破双前锋围抢，吸引对手三中场前顶后准备大范围转移找边翼卫`,
     '5-3-2': `对手 5-3-2 退守中低位，三中卫零压力直接带球压过中线接管球权`,
+    '5-4-1': `对手九人缩壳 30 米区域，双中卫直接压到中圈弧顶开始半场围攻调度`,
   };
 
   // ==================== CHAPTER 2: PROGRESSION & DYNAMIC SHAPE MORPH (3 STEPS) ====================
   const p1Home = synthesizeInPossessionShape(tactic, 'prog-1', sideBias);
-  const p1Away = shiftAway(awayBase, sideBias * 0.02, 0.02);
+  const p1Away = separateAwayFromHome(shiftAway(awayBase, sideBias * 0.02, 0.02), p1Home);
 
   const p2Home = synthesizeInPossessionShape(tactic, 'prog-2', sideBias);
-  const p2Away = shiftAway(awayDefend, sideBias * 0.04, -0.04);
+  const p2Away = separateAwayFromHome(shiftAway(awayDefend, sideBias * 0.04, -0.04), p2Home);
 
   const p3Home = synthesizeInPossessionShape(tactic, 'prog-3', sideBias);
-  const p3Away = shiftAway(awayDefend, sideBias * 0.055, -0.01);
+  const p3Away = separateAwayFromHome(shiftAway(awayDefend, sideBias * 0.055, -0.01), p3Home);
 
   const morphDetail = rdmSurges
     ? `${r[5]} 从后腰线前插杀入右肋，${r[4]} 自动横移收至中路单枢轴，${r[8]} 顺势内收避让，实时演化为 ${shapeInfo.attackShape}！`
@@ -581,15 +624,18 @@ export function buildSimulationFrames(
 
   // ==================== CHAPTER 3: FINAL THIRD & BREAKING LOW BLOCK (3 STEPS) ====================
   const f1Home = synthesizeInPossessionShape(tactic, 'fin-1', sideBias);
-  const f1Away = shiftAway(awayDefend, sideBias * 0.05, 0.02);
+  const f1Away = separateAwayFromHome(shiftAway(awayDefend, sideBias * 0.05, 0.02), f1Home);
 
   const f2Home = synthesizeInPossessionShape(tactic, 'fin-2', sideBias);
-  const f2Away = shiftAway(awayDefend, sideBias * 0.06, 0.035);
+  const f2Away = separateAwayFromHome(shiftAway(awayDefend, sideBias * 0.06, 0.035), f2Home);
 
   const f3Home = synthesizeInPossessionShape(tactic, 'fin-3', sideBias);
-  const f3Away = shiftAway(awayDefend, sideBias * 0.055, 0.04, {
-    0: { x: isWideSwitch ? 0.52 : 0.48, y: 0.96 },
-  });
+  const f3Away = separateAwayFromHome(
+    shiftAway(awayDefend, sideBias * 0.055, 0.04, {
+      0: { x: isWideSwitch ? 0.52 : 0.48, y: 0.96 },
+    }),
+    f3Home
+  );
 
   // Pick realistic creator -> flank -> finisher chain based on actual roles!
   const flankRunnerIdx = isWideSwitch ? 9 : 6;
@@ -609,7 +655,7 @@ export function buildSimulationFrames(
     0.115,
     [0]
   );
-  const d1Away = shiftAway(awayBase, 0.04, -0.14);
+  const d1Away = separateAwayFromHome(shiftAway(awayBase, 0.04, -0.14), d1Home);
 
   const d2Home = separateTokens(
     oopBase.map((p, i) => ({
@@ -619,7 +665,7 @@ export function buildSimulationFrames(
     0.115,
     [0]
   );
-  const d2Away = shiftAway(awayBase, 0.07, -0.22);
+  const d2Away = separateAwayFromHome(shiftAway(awayBase, 0.07, -0.22), d2Home);
 
   const trapBall: Point = { x: 0.85, y: 0.42 };
   const d3Home = separateTokens(
@@ -634,7 +680,7 @@ export function buildSimulationFrames(
     0.115,
     [0]
   );
-  const d3Away = shiftAway(awayBase, 0.09, -0.26);
+  const d3Away = separateAwayFromHome(shiftAway(awayBase, 0.09, -0.26), d3Home);
 
   const isCounterPress = tactic.instructions.outOfPossession.defensiveTransition === 'counter-press';
 
@@ -945,16 +991,35 @@ export function getPhaseFramesRange(frames: SimFrame[], phase: SimPhaseId): { st
   return { startIdx, endIdx };
 }
 
+export function getScopeRange(
+  frames: SimFrame[],
+  loopMode: SimLoopMode,
+  activePhase: SimPhaseId
+): { startIdx: number; endIdx: number } {
+  if (loopMode === 'phase') {
+    return getPhaseFramesRange(frames, activePhase);
+  }
+  if (loopMode === 'attack') {
+    // Full uninterrupted attacking progression: ① Build-up -> ② Morph Progression -> ③ Final-Third Goal (frames 0..8)
+    let endIdx = frames.length - 1;
+    for (let i = 0; i < frames.length; i++) {
+      if (frames[i].isOopPhase) {
+        endIdx = Math.max(0, i - 1);
+        break;
+      }
+    }
+    return { startIdx: 0, endIdx };
+  }
+  return { startIdx: 0, endIdx: frames.length - 1 };
+}
+
 export function sampleSimulationAt(
   frames: SimFrame[],
   elapsedMs: number,
-  loopMode: 'phase' | 'full',
+  loopMode: SimLoopMode,
   activePhase: SimPhaseId
 ): InterpolatedState {
-  const { startIdx, endIdx } =
-    loopMode === 'phase'
-      ? getPhaseFramesRange(frames, activePhase)
-      : { startIdx: 0, endIdx: frames.length - 1 };
+  const { startIdx, endIdx } = getScopeRange(frames, loopMode, activePhase);
 
   const slice = frames.slice(startIdx, endIdx + 1);
   const totalMs = slice.reduce((s, f) => s + f.durationMs, 0) || 1;
@@ -999,13 +1064,10 @@ export function sampleSimulationAt(
 
 export function getLocalDurationMs(
   frames: SimFrame[],
-  loopMode: 'phase' | 'full',
+  loopMode: SimLoopMode,
   activePhase: SimPhaseId
 ): number {
-  const { startIdx, endIdx } =
-    loopMode === 'phase'
-      ? getPhaseFramesRange(frames, activePhase)
-      : { startIdx: 0, endIdx: frames.length - 1 };
+  const { startIdx, endIdx } = getScopeRange(frames, loopMode, activePhase);
   let sum = 0;
   for (let i = startIdx; i <= endIdx; i++) sum += frames[i].durationMs;
   return sum || 1;
@@ -1014,16 +1076,12 @@ export function getLocalDurationMs(
 export function getFrameStartMsInScope(
   frames: SimFrame[],
   targetFrameIndex: number,
-  loopMode: 'phase' | 'full',
+  loopMode: SimLoopMode,
   activePhase: SimPhaseId
 ): number {
-  const { startIdx, endIdx } =
-    loopMode === 'phase'
-      ? getPhaseFramesRange(frames, activePhase)
-      : { startIdx: 0, endIdx: frames.length - 1 };
+  const { startIdx, endIdx } = getScopeRange(frames, loopMode, activePhase);
   const clamped = Math.max(startIdx, Math.min(endIdx, targetFrameIndex));
   let acc = 0;
   for (let i = startIdx; i < clamped; i++) acc += frames[i].durationMs;
-  // Advance slightly past 70% into the frame? No, 0ms starts transition cleanly; stepping sets cleanly!
   return acc;
 }

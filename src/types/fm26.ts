@@ -6,7 +6,17 @@ export type Scale5 = 1 | 2 | 3 | 4 | 5;
 
 export type BoardMode = 'simulate' | 'ip' | 'oop' | 'morph';
 
-export type OpponentFormationId = '4-2-3-1' | '4-3-3' | '4-4-2' | '3-5-2' | '5-3-2';
+export type OpponentFormationId =
+  | '4-2-3-1'
+  | '4-3-3'
+  | '4-4-2'
+  | '4-4-2-diamond'
+  | '4-1-4-1'
+  | '4-2-2-2'
+  | '3-4-2-1'
+  | '3-5-2'
+  | '5-3-2'
+  | '5-4-1';
 
 export type TacticPresetId =
   | 'pne-possession'
@@ -170,7 +180,7 @@ export interface OpponentFormation {
   players: OpponentPlayer[];
 }
 
-export type SimLoopMode = 'phase' | 'full';
+export type SimLoopMode = 'attack' | 'phase' | 'full';
 
 export interface OpponentChangeDiff {
   category: '心态' | '无球阵型' | '持球角色' | '无球角色' | '持球指令' | '无球指令';
