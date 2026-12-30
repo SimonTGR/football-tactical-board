@@ -696,7 +696,6 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
                     const p = normToSvg(tok.pos);
                     const isSelected = selectedStaticTokenId === tok.id;
                     const isDragging = draggingId === tok.id;
-                    const tagW = Math.max(54, tok.labelZh.length * 12.5 + 16);
 
                     return (
                       <g
@@ -722,54 +721,33 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
                             : 'pointer-events-none'
                         }`}
                       >
+                        <title>{`对手 · ${tok.code}（${tok.labelZh}）`}</title>
                         {isSelected && (
                           <circle
-                            r={36}
+                            r={26.5}
                             fill="rgba(250, 204, 21, 0.25)"
                             stroke="#FDE047"
-                            strokeWidth={3.2}
+                            strokeWidth={2.8}
                           />
                         )}
                         <circle
-                          r={27.5}
+                          r={20.5}
                           fill={tok.isGk ? '#334155' : '#DC2626'}
                           stroke="#FFFFFF"
-                          strokeWidth={3.2}
+                          strokeWidth={2.6}
                           filter="url(#static-disc-shadow)"
                         />
                         <text
-                          y={1}
+                          y={0.8}
                           textAnchor="middle"
                           dominantBaseline="central"
                           fill="#FFFFFF"
-                          fontSize={tok.code.length >= 4 ? 15.5 : 19}
+                          fontSize={tok.code.length >= 4 ? 11.2 : 13.5}
                           fontWeight={800}
                           className="font-display"
                         >
                           {tok.code}
                         </text>
-                        <g transform="translate(0, 38)">
-                          <rect
-                            x={-tagW / 2}
-                            y={-10}
-                            width={tagW}
-                            height={20}
-                            rx={10}
-                            fill="rgba(127, 29, 29, 0.88)"
-                            stroke="rgba(255,255,255,0.28)"
-                            strokeWidth={1}
-                          />
-                          <text
-                            y={0.6}
-                            textAnchor="middle"
-                            dominantBaseline="central"
-                            fill="#FFFFFF"
-                            fontSize={11.5}
-                            fontWeight={700}
-                          >
-                            {tok.labelZh}
-                          </text>
-                        </g>
                       </g>
                     );
                   })}
@@ -782,7 +760,6 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
                   const p = normToSvg(tok.pos);
                   const isSelected = selectedStaticTokenId === tok.id;
                   const isDragging = draggingId === tok.id;
-                  const tagW = Math.max(56, tok.labelZh.length * 13 + 16);
 
                   return (
                     <g
@@ -808,54 +785,33 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
                           : 'pointer-events-none'
                       }`}
                     >
+                      <title>{`我方 · ${tok.code}（${tok.labelZh}）`}</title>
                       {isSelected && (
                         <circle
-                          r={38}
+                          r={27.5}
                           fill="rgba(250, 204, 21, 0.28)"
                           stroke="#FDE047"
-                          strokeWidth={3.5}
+                          strokeWidth={3}
                         />
                       )}
                       <circle
-                        r={29.5}
+                        r={21.5}
                         fill={tok.isGk ? '#F4C430' : '#F2F5F0'}
                         stroke="#15231C"
-                        strokeWidth={3.6}
+                        strokeWidth={3}
                         filter="url(#static-disc-shadow)"
                       />
                       <text
-                        y={1}
+                        y={0.8}
                         textAnchor="middle"
                         dominantBaseline="central"
                         fill="#0F172A"
-                        fontSize={tok.code.length >= 4 ? 16.5 : 20.5}
+                        fontSize={tok.code.length >= 4 ? 12.2 : 14.8}
                         fontWeight={800}
                         className="font-display"
                       >
                         {tok.code}
                       </text>
-                      <g transform="translate(0, 40)">
-                        <rect
-                          x={-tagW / 2}
-                          y={-10.5}
-                          width={tagW}
-                          height={21}
-                          rx={10.5}
-                          fill="rgba(9, 25, 15, 0.86)"
-                          stroke="rgba(255,255,255,0.3)"
-                          strokeWidth={1.1}
-                        />
-                        <text
-                          y={0.6}
-                          textAnchor="middle"
-                          dominantBaseline="central"
-                          fill="#FFFFFF"
-                          fontSize={12}
-                          fontWeight={700}
-                        >
-                          {tok.labelZh}
-                        </text>
-                      </g>
                     </g>
                   );
                 })}
@@ -884,19 +840,19 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
                     }`}
                   >
                     <circle
-                      r={16}
+                      r={11}
                       fill="#FFFFFF"
                       stroke="#0F172A"
-                      strokeWidth={2.2}
+                      strokeWidth={1.8}
                       filter="url(#static-disc-shadow)"
                     />
-                    <polygon points="0,-6.2 5.8,-1.9 3.6,5.1 -3.6,5.1 -5.8,-1.9" fill="#0F172A" />
-                    <g stroke="#0F172A" strokeWidth={1.3}>
-                      <line x1={0} y1={-6.2} x2={0} y2={-14.5} />
-                      <line x1={5.8} y1={-1.9} x2={13.8} y2={-4.4} />
-                      <line x1={3.6} y1={5.1} x2={8.6} y2={11.8} />
-                      <line x1={-3.6} y1={5.1} x2={-8.6} y2={11.8} />
-                      <line x1={-5.8} y1={-1.9} x2={-13.8} y2={-4.4} />
+                    <polygon points="0,-4.4 4.2,-1.3 2.6,3.6 -2.6,3.6 -4.2,-1.3" fill="#0F172A" />
+                    <g stroke="#0F172A" strokeWidth={1.1}>
+                      <line x1={0} y1={-4.4} x2={0} y2={-10.2} />
+                      <line x1={4.2} y1={-1.3} x2={9.8} y2={-3.1} />
+                      <line x1={2.6} y1={3.6} x2={6.1} y2={8.3} />
+                      <line x1={-2.6} y1={3.6} x2={-6.1} y2={8.3} />
+                      <line x1={-4.2} y1={-1.3} x2={-9.8} y2={-3.1} />
                     </g>
                   </g>
                 );

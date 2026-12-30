@@ -69,7 +69,7 @@ function separateTokens(pts: Point[], minDist = 0.118, lockedIndices: number[] =
  * Keeps home tokens anchored on their exact FM26 tactical lanes while offsetting colliding away players
  * slightly toward the realistic front-side pressing posture.
  */
-export function separateAwayFromHome(awayPts: Point[], homePts: Point[], minDist = 0.088): Point[] {
+export function separateAwayFromHome(awayPts: Point[], homePts: Point[], minDist = 0.068): Point[] {
   const out = awayPts.map((p) => ({ ...p }));
   const yWeight = 956 / 800;
 
@@ -97,7 +97,7 @@ export function separateAwayFromHome(awayPts: Point[], homePts: Point[], minDist
       }
     }
   }
-  return separateTokens(out, 0.09, [0]);
+  return separateTokens(out, 0.072, [0]);
 }
 
 /**
@@ -600,6 +600,238 @@ function findClosestAwayIdx(
 }
 
 /**
+ * Authentic 2024-2026 Goal-Kick Staggered Back-3 Buildup & Exact 1v1 High-Press Matchups
+ * Grounded in real match analysis (Amorim / Glasner / Nagelsmann / Arteta / Gasperini / Inzaghi):
+ * - Our back 3 NEVER stand in a flat horizontal row during a goal kick!
+ *   • Vs front-3 (4-3-3, 5-2-3, 3-4-2-1): Staggered triangle around GK (WCBs deep on box corners, central CB pushed to penalty arc).
+ *   • Vs front-2 / 4-2-3-1 (Amorim / Nagelsmann): Staggered 2+1 where central CB steps UP into the DM zone (y≈0.28)!
+ * - Opponent pressers match exact real-world assignments (curved winger/ST press covering wide CB while forcing play to target side).
+ */
+function buildStaggeredGoalKickSetup(
+  opponentId: OpponentFormationId,
+  awayPressFallback: Point[]
+): {
+  homeGk: Point[];
+  awayGk: Point[];
+  curverIdx: number;
+  shadowTargetIdx: number;
+  targetSideCbIdx: number;
+  steppedUpCentralCb: boolean;
+  startingNote: string;
+} {
+  // Base staggered back-3 shapes:
+  const triangleHome: Point[] = [
+    { x: 0.50, y: 0.085 }, // 0 BGK (ball at feet on 6-yard line)
+    { x: 0.25, y: 0.145 }, // 1 BCB (wide-left corner of box)
+    { x: 0.50, y: 0.21 },  // 2 CB  (staggered UP on penalty arc!)
+    { x: 0.74, y: 0.16 },  // 3 WCB (wide-right edge of box)
+    { x: 0.36, y: 0.345 }, // 4 DLP
+    { x: 0.64, y: 0.355 }, // 5 DM / BBM
+    { x: 0.13, y: 0.365 }, // 6 AWB
+    { x: 0.36, y: 0.56 },  // 7 SS
+    { x: 0.64, y: 0.57 },  // 8 AP
+    { x: 0.87, y: 0.365 }, // 9 WB
+    { x: 0.50, y: 0.69 },  // 10 ST (DLF/CHF)
+  ];
+
+  // Amorim / Nagelsmann staggered 2+1: central CB steps UP into DM zone!
+  const stepUpHome: Point[] = [
+    { x: 0.50, y: 0.085 }, // 0 BGK
+    { x: 0.25, y: 0.165 }, // 1 BCB (wide-left box corner)
+    { x: 0.55, y: 0.285 }, // 2 CB  (stepped UP into DM zone!)
+    { x: 0.74, y: 0.205 }, // 3 WCB (staggered higher right edge)
+    { x: 0.35, y: 0.325 }, // 4 DLP
+    { x: 0.63, y: 0.395 }, // 5 DM / BBM
+    { x: 0.13, y: 0.335 }, // 6 AWB
+    { x: 0.33, y: 0.59 },  // 7 SS
+    { x: 0.62, y: 0.66 },  // 8 AP
+    { x: 0.87, y: 0.355 }, // 9 WB
+    { x: 0.49, y: 0.75 },  // 10 ST
+  ];
+
+  if (opponentId === '4-3-3') {
+    // Exact 10v10 M2M goal-kick press: RW (o8) curves onto BGK covering BCB -> forces BGK → WCB!
+    const away: Point[] = [
+      { x: 0.50, y: 0.91 },  // o0 GK
+      { x: 0.13, y: 0.44 },  // o1 RB -> AWB(L)
+      { x: 0.50, y: 0.76 },  // o2 RCB -> ST
+      { x: 0.64, y: 0.64 },  // o3 LCB -> AP
+      { x: 0.87, y: 0.44 },  // o4 LB -> WB(R)
+      { x: 0.36, y: 0.63 },  // o5 DM -> SS
+      { x: 0.36, y: 0.42 },  // o6 RCM -> DLP
+      { x: 0.64, y: 0.43 },  // o7 LCM -> DM/BBM
+      { x: 0.39, y: 0.125 }, // o8 RW -> curves BGK, shadow covers BCB!
+      { x: 0.74, y: 0.24 },  // o9 LW -> poised in front of WCB
+      { x: 0.50, y: 0.28 },  // o10 ST -> central CB
+    ];
+    return {
+      homeGk: triangleHome,
+      awayGk: separateAwayFromHome(away, triangleHome, 0.068),
+      curverIdx: 8,
+      shadowTargetIdx: 1,
+      targetSideCbIdx: 3,
+      steppedUpCentralCb: false,
+      startingNote: '4-3-3 全场 1v1 门球逼抢：右边锋斜线压门将并影子封左中卫，逼球走向右侧；其余 9 人全部对位锁人',
+    };
+  }
+
+  if (opponentId === '4-2-3-1') {
+    // Amorim central-CB step-up vs 4-2-3-1: ST (o10) curves BGK covering WCB, RW (o7) poised on BCB, AM (o8) locks stepped-up CB!
+    const away: Point[] = [
+      { x: 0.50, y: 0.91 },  // o0 GK
+      { x: 0.13, y: 0.41 },  // o1 RB -> AWB(L)
+      { x: 0.33, y: 0.665 }, // o2 RCB -> SS
+      { x: 0.49, y: 0.82 },  // o3 LCB -> ST
+      { x: 0.68, y: 0.725 }, // o4 LB -> tucks inside onto AP
+      { x: 0.40, y: 0.405 }, // o5 RDM -> DLP
+      { x: 0.56, y: 0.49 },  // o6 LDM -> tracks DM/BBM & screens pocket
+      { x: 0.22, y: 0.245 }, // o7 RW -> angles between BCB & AWB
+      { x: 0.48, y: 0.315 }, // o8 AM -> jumps onto stepped-up CB!
+      { x: 0.86, y: 0.43 },  // o9 LW -> pushes onto WB(R)
+      { x: 0.60, y: 0.125 }, // o10 ST -> curves BGK, shadow covers WCB!
+    ];
+    return {
+      homeGk: stepUpHome,
+      awayGk: separateAwayFromHome(away, stepUpHome, 0.068),
+      curverIdx: 10,
+      shadowTargetIdx: 3,
+      targetSideCbIdx: 1,
+      steppedUpCentralCb: true,
+      startingNote: '4-2-3-1 错位门球出球：中卫前提至后腰线带走前腰，对手中锋斜线压门将封死右中卫，迫使球向左侧发起',
+    };
+  }
+
+  if (opponentId === '4-4-2' || opponentId === '4-2-2-2' || opponentId === '4-4-2-diamond') {
+    // 6-man front press vs Amorim staggered 2+1
+    const away: Point[] = [
+      { x: 0.50, y: 0.91 },
+      { x: 0.16, y: 0.415 }, // RB / tuck
+      { x: 0.46, y: 0.78 },  // RCB -> ST
+      { x: 0.66, y: 0.70 },  // LCB -> AP
+      { x: 0.82, y: 0.52 },  // LB
+      { x: 0.18, y: 0.265 }, // RM / RAM -> ready to jump BCB
+      { x: 0.38, y: 0.41 },  // RCM -> DLP
+      { x: 0.61, y: 0.45 },  // LCM -> DM/BBM
+      { x: 0.84, y: 0.42 },  // LM / LAM -> WB(R)
+      { x: 0.39, y: 0.135 }, // RST -> curves BGK, shadow BCB
+      { x: 0.64, y: 0.26 },  // LST -> faces stepped-up CB / WCB
+    ];
+    if (opponentId === '4-2-2-2') {
+      away[1] = { x: 0.16, y: 0.56 };
+      away[5] = { x: 0.36, y: 0.42 }; // RDM
+      away[6] = { x: 0.62, y: 0.45 }; // LDM
+      away[7] = { x: 0.22, y: 0.26 }; // RAM jumps BCB
+      away[8] = { x: 0.83, y: 0.39 }; // LAM jumps WB
+    }
+    return {
+      homeGk: stepUpHome,
+      awayGk: separateAwayFromHome(away, stepUpHome, 0.068),
+      curverIdx: 9,
+      shadowTargetIdx: 1,
+      targetSideCbIdx: 3,
+      steppedUpCentralCb: true,
+      startingNote: `${opponentId} 前场 6 人高压：双锋一曲压 BGK 一盯前压 CB，中场线同步锁死双腰与翼卫`,
+    };
+  }
+
+  if (opponentId === '5-2-3' || opponentId === '3-4-2-1') {
+    // Back-5 / 3-4-2-1 high press vs staggered back-3 triangle:
+    // Front 3 (RW/RAM o8, LW/LAM o9, ST o10) match 3v3; WBs jump onto AWB/WB; double pivot locks DLP/DM!
+    const is523 = opponentId === '5-2-3';
+    const away: Point[] = is523
+      ? [
+          { x: 0.50, y: 0.91 },  // o0 GK
+          { x: 0.13, y: 0.44 },  // o1 RWB -> jumps AWB(L)
+          { x: 0.36, y: 0.635 }, // o2 RCB -> SS
+          { x: 0.50, y: 0.76 },  // o3 CCB -> ST
+          { x: 0.64, y: 0.645 }, // o4 LCB -> AP
+          { x: 0.87, y: 0.44 },  // o5 LWB -> jumps WB(R)
+          { x: 0.36, y: 0.425 }, // o6 RDM -> DLP
+          { x: 0.64, y: 0.435 }, // o7 LDM -> DM/BBM
+          { x: 0.38, y: 0.125 }, // o8 RW -> curves BGK, shadow BCB
+          { x: 0.74, y: 0.24 },  // o9 LW -> WCB
+          { x: 0.50, y: 0.285 }, // o10 ST -> central CB
+        ]
+      : [
+          { x: 0.50, y: 0.91 },  // o0 GK
+          { x: 0.36, y: 0.635 }, // o1 RCB -> SS
+          { x: 0.50, y: 0.76 },  // o2 CCB -> ST
+          { x: 0.64, y: 0.645 }, // o3 LCB -> AP
+          { x: 0.13, y: 0.44 },  // o4 RWB -> AWB(L)
+          { x: 0.36, y: 0.425 }, // o5 RDM -> DLP
+          { x: 0.64, y: 0.435 }, // o6 LDM -> DM/BBM
+          { x: 0.87, y: 0.44 },  // o7 LWB -> WB(R)
+          { x: 0.38, y: 0.13 },  // o8 RAM -> curves BGK, shadow BCB
+          { x: 0.74, y: 0.24 },  // o9 LAM -> WCB
+          { x: 0.50, y: 0.285 }, // o10 ST -> central CB
+        ];
+    return {
+      homeGk: triangleHome,
+      awayGk: separateAwayFromHome(away, triangleHome, 0.068),
+      curverIdx: 8,
+      shadowTargetIdx: 1,
+      targetSideCbIdx: 3,
+      steppedUpCentralCb: false,
+      startingNote: `${opponentId} 镜像三叉戟门球逼抢：前场 3v3 贴防错位三中卫、双翼卫跳防边线、双后腰锁死中路`,
+    };
+  }
+
+  if (opponentId === '5-3-2' || opponentId === '3-5-2') {
+    // Inzaghi 5-3-2 / 3-5-2 vs staggered 2+1
+    const is532 = opponentId === '5-3-2';
+    const away: Point[] = is532
+      ? [
+          { x: 0.50, y: 0.91 },
+          { x: 0.13, y: 0.43 },  // o1 RWB -> AWB
+          { x: 0.34, y: 0.66 },  // o2 RCB -> SS
+          { x: 0.49, y: 0.81 },  // o3 CCB -> ST
+          { x: 0.64, y: 0.72 },  // o4 LCB -> AP
+          { x: 0.87, y: 0.44 },  // o5 LWB -> WB
+          { x: 0.36, y: 0.40 },  // o6 RCM -> DLP
+          { x: 0.54, y: 0.49 },  // o7 DM -> screens pocket
+          { x: 0.64, y: 0.46 },  // o8 LCM -> DM/BBM
+          { x: 0.40, y: 0.155 }, // o9 RST -> curves BGK/shadow BCB
+          { x: 0.63, y: 0.24 },  // o10 LST -> screens stepped-up CB/WCB
+        ]
+      : [
+          { x: 0.50, y: 0.91 },
+          { x: 0.34, y: 0.66 },
+          { x: 0.49, y: 0.81 },
+          { x: 0.64, y: 0.72 },
+          { x: 0.13, y: 0.43 },  // o4 RWB
+          { x: 0.54, y: 0.49 },  // o5 DM
+          { x: 0.36, y: 0.40 },  // o6 RCM
+          { x: 0.64, y: 0.46 },  // o7 LCM
+          { x: 0.87, y: 0.44 },  // o8 LWB
+          { x: 0.40, y: 0.155 },
+          { x: 0.63, y: 0.24 },
+        ];
+    return {
+      homeGk: stepUpHome,
+      awayGk: separateAwayFromHome(away, stepUpHome, 0.068),
+      curverIdx: 9,
+      shadowTargetIdx: 1,
+      targetSideCbIdx: 3,
+      steppedUpCentralCb: true,
+      startingNote: `${opponentId} 双锋封腰 + 三中场轮转：中卫前提破坏双锋拦截线，双翼卫拉宽牵制对方边翼卫`,
+    };
+  }
+
+  // Fallback (4-1-4-1, 5-2-2-1, 5-4-1 when manually switched to High Press)
+  const fallback = separateAwayFromHome(awayPressFallback, triangleHome, 0.068);
+  const curverIdx = findClosestAwayIdx(fallback, 0.45, 0.34, [0]);
+  return {
+    homeGk: triangleHome,
+    awayGk: fallback,
+    curverIdx,
+    shadowTargetIdx: 1,
+    targetSideCbIdx: 3,
+    steppedUpCentralCb: false,
+    startingNote: `${opponentId} 错位门球起始站位：三中卫呈三角错开围绕门将，诱导第一道逼抢线倾斜出球`,
+  };
+}
+
+/**
  * Generates 12 deeply choreographed, role-driven 2D frames (4 independent chapters x 3 crisp steps)
  * reflecting BOTH Preston's real FM26 roles AND the opponent's live Defensive Block (High/Mid/Low)
  * + 6 Modern 2026 High-Press Schemes (Cover Shadow, 6-man M2M, FB Jump, Back-5 WB Jump, WCB Jump, Inzaghi Rotate)!
@@ -802,40 +1034,79 @@ export function buildSimulationFrames(
       highlightBoxIndices: [4, 5, 7, 8],
     };
   } else {
-    // ==================== HIGH PRESS: ALL 6 MODERN 2026 PRESSING MECHANICS! ====================
+    // ==================== HIGH PRESS: AUTHENTIC STAGGERED GOAL-KICK STARTING POSITIONS + 6 MODERN SCHEMES ====================
+    const gkSetup = buildStaggeredGoalKickSetup(opponentId, awayPress);
+    const {
+      homeGk,
+      awayGk,
+      curverIdx,
+      shadowTargetIdx,
+      targetSideCbIdx,
+      steppedUpCentralCb,
+      startingNote,
+    } = gkSetup;
+
+    // Step 1 ALWAYS begins at the exact real-world staggered goal-kick setup (matching user's screenshots 1 & 2!)
+    b1Home = homeGk;
+    b1Away = awayGk;
+
     const presserCenterIdx = findClosestAwayIdx(awayPress, 0.50, 0.34, [0]);
     const presserAmIdx = findClosestAwayIdx(awayPress, 0.48, 0.44, [0, presserCenterIdx]);
     const rightFlankPresserIdx = findClosestAwayIdx(awayPress, 0.20, 0.42, [0, presserCenterIdx, presserAmIdx]);
     const rightDefJumpIdx = findClosestAwayIdx(awayPress, 0.16, 0.66, [0, presserCenterIdx, presserAmIdx, rightFlankPresserIdx]);
     const leftCbJumpIdx = findClosestAwayIdx(awayPress, 0.68, 0.72, [0, presserCenterIdx, presserAmIdx, rightDefJumpIdx]);
 
-    if (highPressScheme === 'box-shadow') {
-      // P2: 4-man Box Press + Cover Shadow + Ball-Side Overload + +1 Spare CB -> Solved by A->B->C Third-Man!
-      const b1Overrides: Record<number, Point> = {
-        [presserCenterIdx]: { x: 0.48, y: 0.30 },
-        [presserAmIdx]: { x: 0.42, y: 0.41 },
-      };
-      b1Away = separateAwayFromHome(shiftAway(awayPress, 0, -0.01, b1Overrides), b1Home);
+    const curverRole = opp.players[curverIdx]?.roleZh ?? opp.players[curverIdx]?.role ?? '前锋';
+    const shadowCbCode = r[shadowTargetIdx];
+    const targetCbCode = r[targetSideCbIdx];
 
-      // Ball shifts to left BCB -> Entire red team shifts aggressively left! AM curves to BCB casting Cover Shadow onto DLP!
-      const b2Overrides: Record<number, Point> = {
-        [presserAmIdx]: { x: 0.30, y: 0.27 }, // Curves cleanly between BCB and DLP casting Cover Shadow straight across DLP!
-        [presserCenterIdx]: { x: 0.54, y: 0.33 }, // Screens central CB & DM
-        [rightFlankPresserIdx]: { x: 0.16, y: 0.45 }, // Traps LWB
-      };
-      b2Away = separateAwayFromHome(shiftAway(awayPress, -0.07, -0.01, b2Overrides), b2Home);
-      b3Away = separateAwayFromHome(shiftAway(awayPress, -0.06, 0.01, b2Overrides), b3Home);
+    if (highPressScheme === 'box-shadow') {
+      // P2: Curved goal-kick press (exact screenshot 2 for 4-2-3-1!) -> Cover Shadow -> A->B->C Third-Man escape!
+      const b2TargetOverrides: Record<number, Point> = steppedUpCentralCb
+        ? {
+            // In 4-2-3-1 (ST curves BGK covering WCB), ball goes to LEFT BCB -> RW jumps BCB & AM shadows stepped-up CB/DLP!
+            [curverIdx]: { x: 0.52, y: 0.15 },
+            [presserAmIdx]: { x: 0.40, y: 0.28 },
+            [rightFlankPresserIdx]: { x: 0.19, y: 0.23 },
+          }
+        : {
+            [presserAmIdx]: { x: 0.30, y: 0.27 },
+            [presserCenterIdx]: { x: 0.54, y: 0.33 },
+            [rightFlankPresserIdx]: { x: 0.16, y: 0.45 },
+          };
+
+      b2Home = steppedUpCentralCb
+        ? homeGk.map((pt, i) => (i === 2 ? { x: 0.52, y: 0.24 } : pt))
+        : b2Home;
+      b2Away = separateAwayFromHome(
+        shiftAway(awayGk, steppedUpCentralCb ? -0.025 : -0.04, 0, b2TargetOverrides),
+        b2Home,
+        0.068
+      );
+      b3Home = synthesizeInPossessionShape(tactic, 'buildup-3', sideBias);
+      b3Away = separateAwayFromHome(shiftAway(awayBase, -0.04, -0.01), b3Home, 0.068);
 
       const shadow1: CoverShadowOverlay[] = [
-        { from: b1Away[presserCenterIdx], toward: b1Home[4], length: 0.19, halfAngleDeg: 18, label: '影子封腰' },
+        {
+          from: b1Away[curverIdx],
+          toward: b1Home[shadowTargetIdx],
+          length: 0.17,
+          halfAngleDeg: 18,
+          label: `封 ${shadowCbCode}`,
+        },
       ];
       const shadow2: CoverShadowOverlay[] = [
-        { from: b2Away[presserAmIdx], toward: b2Home[4], length: 0.23, halfAngleDeg: 21, label: '影子遮挡' },
-        { from: b2Away[presserCenterIdx], toward: b2Home[5], length: 0.18, halfAngleDeg: 17 },
+        {
+          from: b2Away[presserAmIdx],
+          toward: b2Home[4],
+          length: 0.20,
+          halfAngleDeg: 19,
+          label: `遮挡 ${r[4]}`,
+        },
       ];
       const zones2: SpaceZoneOverlay[] = [
-        { center: { x: 0.55, y: 0.54 }, rx: 0.12, ry: 0.075, label: '遮挡身后盲区', tone: 'amber' },
-        { center: { x: 0.87, y: 0.48 }, rx: 0.085, ry: 0.12, label: '弱侧无人区', tone: 'emerald' },
+        { center: { x: 0.56, y: 0.54 }, rx: 0.11, ry: 0.075, label: '遮挡身后盲区', tone: 'amber' },
+        { center: { x: 0.87, y: 0.49 }, rx: 0.085, ry: 0.11, label: '弱侧无人区', tone: 'emerald' },
       ];
       const thirdManSecondary: SecondaryPassArrow[] = [
         { from: b3Home[8], to: b3Home[4], stepBadge: '②' },
@@ -847,18 +1118,20 @@ export function buildSimulationFrames(
         phaseLabel: '① 破影子盒压',
         stepInPhase: 1,
         phaseTotalSteps: 3,
-        liveShapeBadge: `P2 盒压 · 4 人封锁双腰`,
-        restDefenceNote: '后场留 +1 空闲中卫防长传',
+        liveShapeBadge: steppedUpCentralCb
+          ? `门球错位 · 中卫前提 2+1 破盒压`
+          : `门球三角 · 弧线压迫封 ${shadowCbCode}`,
+        restDefenceNote: steppedUpCentralCb ? 'Amorim 2+1 · 错位出球' : '三角错位 · 诱压出球',
         durationMs: dur(1750),
-        commentary: `第 1 步（对手布陷阱）：对手前腰与中场锁死我方双腰，中锋封回传线；我方保 3-2-4-1 双腰底座由 ${r[0]} 短传 ${r[2]} 诱敌`,
-        subHint: `红扇区 = Cover Shadow（影子遮挡）：对手故意让出边中卫，诱使我方把球导向边路陷阱`,
+        commentary: `第 1 步（门球起始站位）：${curverRole} 斜线扑向 ${r[0]} 并用影子封死 ${shadowCbCode}，迫使 ${r[0]} 先把球发给 ${targetCbCode}！`,
+        subHint: startingNote,
         isOopPhase: false,
         homePos: b1Home,
         awayPos: b1Away,
-        ball: b1Home[2],
-        passArrow: { from: b1Home[0], to: b1Home[2] },
+        ball: b1Home[0],
+        passArrow: { from: b1Home[0], to: b1Home[targetSideCbIdx] },
+        pressVectors: [{ from: b1Away[curverIdx], to: b1Home[0] }],
         coverShadows: shadow1,
-        highlightBoxIndices: [1, 2, 3, 4, 5],
       };
       b2Frame = {
         id: 'b2',
@@ -867,16 +1140,15 @@ export function buildSimulationFrames(
         stepInPhase: 2,
         phaseTotalSteps: 3,
         liveShapeBadge: `单侧倾轧 · 影子锁死 ${r[4]}`,
-        restDefenceNote: '对手整体左移，弱侧与遮挡身后露真空',
+        restDefenceNote: steppedUpCentralCb ? '前提前腰线中卫回落衔接 3-2 出球' : '对手整体左移，弱侧与身后露真空',
         durationMs: dur(1850),
-        commentary: `第 2 步（影子遮挡启动）：球分左中卫 ${r[1]} 瞬间，对方前腰弧线扑抢并用身体影子彻底封死传给 ${r[4]} 的路线，全队向左倾轧！`,
-        subHint: `看清两个致命漏洞：① 前腰扑出后「遮挡身后盲区」空了；② 全队左倾导致右翼「弱侧无人区」彻底敞开！`,
+        commentary: `第 2 步（陷阱触发）：球到 ${targetCbCode} 瞬间，对手前腰弧线扑出遮死 ${r[4]}；${steppedUpCentralCb ? '前提中卫准备回落衔接，' : ''}后场留意两个真空区！`,
+        subHint: `① 前腰扑出后「遮挡身后盲区」空了；② 对手整体倾向有球侧，「弱侧无人区」敞开！`,
         isOopPhase: false,
         homePos: b2Home,
         awayPos: b2Away,
-        ball: b2Home[1],
-        passArrow: { from: b2Home[2], to: b2Home[1] },
-        pressVectors: [{ from: b1Away[presserAmIdx], to: b2Away[presserAmIdx], label: '弧线压迫' }],
+        ball: b2Home[targetSideCbIdx],
+        passArrow: { from: b1Home[0], to: b2Home[targetSideCbIdx] },
         coverShadows: shadow2,
         spaceZones: zones2,
         runArrows: [
@@ -891,94 +1163,96 @@ export function buildSimulationFrames(
         stepInPhase: 3,
         phaseTotalSteps: 3,
         liveShapeBadge: `第三人配合（A→B→C）破线`,
-        restDefenceNote: '越过影子遮挡，对手倾轧彻底失效',
+        restDefenceNote: '冲出第一道压迫后，中卫回落标准 3-2',
         durationMs: dur(1900),
-        commentary: `第 3 步（第三人绝杀破压）：${r[1]} 拒绝传被遮死的 ${r[4]}，① 直接越层直塞回撤的 ${r[8]}（第二人）→ ② 一脚回敲给已解套面向球门的 ${r[4]}（第三人）！`,
-        subHint: `斯洛特/德泽尔比经典解法：A(${r[1]})→B(${r[8]})→C(${r[4]}) 瞬间击穿影子遮挡，或直接回敲 ${r[0]} 换边砸右路无人区`,
+        commentary: `第 3 步（第三人破压）：${targetCbCode} ① 跳过被遮的 ${r[4]} 直塞回撤的 ${r[8]} → ② 一脚回敲给解套的 ${r[4]}，冲出第一道线！`,
+        subHint: `冲破第一道逼抢线后，前提中卫顺势落回三中卫阵型与双后腰组成标准 3-2 推进`,
         isOopPhase: false,
         homePos: b3Home,
         awayPos: b3Away,
         ball: b3Home[4],
-        passArrow: { from: b2Home[1], to: b3Home[8], stepBadge: '①' },
+        passArrow: { from: b2Home[targetSideCbIdx], to: b3Home[8], stepBadge: '①' },
         secondaryArrows: thirdManSecondary,
         coverShadows: shadow2,
         runArrows: [{ from: b3Home[9], to: { x: 0.89, y: 0.62 } }],
       };
     } else if (highPressScheme === 'm2m-6') {
-      // P1: 6-Man Man-to-Man 3-Line Press -> BGK Free Man bypasses 6-man ring into 40m space behind!
-      b1Away = separateAwayFromHome(
-        awayPress.map((p, idx) =>
-          idx === 0 ? p : { x: p.x, y: clamp01(p.y - 0.085, 0.27, 0.66) }
-        ),
-        b1Home
-      );
+      // P1: Exact 10v10 M2M goal-kick press (matching Screenshot 1 for 4-3-3 & 6-man M2M for 4-4-2!)
       b2Away = separateAwayFromHome(
-        awayPress.map((p, idx) =>
-          idx === 0
-            ? p
-            : idx === presserCenterIdx
-              ? { x: 0.48, y: 0.23 } // Striker jumps onto BGK/CB!
-              : { x: p.x, y: clamp01(p.y - 0.10, 0.26, 0.62) }
+        awayGk.map((p, idx) =>
+          idx === curverIdx
+            ? { x: lerpPoint(p, homeGk[0], 0.52).x, y: lerpPoint(p, homeGk[0], 0.52).y }
+            : p
         ),
-        b2Home
+        homeGk,
+        0.068
+      );
+      b2Home = homeGk;
+      b3Home = separateTokens(
+        synthesizeInPossessionShape(tactic, 'buildup-3', sideBias).map((pt, i) =>
+          i === 10
+            ? { x: 0.60, y: 0.74 }
+            : i === 7
+              ? { x: 0.35, y: 0.68 }
+              : pt
+        ),
+        0.095,
+        [0]
       );
       b3Away = separateAwayFromHome(
-        awayPress.map((p, idx) =>
-          idx === 0 ? p : { x: p.x, y: clamp01(p.y - 0.05, 0.30, 0.72) }
-        ),
-        b3Home
+        shiftAway(awayPress, 0, -0.02),
+        b3Home,
+        0.068
       );
-      // Push CHF/SS directly into the 40m void behind the compressed high line!
-      const b3HomeDirect = b3Home.map((pt, i) =>
-        i === 10
-          ? { x: 0.62, y: 0.74 }
-          : i === 7
-            ? { x: 0.36, y: 0.68 }
-            : pt
-      );
-      b3Home = separateTokens(b3HomeDirect, 0.115, [0]);
 
+      const shadow1: CoverShadowOverlay[] = [
+        {
+          from: b1Away[curverIdx],
+          toward: b1Home[shadowTargetIdx],
+          length: 0.16,
+          halfAngleDeg: 18,
+          label: `封 ${shadowCbCode}`,
+        },
+      ];
       const void40m: SpaceZoneOverlay[] = [
-        { center: { x: 0.50, y: 0.77 }, rx: 0.34, ry: 0.10, label: '防线身后 40m 真空区', tone: 'amber' },
+        { center: { x: 0.50, y: 0.80 }, rx: 0.32, ry: 0.085, label: '高位防线身后真空区', tone: 'amber' },
       ];
 
       b1Frame = {
         id: 'b1',
         phase: 'buildup',
-        phaseLabel: '① 破 6 人人盯人',
+        phaseLabel: '① 破 1v1 人盯人',
         stepInPhase: 1,
         phaseTotalSteps: 3,
-        liveShapeBadge: `P1 压迫 · 三线 6 人贴身人盯人`,
-        restDefenceNote: '对手后卫线压到中线，身后 40m 真空',
+        liveShapeBadge: `门球 1v1 · ${curverRole} 斜压封 ${shadowCbCode}`,
+        restDefenceNote: '全场 10v10 贴防 · 门球起始',
         durationMs: dur(1750),
-        commentary: `第 1 步（6 人窒息贴防）：对手 ${opp.label} 三条线同步压进我方半场 30 米，6 人压迫小组 1v1 锁死三中卫、双腰与翼卫！`,
-        subHint: `硬传被贴死的双腰就是送礼！注意上方黄区：对手全员人盯人导致防线身后留下整整 40 米无保护大草皮`,
+        commentary: `第 1 步（门球起始站位）：${curverRole} 斜线压向 ${r[0]} 并用影子遮死 ${shadowCbCode}，迫使出球走向 ${targetCbCode}；其余全员 1v1 贴人！`,
+        subHint: startingNote,
         isOopPhase: false,
         homePos: b1Home,
         awayPos: b1Away,
         ball: b1Home[0],
-        spaceZones: void40m,
-        pressVectors: [
-          { from: awayBase[presserCenterIdx], to: b1Away[presserCenterIdx] },
-          { from: awayBase[presserAmIdx], to: b1Away[presserAmIdx] },
-        ],
+        passArrow: { from: b1Home[0], to: b1Home[targetSideCbIdx] },
+        pressVectors: [{ from: b1Away[curverIdx], to: b1Home[0] }],
+        coverShadows: shadow1,
       };
       b2Frame = {
         id: 'b2',
         phase: 'buildup',
-        phaseLabel: '① 破 6 人人盯人',
+        phaseLabel: '① 破 1v1 人盯人',
         stepInPhase: 2,
         phaseTotalSteps: 3,
-        liveShapeBadge: `BGK 变全场唯一 +1 自由人`,
+        liveShapeBadge: `BGK 变唯一 +1 自由人诱压`,
         restDefenceNote: `${r[10]} 与 ${r[7]} 压肩准备反越位`,
         durationMs: dur(1800),
-        commentary: `第 2 步（门将诱压）：出球门将 ${r[0]} 主动前提脚底控球充当全场唯一自由人，诱使对方中锋弃位扑来！`,
-        subHint: `与此同时前锋 ${r[10]} 与 ${r[7]} 紧贴对方高位中卫肩膀，准备接「多传空当」斜长传冲刺`,
+        commentary: `第 2 步（诱压释放空当）：${r[0]} 脚下控球吸住 ${curverRole} 扑抢，前场 ${r[10]} 紧贴对方高位中卫准备攻击身后 40m 大草皮！`,
+        subHint: `全场 10v10 贴防没有多余自由中卫补防，球一旦越过第一道线就是直接攻击防线身后的单刀机会`,
         isOopPhase: false,
         homePos: b2Home,
         awayPos: b2Away,
         ball: b2Home[0],
-        pressVectors: [{ from: b1Away[presserCenterIdx], to: b2Away[presserCenterIdx], label: '扑抢门将' }],
+        pressVectors: [{ from: b1Away[curverIdx], to: b2Away[curverIdx], label: '压迫门将' }],
         spaceZones: void40m,
         runArrows: [
           { from: b2Home[10], to: b3Home[10] },
@@ -988,14 +1262,14 @@ export function buildSimulationFrames(
       b3Frame = {
         id: 'b3',
         phase: 'buildup',
-        phaseLabel: '① 破 6 人人盯人',
+        phaseLabel: '① 破 1v1 人盯人',
         stepInPhase: 3,
         phaseTotalSteps: 3,
-        liveShapeBadge: `越过 6 人圈 · 人造 3v3 快反`,
-        restDefenceNote: '一脚打穿三线压缩，对手 6 人全部失位',
+        liveShapeBadge: `越过人盯人 · 直击 40m 身后`,
+        restDefenceNote: '一脚击穿全场 1v1，前场形成冲刺优势',
         durationMs: dur(1850),
-        commentary: `第 3 步（越线精准制导）：${r[0]} 直接起脚越过 6 人人盯人压迫圈，精准打向 40 米身后找反越位斜插的 ${r[10]}！`,
-        subHint: `伊劳拉/孔帕尼式全员人盯人的最大命门：一旦球越过第一道 6 人圈，前场立刻变身毫无补防的 3v3 冲刺`,
+        commentary: `第 3 步（越线精准制导）：${r[0]} 直接长传越过人盯人压迫圈，找到反越位斜插的 ${r[10]} 形成高速冲击！`,
+        subHint: `冲破人盯人第一道线后，前场 3 人直接面对无保护后卫线`,
         isOopPhase: false,
         homePos: b3Home,
         awayPos: b3Away,
@@ -1006,19 +1280,21 @@ export function buildSimulationFrames(
       };
     } else if (highPressScheme === 'fb-jump') {
       // P3: Asymmetric Winger presses CB + Same-side Full-Back JUMPS 25m onto AWB -> Void behind FB!
-      const fbOrig = awayPress[rightDefJumpIdx];
+      const fbOrig = awayGk[rightDefJumpIdx];
       const b2Overrides: Record<number, Point> = {
-        [rightFlankPresserIdx]: { x: 0.28, y: 0.31 }, // Winger curves inside to press BCB
-        [rightDefJumpIdx]: { x: 0.14, y: 0.46 }, // Opponent RB JUMPS 25m onto our AWB(L)!
+        [rightFlankPresserIdx]: { x: 0.28, y: 0.26 },
+        [rightDefJumpIdx]: { x: 0.13, y: 0.40 },
       };
-      b1Away = separateAwayFromHome(shiftAway(awayPress, -0.02, -0.01), b1Home);
-      b2Away = separateAwayFromHome(shiftAway(awayPress, -0.04, -0.01, b2Overrides), b2Home);
-      b3Away = separateAwayFromHome(shiftAway(awayPress, -0.03, 0.01, b2Overrides), b3Home);
-
-      const b3HomeJump = b3Home.map((pt, i) =>
-        i === 7 ? { x: 0.21, y: 0.67 } : pt
+      b2Home = homeGk;
+      b2Away = separateAwayFromHome(shiftAway(awayGk, -0.02, 0, b2Overrides), b2Home, 0.068);
+      b3Home = separateTokens(
+        synthesizeInPossessionShape(tactic, 'buildup-3', sideBias).map((pt, i) =>
+          i === 7 ? { x: 0.21, y: 0.67 } : pt
+        ),
+        0.095,
+        [0]
       );
-      b3Home = separateTokens(b3HomeJump, 0.115, [0]);
+      b3Away = separateAwayFromHome(shiftAway(awayPress, -0.03, 0.01, b2Overrides), b3Home, 0.068);
 
       const fbVoid: SpaceZoneOverlay[] = [
         { center: { x: 0.19, y: 0.68 }, rx: 0.11, ry: 0.10, label: '跳防边卫身后真空', tone: 'amber' },
@@ -1030,17 +1306,19 @@ export function buildSimulationFrames(
         phaseLabel: '① 破边卫跳防',
         stepInPhase: 1,
         phaseTotalSteps: 3,
-        liveShapeBadge: `P3 跳防 · 边锋内压 + 边卫扑翼卫`,
-        restDefenceNote: '3-2 双腰底座稳控诱发边路跳防',
+        liveShapeBadge: steppedUpCentralCb
+          ? `门球错位 · 中卫前提引诱边路跳防`
+          : `门球三角 · 引诱边锋+边卫跳防`,
+        restDefenceNote: '边路跳防 · 门球起始',
         durationMs: dur(1700),
-        commentary: `第 1 步（引蛇出洞）：${r[0]} 分球左中卫 ${r[1]}，左翼卫 ${r[6]} 贴边线接应，故意引诱对手右边锋与右后卫启动非对称跳防`,
-        subHint: `阿尔特塔式非对称逼抢：对方右边锋准备内切压我方边中卫，同侧右后卫蠢蠢欲动准备跨线扑翼卫`,
+        commentary: `第 1 步（引蛇出洞）：${r[0]} 分球左中卫 ${r[1]}，左翼卫 ${r[6]} 贴边接应，诱发对手右边锋内压 + 右边卫长距跳防！`,
+        subHint: startingNote,
         isOopPhase: false,
         homePos: b1Home,
         awayPos: b1Away,
         ball: b1Home[1],
         passArrow: { from: b1Home[0], to: b1Home[1] },
-        runArrows: [{ from: b1Home[6], to: b2Home[6] }],
+        coverShadows: [{ from: b1Away[curverIdx], toward: b1Home[shadowTargetIdx], length: 0.16, halfAngleDeg: 17, label: `封 ${shadowCbCode}` }],
       };
       b2Frame = {
         id: 'b2',
@@ -1051,15 +1329,14 @@ export function buildSimulationFrames(
         liveShapeBadge: `边后卫离位 30m · 身后洞开！`,
         restDefenceNote: `${r[7]} 锁定边卫留下的边肋真空`,
         durationMs: dur(1850),
-        commentary: `第 2 步（跳防暴露空当）：对手右边锋扑向 ${r[1]}，右后卫果断弃位前冲 30 米死贴 ${r[6]}——他原本镇守的左肋通道瞬间真空！`,
-        subHint: `红虚线 = 边后卫长距跳防轨迹；左侧 ${r[6]} 原地钉住对方边卫，左肋 ${r[7]} 立刻反斜插身后真空！`,
+        commentary: `第 2 步（跳防暴露空当）：对手右边锋扑向 ${r[1]}，右后卫果断弃位前冲贴死 ${r[6]}——其身后边肋走廊瞬间空旷！`,
+        subHint: `左侧 ${r[6]} 原地钉住跳防边卫，左肋 ${r[7]} 立刻反斜插进身后真空接直塞`,
         isOopPhase: false,
         homePos: b2Home,
         awayPos: b2Away,
         ball: b2Home[1],
         pressVectors: [
           { from: fbOrig, to: b2Away[rightDefJumpIdx], label: '边卫跳防' },
-          { from: b1Away[rightFlankPresserIdx], to: b2Away[rightFlankPresserIdx] },
         ],
         spaceZones: fbVoid,
         runArrows: [{ from: b2Home[7], to: b3Home[7] }],
@@ -1073,8 +1350,8 @@ export function buildSimulationFrames(
         liveShapeBadge: `反打跳防身后 · 直塞穿线`,
         restDefenceNote: '一脚击穿非对称跳防，直面中卫',
         durationMs: dur(1850),
-        commentary: `第 3 步（反打真空）：${r[1]} 冷静避开边锋铲抢，一脚贴地/挑传斜塞直接把球送到跳防边卫身后的 ${r[7]} 脚下！`,
-        subHint: `对手边锋和边卫双双被一脚打穿，我方前场立刻形成高速人造转换冲击对方剩余中卫`,
+        commentary: `第 3 步（反打真空）：${r[1]} 一脚斜塞直接把球送到跳防边卫身后的 ${r[7]} 脚下，${steppedUpCentralCb ? '前提中卫落回' : '全队提速'}进入进攻三区！`,
+        subHint: `对手边锋与边卫双双被越过，前场立刻形成高速人造转换`,
         isOopPhase: false,
         homePos: b3Home,
         awayPos: b3Away,
@@ -1085,15 +1362,15 @@ export function buildSimulationFrames(
       };
     } else if (highPressScheme === 'wb-jump') {
       // P4: Back-5 Wing-Back Jumping + Back-3 Lateral Slide (Amorim / Glasner)
-      const wbJumpOrig = awayPress[rightDefJumpIdx];
-      const slideCbIdx = findClosestAwayIdx(awayPress, 0.31, 0.72, [0, rightDefJumpIdx, presserCenterIdx]);
+      const wbJumpOrig = awayGk[rightDefJumpIdx];
+      const slideCbIdx = findClosestAwayIdx(awayGk, 0.34, 0.65, [0, rightDefJumpIdx, presserCenterIdx]);
       const b2Overrides: Record<number, Point> = {
-        [rightDefJumpIdx]: { x: 0.14, y: 0.45 }, // Opponent RWB JUMPS onto our AWB(L)!
-        [slideCbIdx]: { x: 0.21, y: 0.68 }, // Opponent RCB slides wide to cover RB channel!
+        [rightDefJumpIdx]: { x: 0.13, y: 0.40 },
+        [slideCbIdx]: { x: 0.21, y: 0.65 },
       };
-      b1Away = separateAwayFromHome(shiftAway(awayPress, 0, -0.01), b1Home);
-      b2Away = separateAwayFromHome(shiftAway(awayPress, -0.055, -0.01, b2Overrides), b2Home);
-      b3Away = separateAwayFromHome(shiftAway(awayPress, -0.05, 0.01, b2Overrides), b3Home);
+      b2Home = homeGk;
+      b2Away = separateAwayFromHome(shiftAway(awayGk, -0.04, 0, b2Overrides), b2Home, 0.068);
+      b3Away = separateAwayFromHome(shiftAway(awayPress, -0.05, 0.01, b2Overrides), b3Home, 0.068);
 
       const wbZones: SpaceZoneOverlay[] = [
         { center: { x: 0.37, y: 0.69 }, rx: 0.10, ry: 0.085, label: '侧滑肋部裂口', tone: 'amber' },
@@ -1106,17 +1383,17 @@ export function buildSimulationFrames(
         phaseLabel: '① 破五后卫跳防',
         stepInPhase: 1,
         phaseTotalSteps: 3,
-        liveShapeBadge: `P4 五后卫高压 · 3v3 锁后场`,
-        restDefenceNote: '阿莫林/格拉斯纳式弹簧跳防启动',
+        liveShapeBadge: `五后卫门球高压 · 3v3 锁错位三中卫`,
+        restDefenceNote: '翼卫跳防 · 门球起始',
         durationMs: dur(1700),
-        commentary: `第 1 步（诱发翼卫跳防）：对手 ${opp.label} 前场三人 3v3 紧盯三中卫；我方 ${r[0]} 分球左中卫 ${r[1]}，引诱对方翼卫启动弹簧跳防`,
-        subHint: `现代五后卫高位逼抢核心是「翼卫前扑 + 三中卫侧滑补边」，必须保双腰（DLP+DM）稳稳接应换边`,
+        commentary: `第 1 步（门球起始站位）：${curverRole} 斜压 ${r[0]} 并封死 ${shadowCbCode}，迫使球分左路诱发对方五后卫边翼卫跳防！`,
+        subHint: startingNote,
         isOopPhase: false,
         homePos: b1Home,
         awayPos: b1Away,
         ball: b1Home[1],
         passArrow: { from: b1Home[0], to: b1Home[1] },
-        runArrows: [{ from: b1Home[6], to: b2Home[6] }],
+        coverShadows: [{ from: b1Away[curverIdx], toward: b1Home[shadowTargetIdx], length: 0.16, halfAngleDeg: 17, label: `封 ${shadowCbCode}` }],
       };
       b2Frame = {
         id: 'b2',
@@ -1127,15 +1404,15 @@ export function buildSimulationFrames(
         liveShapeBadge: `翼卫跳防 + 三中卫集体侧滑`,
         restDefenceNote: '侧滑瞬间暴露肋部裂口与弱侧大空',
         durationMs: dur(1850),
-        commentary: `第 2 步（捕捉侧滑漏洞）：对手右翼卫大步扑死 ${r[6]}，其右中卫被迫外扩侧滑补边——瞬间撕开中肋裂口与远端弱侧大空当！`,
-        subHint: `红虚线 = 五后卫边翼卫跳防与中卫侧滑；我方 ${r[1]} 回敲 ${r[4]}，准备一脚大范围转移砸向弱侧！`,
+        commentary: `第 2 步（捕捉侧滑漏洞）：对手右翼卫前扑 ${r[6]}，右中卫被迫外扩补边——同时撕开中肋裂口与远端弱侧大空！`,
+        subHint: `红虚线 = 五后卫边翼卫跳防与中卫侧滑；准备经由 ${r[4]} 迅速大范围换边`,
         isOopPhase: false,
         homePos: b2Home,
         awayPos: b2Away,
         ball: b2Home[1],
         pressVectors: [
           { from: wbJumpOrig, to: b2Away[rightDefJumpIdx], label: '翼卫跳防' },
-          { from: awayPress[slideCbIdx], to: b2Away[slideCbIdx], label: '中卫侧滑' },
+          { from: awayGk[slideCbIdx], to: b2Away[slideCbIdx], label: '中卫侧滑' },
         ],
         spaceZones: wbZones,
         runArrows: [{ from: b2Home[9], to: b3Home[9] }],
@@ -1149,8 +1426,8 @@ export function buildSimulationFrames(
         liveShapeBadge: `回做 + 弱侧大换边破侧滑`,
         restDefenceNote: '五后卫来不及二次横移，弱侧形成 1v1',
         durationMs: dur(1850),
-        commentary: `第 3 步（强弱侧换边破局）：${r[1]} ① 回敲中路 ${r[4]} → ② 顺足一脚大范围斜长传直接砸向右翼无人盯防的 ${r[9]}！`,
-        subHint: `专治五后卫侧滑跳防：连续两脚横向转移让对方三中卫与翼卫疲于奔命，${r[10]} 同步斜刺中肋裂口`,
+        commentary: `第 3 步（强弱侧换边破局）：${r[1]} ① 回敲中路 ${r[4]} → ② 顺足斜长传直接砸向右翼无人盯防的 ${r[9]}！`,
+        subHint: `专治五后卫侧滑跳防：连续两脚横向转移彻底拉断对方防线补位链`,
         isOopPhase: false,
         homePos: b3Home,
         awayPos: b3Away,
@@ -1162,18 +1439,20 @@ export function buildSimulationFrames(
       };
     } else if (highPressScheme === 'wcb-jump') {
       // P5: Gasperini WCB Cross-Line Jumping onto dropping AP -> Third-Man into vacated CB hole!
-      const wcbOrig = awayPress[leftCbJumpIdx];
+      const wcbOrig = awayGk[leftCbJumpIdx];
       const b2Overrides: Record<number, Point> = {
-        [leftCbJumpIdx]: { x: 0.65, y: 0.54 }, // Opponent Left CB JUMPS across halfway onto our AP!
+        [leftCbJumpIdx]: { x: 0.64, y: 0.54 },
       };
-      b1Away = separateAwayFromHome(shiftAway(awayPress, 0, -0.02), b1Home);
-      b2Away = separateAwayFromHome(shiftAway(awayPress, 0.02, -0.02, b2Overrides), b2Home);
-      b3Away = separateAwayFromHome(shiftAway(awayPress, 0.02, -0.01, b2Overrides), b3Home);
-
-      const b3HomeHole = b3Home.map((pt, i) =>
-        i === 10 ? { x: 0.66, y: 0.74 } : pt
+      b2Home = homeGk;
+      b2Away = separateAwayFromHome(shiftAway(awayGk, 0.01, 0, b2Overrides), b2Home, 0.068);
+      b3Home = separateTokens(
+        synthesizeInPossessionShape(tactic, 'buildup-3', sideBias).map((pt, i) =>
+          i === 10 ? { x: 0.66, y: 0.74 } : pt
+        ),
+        0.095,
+        [0]
       );
-      b3Home = separateTokens(b3HomeHole, 0.115, [0]);
+      b3Away = separateAwayFromHome(shiftAway(awayPress, 0.02, -0.01, b2Overrides), b3Home, 0.068);
 
       const wcbVoid: SpaceZoneOverlay[] = [
         { center: { x: 0.68, y: 0.74 }, rx: 0.12, ry: 0.10, label: 'SWCB 离位空门', tone: 'amber' },
@@ -1185,11 +1464,11 @@ export function buildSimulationFrames(
         phaseLabel: '① 破边中卫跳防',
         stepInPhase: 1,
         phaseTotalSteps: 3,
-        liveShapeBadge: `P5 亚特兰大式 · 边中卫跨线盯人`,
-        restDefenceNote: `${r[8]} 故意深撤中圈钓出对方边中卫`,
+        liveShapeBadge: `亚特兰大式 · 门球 1v1 盯人跳防`,
+        restDefenceNote: 'WCB 盯人 · 门球起始',
         durationMs: dur(1700),
-        commentary: `第 1 步（设饵钓中卫）：面对加斯佩里尼式极致人盯人，右肋 ${r[8]} 故意回撤到中圈线要球，把对方左中卫钓离五后卫防线！`,
-        subHint: `破边中卫跨线跳防的精髓不是背身硬扛，而是「故意把他带过中线，让队友直插他留下的禁区门洞」`,
+        commentary: `第 1 步（设饵钓中卫）：${r[0]} 分球 ${r[3]}，右肋 ${r[8]} 回撤中圈钓出对方左中卫跨线贴防！`,
+        subHint: startingNote,
         isOopPhase: false,
         homePos: b1Home,
         awayPos: b1Away,
@@ -1206,14 +1485,14 @@ export function buildSimulationFrames(
         liveShapeBadge: `边中卫跨线扑防 · 禁区右肋门洞大开`,
         restDefenceNote: `${r[10]} 准备反向冲刺打穿空门`,
         durationMs: dur(1850),
-        commentary: `第 2 步（边中卫上钩）：${r[3]} 贴地直塞找回撤的 ${r[8]}，对方边中卫立刻跨过中线死贴上来——他身后的禁区右肋瞬间空门大开！`,
-        subHint: `红虚线 = 对手 SWCB 跨线跳防轨迹；${r[8]} 绝不贪球转身，准备一脚做给正面朝前的 ${r[5]}（第三人）！`,
+        commentary: `第 2 步（边中卫上钩）：${r[3]} 直塞回撤的 ${r[8]}，对方边中卫跨线死贴——禁区右肋瞬间空门大开！`,
+        subHint: `${r[8]} 绝不背身缠斗，准备一脚弹回给正面朝前的 ${r[5]}（第三人）直捅空门`,
         isOopPhase: false,
         homePos: b2Home,
         awayPos: b2Away,
         ball: b2Home[8],
         passArrow: { from: b2Home[3], to: b2Home[8] },
-        pressVectors: [{ from: wcbOrig, to: b2Away[leftCbJumpIdx], label: 'WCB 跨线跳防' }],
+        pressVectors: [{ from: wcbOrig, to: b2Away[leftCbJumpIdx], label: 'WCB 跳防' }],
         spaceZones: wcbVoid,
         runArrows: [{ from: b2Home[10], to: b3Home[10] }],
       };
@@ -1226,8 +1505,8 @@ export function buildSimulationFrames(
         liveShapeBadge: `一脚弹回 + 直插 SWCB 空门`,
         restDefenceNote: '一击摧毁极致人盯人，单刀直插禁区',
         durationMs: dur(1900),
-        commentary: `第 3 步（反杀空门）：${r[8]} ① 一脚背身弹回给 ${r[5]} → ② ${r[5]} 迎球送出手术刀直塞，${r[10]} 无人看防直插 SWCB 留下的门洞！`,
-        subHint: `恩里克/阿隆索专治人盯人绝招：把对手盯人中卫带离防区，再由第三人直接打进其身后真空`,
+        commentary: `第 3 步（反杀空门）：${r[8]} ① 背身弹回 ${r[5]} → ② ${r[5]} 送出直塞，${r[10]} 无人看防直插 SWCB 留下的门洞！`,
+        subHint: `专治加斯佩里尼式跟防中卫：把他带出防区，再由第三人直接刺穿其身后`,
         isOopPhase: false,
         homePos: b3Home,
         awayPos: b3Away,
@@ -1239,14 +1518,12 @@ export function buildSimulationFrames(
       };
     } else {
       // P6: Inzaghi 5-3-2 / 3-5-2 Dual-Striker Cover Shadow + 3-Midfield Rotation -> Dual AWB Wide Switch!
-      const st2Idx = findClosestAwayIdx(awayPress, 0.39, 0.38, [0, presserCenterIdx]);
-      b1Away = separateAwayFromHome(shiftAway(awayPress, 0, -0.01), b1Home);
-      b2Away = separateAwayFromHome(shiftAway(awayPress, -0.075, -0.01), b2Home);
-      b3Away = separateAwayFromHome(shiftAway(awayPress, -0.06, 0.01), b3Home);
+      b2Home = homeGk;
+      b2Away = separateAwayFromHome(shiftAway(awayGk, -0.055, 0), b2Home, 0.068);
+      b3Away = separateAwayFromHome(shiftAway(awayPress, -0.06, 0.01), b3Home, 0.068);
 
       const inzaghiShadows: CoverShadowOverlay[] = [
-        { from: b1Away[st2Idx], toward: b1Home[4], length: 0.18, halfAngleDeg: 17, label: '双锋封腰' },
-        { from: b1Away[presserCenterIdx], toward: b1Home[5], length: 0.18, halfAngleDeg: 17 },
+        { from: b1Away[curverIdx], toward: b1Home[4], length: 0.17, halfAngleDeg: 17, label: '双锋封腰' },
       ];
       const weakSideZone: SpaceZoneOverlay[] = [
         { center: { x: 0.87, y: 0.56 }, rx: 0.09, ry: 0.13, label: '弱侧单翼卫 1v2', tone: 'emerald' },
@@ -1258,11 +1535,11 @@ export function buildSimulationFrames(
         phaseLabel: '① 破三中场轮转',
         stepInPhase: 1,
         phaseTotalSteps: 3,
-        liveShapeBadge: `P6 小因扎吉式 · 双锋封腰 + 三中场挤压`,
-        restDefenceNote: '中路极厚，绝不硬走中圈撞墙',
+        liveShapeBadge: `小因扎吉式 · 双锋封腰 + 三中场挤压`,
+        restDefenceNote: '双锋封腰 · 门球起始',
         durationMs: dur(1750),
-        commentary: `第 1 步（识别中路陷阱）：对手 ${opp.label} 双前锋用影子卡死我方双后腰，三中场紧凑轮转等待围猎；${r[0]} 分球左中卫 ${r[1]} 启动横移调动`,
-        subHint: `红扇区 = 双前锋影子封腰；系统已自动启用「双 AWB + 大幅拉开 + 两翼推进」扯散对方三中场！`,
+        commentary: `第 1 步（门球起始站位）：对手双锋用影子卡死我方双后腰，我方错位 2+1 起球先向左侧 ${r[1]} 启动横移调动！`,
+        subHint: startingNote,
         isOopPhase: false,
         homePos: b1Home,
         awayPos: b1Away,
@@ -1279,8 +1556,8 @@ export function buildSimulationFrames(
         liveShapeBadge: `向左吸引 · 拉扯三中场横移极限`,
         restDefenceNote: '弱侧单翼卫彻底孤立无援',
         durationMs: dur(1800),
-        commentary: `第 2 步（调虎离山）：左中卫 ${r[1]} 与左翼卫 ${r[6]} 在左侧连续短传，把对手三中场整体拽向左侧边线——右侧出现整片草原！`,
-        subHint: `三中场横移幅度越大，远端单翼卫的防守面积就越崩盘，准备经由 ${r[2]}/${r[4]} 迅速换边`,
+        commentary: `第 2 步（调虎离山）：左中卫 ${r[1]} 与左翼卫 ${r[6]} 左侧连续短传，把对方三中场整体拽向左侧边线！`,
+        subHint: `远端单翼卫防守面积崩盘，准备经由 ${r[4]} 迅速换边`,
         isOopPhase: false,
         homePos: b2Home,
         awayPos: b2Away,
@@ -1298,8 +1575,8 @@ export function buildSimulationFrames(
         liveShapeBadge: `跨场大转移 · 弱侧强吃单翼卫`,
         restDefenceNote: '三中场横移不及，右翼形成局部 2v1',
         durationMs: dur(1850),
-        commentary: `第 3 步（精准大转移）：${r[6]} ① 回敲中路 ${r[4]} → ② 一脚大范围斜长传找到弱侧高速套上的 ${r[9]}，直接打爆单翼卫！`,
-        subHint: `彻底绕开 5-3-2/3-5-2 拥挤中路，下一步进入「② 变阵推进」看两翼 2v1 渗透三区`,
+        commentary: `第 3 步（精准大转移）：${r[6]} ① 回敲中路 ${r[4]} → ② 大范围斜长传找到弱侧高速套上的 ${r[9]}！`,
+        subHint: `彻底绕开 5-3-2/3-5-2 拥挤中路，下一步看两翼 2v1 渗透三区`,
         isOopPhase: false,
         homePos: b3Home,
         awayPos: b3Away,

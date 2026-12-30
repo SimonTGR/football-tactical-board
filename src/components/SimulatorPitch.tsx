@@ -441,18 +441,18 @@ export const SimulatorPitch: React.FC = () => {
 
                       <g transform={`translate(${pOop.x}, ${pOop.y})`} className="pointer-events-none">
                         <circle
-                          r={26}
+                          r={19.5}
                           fill="rgba(15, 23, 42, 0.78)"
                           stroke="#FDE047"
-                          strokeWidth={2.4}
+                          strokeWidth={2.2}
                           strokeDasharray="5 3"
                         />
                         <text
-                          y={1}
+                          y={0.8}
                           textAnchor="middle"
                           dominantBaseline="central"
                           fill="#FEF08A"
-                          fontSize={16}
+                          fontSize={slot.oopRole.length >= 4 ? 10.5 : 12.5}
                           fontWeight={800}
                           className="font-display"
                         >
@@ -479,8 +479,8 @@ export const SimulatorPitch: React.FC = () => {
                   const y1 = p0.y + Math.sin(angle - halfRad) * lenPx;
                   const x2 = p0.x + Math.cos(angle + halfRad) * lenPx;
                   const y2 = p0.y + Math.sin(angle + halfRad) * lenPx;
-                  const lx = p0.x + Math.cos(angle) * (lenPx * 0.92);
-                  const ly = p0.y + Math.sin(angle) * (lenPx * 0.92) - 16;
+                  const lx = p0.x + Math.cos(angle) * (lenPx * 0.52);
+                  const ly = p0.y + Math.sin(angle) * (lenPx * 0.52) - 24;
                   const lw = cs.label ? Math.max(66, cs.label.length * 11.5 + 14) : 0;
 
                   return (
@@ -781,18 +781,18 @@ export const SimulatorPitch: React.FC = () => {
                       opacity={boardMode === 'morph' ? 0.42 : 0.96}
                     >
                       <circle
-                        r={23.5}
+                        r={19}
                         fill={isGk ? '#334155' : '#C82538'}
                         stroke="#F2F5F0"
-                        strokeWidth={2.8}
+                        strokeWidth={2.4}
                         filter="url(#disc-shadow)"
                       />
                       <text
-                        y={1}
+                        y={0.8}
                         textAnchor="middle"
                         dominantBaseline="central"
                         fill="#F8FAF8"
-                        fontSize={15.5}
+                        fontSize={op.role.length >= 4 ? 10.5 : 12.5}
                         fontWeight={800}
                         className="font-display"
                       >
@@ -830,7 +830,6 @@ export const SimulatorPitch: React.FC = () => {
                     : '#15231C';
 
                 const tagText = roleDef?.shortZh ?? roleDef?.nameZh ?? slot.slotLabel;
-                const tagW = Math.max(58, tagText.length * 13 + 16);
 
                 return (
                   <g
@@ -852,88 +851,66 @@ export const SimulatorPitch: React.FC = () => {
                     }}
                     className="cursor-pointer outline-none"
                   >
+                    <title>{`${slot.slotLabel} · ${roleCode}（${tagText}）`}</title>
                     {isSelected && (
                       <circle
-                        r={36}
+                        r={27.5}
                         fill="rgba(250, 204, 21, 0.28)"
                         stroke="#FDE047"
-                        strokeWidth={3.5}
+                        strokeWidth={3}
                       />
                     )}
 
                     <circle
-                      r={28.5}
+                      r={21.5}
                       fill={discFill}
                       stroke={discStroke}
-                      strokeWidth={3.5}
+                      strokeWidth={3}
                       filter="url(#disc-shadow)"
                     />
                     <circle
-                      r={23.5}
+                      r={17.5}
                       fill="none"
                       stroke={discText}
                       strokeOpacity={0.14}
-                      strokeWidth={1.3}
+                      strokeWidth={1.1}
                     />
 
                     <text
-                      y={1}
+                      y={0.8}
                       textAnchor="middle"
                       dominantBaseline="central"
                       fill={discText}
-                      fontSize={roleCode.length >= 4 ? 16 : 20}
+                      fontSize={roleCode.length >= 4 ? 12.2 : 14.8}
                       fontWeight={800}
                       className="font-display"
                     >
                       {roleCode}
                     </text>
-
-                    <g transform="translate(0, 39)">
-                      <rect
-                        x={-tagW / 2}
-                        y={-10.5}
-                        width={tagW}
-                        height={21}
-                        rx={10.5}
-                        fill={isDisplayingOop ? 'rgba(15, 25, 42, 0.92)' : 'rgba(12, 28, 18, 0.86)'}
-                        stroke={isDisplayingOop ? 'rgba(96, 165, 250, 0.5)' : 'rgba(242, 245, 240, 0.28)'}
-                        strokeWidth={1.1}
-                      />
-                      <text
-                        y={0.6}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fill="#F4F7F4"
-                        fontSize={12}
-                        fontWeight={700}
-                      >
-                        {tagText}
-                      </text>
-                    </g>
                   </g>
                 );
               })}
             </g>
 
-            {/* Layer 8: Match Ball */}
+            {/* Layer 8: Match Ball (compact proportional size) */}
             <g transform={`translate(${displayBallSvg.x}, ${displayBallSvg.y})`} className="pointer-events-none">
               {boardMode === 'simulate' && simSample.frame.isShot && (
-                <circle r={30} fill="rgba(251, 146, 60, 0.35)" stroke="#FDE047" strokeWidth={3} />
+                <circle r={22} fill="rgba(251, 146, 60, 0.35)" stroke="#FDE047" strokeWidth={2.6} />
               )}
               <circle
-                r={14}
+                r={10.5}
                 fill="#F4F6F2"
                 stroke="#15231C"
-                strokeWidth={2}
+                strokeWidth={1.8}
                 filter="url(#disc-shadow)"
               />
-              <polygon points="0,-5.5 5.2,-1.7 3.2,4.6 -3.2,4.6 -5.2,-1.7" fill="#15231C" />
-              <g stroke="#15231C" strokeWidth={1.3}>
-                <line x1={0} y1={-5.5} x2={0} y2={-13} />
-                <line x1={5.2} y1={-1.7} x2={12.4} y2={-4} />
-                <line x1={3.2} y1={4.6} x2={7.8} y2={10.5} />
-                <line x1={-3.2} y1={4.6} x2={-7.8} y2={10.5} />
-                <line x1={-5.2} y1={-1.7} x2={-12.4} y2={-4} />
+              <polygon points="0,-4.2 4,-1.3 2.5,3.5 -2.5,3.5 -4,-1.3" fill="#15231C" />
+              <g stroke="#15231C" strokeWidth={1.1}>
+                <line x1={0} y1={-4.2} x2={0} y2={-9.8} />
+                <line x1={4} y1={-1.3} x2={9.4} y2={-3} />
+                <line x1={2.5} y1={3.5} x2={5.9} y2={7.9} />
+                <line x1={-2.5} y1={3.5} x2={-5.9} y2={7.9} />
+                <line x1={-4} y1={-1.3} x2={-9.4} y2={-3} />
               </g>
             </g>
           </svg>
@@ -978,12 +955,25 @@ export const SimulatorPitch: React.FC = () => {
             </button>
           </div>
 
-          {/* 3-Mode Animation Switcher */}
+          {/* 3-Mode Animation Switcher (分步精研 FIRST, 完整推进 SECOND) */}
           <div
             role="group"
             aria-label="2D 动画播放模式"
             className="flex items-center gap-0.5 bg-[#e2dfd7] p-0.5 rounded-lg shrink-0 border border-[#cfc9be]"
           >
+            <button
+              type="button"
+              aria-pressed={simLoopMode === 'phase'}
+              onClick={() => setSimLoopMode('phase')}
+              title="锁定当前阶段逐步精研（默认暂停，支持左右箭头逐帧步进）"
+              className={`px-2 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
+                simLoopMode === 'phase'
+                  ? 'bg-[#047857] text-white shadow-xs'
+                  : 'text-[#425269] hover:text-[#14243e]'
+              }`}
+            >
+              分步精研
+            </button>
             <button
               type="button"
               aria-pressed={simLoopMode === 'attack'}
@@ -996,19 +986,6 @@ export const SimulatorPitch: React.FC = () => {
               }`}
             >
               完整推进
-            </button>
-            <button
-              type="button"
-              aria-pressed={simLoopMode === 'phase'}
-              onClick={() => setSimLoopMode('phase')}
-              title="锁定当前阶段循环精研（支持上下步单帧拆解）"
-              className={`px-2 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
-                simLoopMode === 'phase'
-                  ? 'bg-[#047857] text-white shadow-xs'
-                  : 'text-[#425269] hover:text-[#14243e]'
-              }`}
-            >
-              分步精研
             </button>
             <button
               type="button"

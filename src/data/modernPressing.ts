@@ -183,7 +183,6 @@ export function getDefaultSchemeForOpponent(id: OpponentFormationId): HighPressS
     case '4-1-4-1':
       return 'box-shadow';
     case '4-3-3':
-      return 'fb-jump';
     case '4-4-2':
     case '4-2-2-2':
     case '4-4-2-diamond':

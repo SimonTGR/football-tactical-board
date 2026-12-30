@@ -157,10 +157,10 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   selectedSlotIndex: null,
   editingSlotIndex: null,
 
-  // Default: Smooth Full Attacking Progression (① Build-up -> ② Morph -> ③ Goal)
-  isPlaying: true,
+  // Default: Paused on Step 1 in 「分步精研」 so user inspects authentic buildup starting positions first!
+  isPlaying: false,
   playbackSpeed: 1,
-  simLoopMode: 'attack',
+  simLoopMode: 'phase',
   activeStudyPhase: 'buildup',
   seekPhaseRequest: null,
   stepRequest: null,
@@ -414,7 +414,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       previousOpponentId: prevOpp,
       lastAutoAdaptedKey: buildMatchupKey(s.opponentId, s.opponentBlock, s.highPressScheme),
       boardMode: 'simulate',
-      isPlaying: true,
+      isPlaying: false,
     });
     get().notify(
       `已套用克制 ${s.opponentId}（${BLOCK_HEIGHT_META[s.opponentBlock].label}）的完整角色与指令方案！`
@@ -433,12 +433,12 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   setPlaybackSpeed: (playbackSpeed) => set({ playbackSpeed }),
 
   setSimLoopMode: (simLoopMode) => {
-    set({ simLoopMode, boardMode: 'simulate', isPlaying: true });
+    set({ simLoopMode, boardMode: 'simulate', isPlaying: simLoopMode !== 'phase' });
     get().notify(
-      simLoopMode === 'attack'
-        ? '已切换「▶ 完整推进」：一气呵成演练 门将出球 → 变阵推进 → 三区破门（9 步连贯）'
-        : simLoopMode === 'phase'
-          ? '已切换「◎ 分步精研」：单章循环细看（可用左右箭头逐帧步进）'
+      simLoopMode === 'phase'
+        ? '已切换「◎ 分步精研」：暂停在起始站位，可用左右箭头逐帧精研'
+        : simLoopMode === 'attack'
+          ? '已切换「▶ 完整推进」：一气呵成演练 门将出球 → 变阵推进 → 三区破门（9 步连贯）'
           : '已切换「↻ 攻防闭环」：连贯播放 12 步完整进攻 + 丢球转换落位'
     );
   },
