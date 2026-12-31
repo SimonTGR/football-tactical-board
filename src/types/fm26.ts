@@ -219,12 +219,13 @@ export interface MatchupAdvice {
 export type OpponentBlockHeight = 'high' | 'mid' | 'low';
 
 export type HighPressSchemeId =
-  | 'm2m-6'          // P1: 三线人盯人（6人+压迫小组）
-  | 'box-shadow'     // P2: 4人盒压 + 弧线影子遮挡 + 单侧锁死（后场留+1中卫）
-  | 'fb-jump'        // P3: 非对称边锋压中卫 + 同侧边卫长距跳防翼卫
-  | 'wb-jump'        // P4: 五后卫边翼卫跳防 + 三中卫集体侧滑（阿莫林/格拉斯纳）
-  | 'wcb-jump'       // P5: 五后卫外侧边中卫跨线跳防（加斯佩里尼式极致人盯人）
-  | 'inzaghi-rotate'; // P6: 5-3-2 双锋封腰 + 三中场区域轮转绞杀（小因扎吉）
+  | 'm2m-6'          // 逼法 D: 全员 10v10 激进人盯人高压（唯一双 DM 同步贴人）
+  | 'box-shadow'     // 逼法 A: 中锋引流 + 前腰弧线压边中卫 + 影子遮挡 DLP（一上一下双腰）
+  | 'winger-press'   // 逼法 B: 边锋外向内弧线压边中卫封边线 + 前腰盯 DLP（一上一下双腰）
+  | 'fb-jump'        // 逼法 C: 边锋内压边中卫 + 同侧边后卫长距跳防翼卫（强侧微补、弱侧留守）
+  | 'wb-jump'        // 五后卫 P4: 边翼卫弹簧跳防 + 三中卫集体侧滑
+  | 'wcb-jump'       // 五后卫 P5: 外侧边中卫跨线跳防
+  | 'inzaghi-rotate'; // 五后卫 P6: 双锋封腰 + 三中场区域轮转绞杀
 
 export interface Fm26OppositionInstruction {
   targetPos: string; // e.g. 'AM(C) 前腰', 'AM(L/R) 双边锋'

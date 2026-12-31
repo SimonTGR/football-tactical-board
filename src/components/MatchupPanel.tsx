@@ -300,7 +300,7 @@ export const MatchupPanel: React.FC = () => {
                 <div
                   role="group"
                   aria-label="现代高位逼抢流派选择"
-                  className="grid grid-cols-3 gap-1"
+                  className={`grid gap-1 ${schemes.length === 4 ? 'grid-cols-2' : 'grid-cols-3'}`}
                 >
                   {schemes.map((sc) => {
                     const active = highPressScheme === sc.id;

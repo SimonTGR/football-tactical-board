@@ -29,57 +29,75 @@ export interface HighPressSchemeMeta {
 export const HIGH_PRESS_SCHEMES: Record<HighPressSchemeId, HighPressSchemeMeta> = {
   'box-shadow': {
     id: 'box-shadow',
-    code: 'P2',
-    shortLabel: '盒压·影子',
-    name: '4 人逼抢盒 + 弧线影子遮挡 + 单侧倾轧',
+    code: 'A',
+    shortLabel: 'AM扑中卫',
+    name: '逼法 A：中锋引流 + 前腰弧线压边中卫（影子遮挡 DLP）',
     family: 'back4',
-    masters: '斯洛特（利物浦）/ 弗里克 / 阿隆索',
+    masters: '',
     mechanism:
-      '前腰与中场先盯死我方双后腰；球分一侧边中卫瞬间，前腰/中锋弧线冲抢并用身体影子（Cover Shadow）封死回传后腰的线路，全队整体向有球侧压缩，后场始终留 +1 空闲中卫看防中锋。',
+      '中锋斜压门将并封死一侧边中卫；球去另一侧边中卫（BCB）瞬间，前腰（AM）弧线冲抢 BCB 身前并用身体影子封死 DLP，边锋外锁翼卫。双后腰一上一下（强侧微提、弱侧稳守防线前护弧顶），绝不双双冲高。',
     vulnerability:
-      '① 遮挡者前冲后其身后防区真空，可越层直塞打第三人配合（A→B→C）；② 全队大幅向球侧倾轧后，弱侧边翼卫身前形成整片无人区。',
-    prestonCounterTitle: '保 3-2-4-1 双腰底座：越过影子找第三人 + BGK 换边',
+      '① 前腰扑出后其原本防区出现盲区，可越层直塞找回撤的 AP，再一脚回敲解套的 DLP（第三人配合）；② 全队向有球侧倾斜后弱侧无人盯防。',
+    prestonCounterTitle: '保 3-2-4-1 双腰底座：跳过影子找 AP → 回敲 DLP',
     prestonCounterDetail:
-      '坚决保留 DLP + DM 双后腰不盲目上 BBM！持球中卫 BCB 跳过被遮挡的后腰，直接贴地硬球穿透找回撤的 AP/DLF（第二人），一脚回做给解套面向球门的 DLP（第三人），或回敲 BGK 顺足斜长传打弱侧空位 AWB。',
-    buildupTag: '越过影子打第三人 / 换边',
+      '坚决保留 DLP + DM 双后腰不留单腰！球到 BCB 被 AM 弧线逼抢时，跳过被影子封死的 DLP 直塞回撤到盲区的 AP（第 3 步），再一脚回敲解套面向球门的 DLP（第 4 步），瞬间击穿第一道线。',
+    buildupTag: '直塞 AP → 回做 DLP',
     fm26ReplicateTip:
-      'FM26 实机设「进攻启动：穿透压迫」+「球门球：短传找中后卫」+「接球：平衡」，让 BGK 与双腰稳定制造第三人三角。',
+      'FM26 实机设「进攻启动：穿透压迫」+「球门球：短传找中后卫」+「接球：平衡」，让中卫与前腰/后腰稳定打出第三人配合。',
   },
-  'm2m-6': {
-    id: 'm2m-6',
-    code: 'P1',
-    shortLabel: '6人人盯人',
-    name: '三线压缩 6 人+ 全员人盯人压迫',
+  'winger-press': {
+    id: 'winger-press',
+    code: 'B',
+    shortLabel: '边锋压中卫',
+    name: '逼法 B：边锋外向内弧线压边中卫 + 前腰盯 DLP',
     family: 'back4',
-    masters: '伊劳拉（伯恩茅斯）/ 孔帕尼（拜仁）',
+    masters: '',
     mechanism:
-      '三条线压在 30 米内同步前顶，前锋 + 边前卫 + 双中场组成 6 人压迫小组 1v1 贴死我方三中卫、双后腰与翼卫，后卫线压到中线几乎不留保护中卫。',
+      '中锋压门将或中路中卫；球分边中卫（BCB）时，同侧边锋（RW）从 BCB 与翼卫之间外向内弧线扑抢 BCB，用影子切断向翼卫（AWB）的边路出口！前腰（AM）不扑中卫，专心盯死 DLP；双后腰一盯一守，弱侧 DM 深留弧顶防 DLF/SS。',
     vulnerability:
-      '门将 BGK 是全场唯一不被盯的 +1 自由人，且对手高位防线身后暴露出 40 米无补防大草皮，前场随时形成 3v3 速度对决。',
-    prestonCounterTitle: '门将 BGK 变自由人，越过 6 人圈直击 40 米身后',
+      '边锋与中锋全力压向强侧并封死边线，弱侧边锋必须大幅内收护中路——此时回敲自由门将 BGK 再顺足斜长传打弱侧边中卫/翼卫，一整片空旷走廊毫无防备！',
+    prestonCounterTitle: '不硬挤边线！回敲 BGK 顺足转移打弱侧空走廊',
     prestonCounterDetail:
-      '拒绝在被贴死的双腰脚下硬倒脚！保持 3-2-4-1 吸住对方 6 人压迫圈，前锋切 CHF、指令切「接球：多传空当」+「加快节奏」，由 BGK 或 BCB 一脚打越过防线直找高速前插的 CHF 与 SS。',
-    buildupTag: 'BGK 越过 6 人圈打身后',
+      '球在 BCB 脚下遭到 RW 外向内封死 AWB 时，切忌盲目沿边线硬传！冷静回敲站在中路的自由门将 BGK（第 3 步），直接斜长传转移给弱侧无人盯防的 WCB/WB（第 4 步）彻底打穿倾轧。',
+    buildupTag: '回敲 BGK → 转移弱侧',
     fm26ReplicateTip:
-      'FM26 实机一旦看到后腰拿球就被贴身抢断，立刻切「接球：多传空当」+「节奏：加快」+「前锋 CHF」，必要时进攻启动切「越过压迫」。',
+      'FM26 实机保持「门将：出球门将 BGK」+「宽度：相对拉开」+「传球偏好：尽量短传/标准」，诱敌倾轧后靠大范围转移惩罚弱侧。',
   },
   'fb-jump': {
     id: 'fb-jump',
-    code: 'P3',
+    code: 'C',
     shortLabel: '边卫跳防',
-    name: '边锋斜压边中卫 + 同侧边后卫长距跳防翼卫',
+    name: '逼法 C：非对称边锋压边中卫 + 同侧边后卫长距跳防翼卫',
     family: 'back4',
-    masters: '阿尔特塔（阿森纳）/ 纳格尔斯曼',
+    masters: '',
     mechanism:
-      '球发向我方边中卫时，对手强侧边锋内收斜抢边中卫，同侧边后卫弃守四后卫防线直接扑上 30 米贴死我方边翼卫，瞬间掐断边路安全出口。',
+      '强侧边锋内收斜压边中卫（BCB），同侧边后卫（RB）果断弃位前冲 25–30 米顶死我方翼卫（AWB）！强侧 DM 稍微外移护 RB 身后肋部，弱侧 DM 稳守中路防转移，弱侧边锋大幅内收、其余三名后卫整体横移成临时三中卫。',
     vulnerability:
-      '跳防边后卫离开本位 30 米后，其原本镇守的边肋身后完全真空，且对方防线横移后弱侧边路缺乏保护。',
-    prestonCounterTitle: 'AWB 诱出跳防边卫，SS/CHF 反斜插其身后真空',
+      '跳防边后卫离位 30 米后，其原本镇守的边肋走廊彻底真空！强侧边锋与边卫一旦同时被越过，防线将直接暴露在高速推进面前。',
+    prestonCounterTitle: 'AWB 钉住跳防边卫，SS 斜插边肋真空接直塞',
     prestonCounterDetail:
-      '双腰留守 3-2 底座稳控，左侧 AWB 故意贴线接应把对手右后卫从防线里拉出来；瞬间由左肋前腰 SS 或前锋 CHF 反向斜插对方边后卫留下的边肋真空吃直塞或过顶球！',
-    buildupTag: '反打跳防边卫身后真空',
+      '双腰留守 3-2 底座稳控；左翼卫 AWB 贴线把对手 RB 从四后卫防线拉出（第 2 步），左肋前腰 SS 瞬间反斜插 RB 离位后的边肋真空吃直塞（第 3 步），带球加速形成人造转换（第 4 步）。',
+    buildupTag: 'SS 反插跳防边卫身后',
     fm26ReplicateTip:
-      'FM26 实机保持「宽度：相对拉开」把对方边后卫扯远，配「接球：多传空当」+ 左侧 AWB/SS 反跑拉扯边中卫结合部。',
+      'FM26 实机保持「宽度：相对拉开」把对方边后卫扯远，配「接球：多传空当」+「节奏：加快」，精准打击边卫离位空当。',
+  },
+  'm2m-6': {
+    id: 'm2m-6',
+    code: 'D',
+    shortLabel: '全员人盯人',
+    name: '逼法 D：全场 10v10 激进人盯人高压（双腰同步贴人）',
+    family: 'back4',
+    masters: '',
+    mechanism:
+      '最激进的高压模式：三线同步压进半场 30 米，前锋斜压门将封死一侧中卫、双边锋压双边中卫、双边卫顶双翼卫、双后腰同时上提 1v1 贴死我方 DLP 与 DM，后防线只留双中卫硬顶中锋与前腰，放弃余防保护。',
+    vulnerability:
+      '门将 BGK 是全场唯一无人盯防的 +1 自由人，且对手高位防线身后露出 40 米无补防大草皮！球只要越过第一道贴防线，前场就是无保护冲刺。',
+    prestonCounterTitle: 'BGK 充当唯一自由人，越过 10 人贴防直击 40m 身后',
+    prestonCounterDetail:
+      '拒绝在双腰被 1v1 贴死时强行脚下倒脚！保持门将 BGK 脚底控球诱压（第 2 步），前锋切 CHF 紧贴对方高位中卫肩膀反越位，BGK 直接长传越过人盯人圈找身后空当（第 3 步）。',
+    buildupTag: 'BGK 越过贴防打 40m 身后',
+    fm26ReplicateTip:
+      'FM26 实机一旦看到双腰拿球即被贴身抢断，立刻切「接球：多传空当」+「节奏：加快」+「前锋 CHF」，必要时进攻启动切「越过压迫」。',
   },
   'wb-jump': {
     id: 'wb-jump',
@@ -153,7 +171,7 @@ export function isBackFiveOpponent(id: OpponentFormationId): boolean {
 export function getSchemesForOpponent(id: OpponentFormationId): HighPressSchemeMeta[] {
   const ids: HighPressSchemeId[] = isBackFiveOpponent(id)
     ? ['wb-jump', 'wcb-jump', 'inzaghi-rotate']
-    : ['box-shadow', 'm2m-6', 'fb-jump'];
+    : ['box-shadow', 'winger-press', 'fb-jump', 'm2m-6'];
   return ids.map((k) => HIGH_PRESS_SCHEMES[k]);
 }
 
@@ -497,6 +515,13 @@ export function getOppositionInstructions(
         showOntoFoot: '弱势脚',
         reason: '对高位人盯人球队同步压迫门将出球，逼其仓促开大脚送回球权',
       });
+    } else if (scheme === 'box-shadow' || scheme === 'winger-press') {
+      base.push({
+        targetPos: scheme === 'box-shadow' ? 'AM(C) 弧线扑抢前腰' : 'AM(R/L) 弧线压迫边锋',
+        triggerPress: '始终',
+        showOntoFoot: '弱势脚',
+        reason: '抢断后立刻压迫对方强侧扑抢点，防止其就地反抢切断出球节奏',
+      });
     }
   }
   return base;
@@ -628,13 +653,22 @@ export function resolveDynamicMatchupTactic(
     }
 
     if (highPressScheme === 'box-shadow') {
-      // P2: Beat cover shadow via 3-2-4-1 third-man bounce (DLF vs back-4, CHF vs back-3)
+      // 逼法 A: Beat AM cover shadow via 3-2-4-1 third-man bounce (BCB -> AP -> DLP)
       nextTactic.slots[10].ipRole = isBack5 ? 'CHF' : 'DLF';
       ip.passingDirectness = 2;
       ip.tempo = 3;
       ip.passReception = 'balanced';
       ip.attackingWidth = 4;
       ip.progressThrough = 'middle';
+      ip.buildUpStrategy = 'play-through';
+    } else if (highPressScheme === 'winger-press') {
+      // 逼法 B: Beat RW outside-in press blocking AWB via bounce to BGK & switch to weak-side WCB/WB
+      nextTactic.slots[10].ipRole = isBack5 ? 'CHF' : 'DLF';
+      ip.passingDirectness = 2;
+      ip.tempo = 3;
+      ip.passReception = 'balanced';
+      ip.attackingWidth = 4;
+      ip.progressThrough = 'balanced';
       ip.buildUpStrategy = 'play-through';
     } else if (highPressScheme === 'm2m-6') {
       // P1: Punish 40m space behind 6-man man-to-man press
@@ -793,13 +827,17 @@ export function buildDynamicMatchupBrief(
           title: is4222
             ? baseGuide.keyPoints[0].title
             : scheme.id === 'box-shadow'
-              ? '保留 DLP + DM 双后腰不留单腰，破压后无缝切入五走廊打击'
-              : '破除第一道压迫瞬间制造「人造转换」，高速攻击防线身后',
+              ? '保留 DLP + DM 双后腰不留单腰，第三人破压后无缝切五走廊'
+              : scheme.id === 'winger-press'
+                ? '不硬挤被封死的边线，回敲自由门将 BGK 打爆弱侧空走廊'
+                : '破除第一道压迫瞬间制造「人造转换」，高速攻击防线身后',
           detail: is4222
             ? baseGuide.keyPoints[0].detail
             : scheme.id === 'box-shadow'
-              ? '面对高位逼抢绝不提前抽走右腰上 BBM！先用 3-2-4-1 魔方底座通过第三人配合或 BGK 换边击穿对手单侧倾轧，随后 AWB + WB 压满宽度发起五走廊打击。'
-              : `${scheme.vulnerability} 一旦球越过对手前场逼抢线，全队立刻提速，由 CHF、SS 与双翼卫趁对方防线回追不及直接完成终结。`,
+              ? '面对高位逼抢绝不提前抽走右腰上 BBM！先用 3-2-4-1 双腰底座打出「BCB → AP → DLP」第三人配合击穿 AM 弧线压迫，随后 AWB + WB 压满宽度发起五走廊打击。'
+              : scheme.id === 'winger-press'
+                ? '当对手边锋外向内封死 AWB、前腰锁死 DLP 时，弱侧边锋已大幅内收！冷静回敲 BGK 顺足转移到右侧 WCB/WB，一脚让对手整个单侧倾轧失效。'
+                : `${scheme.vulnerability} 一旦球越过对手前场逼抢线，全队立刻提速，由前锋、SS 与双翼卫趁对方防线回追不及直接完成终结。`,
         },
         {
           tag: '防守要点',

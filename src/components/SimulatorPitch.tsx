@@ -1077,7 +1077,7 @@ export const SimulatorPitch: React.FC = () => {
               ? simLoopMode === 'phase'
                 ? `第 ${simSample.frame.stepInPhase}/${simSample.frame.phaseTotalSteps} 步`
                 : simLoopMode === 'attack'
-                  ? `推进 ${simSample.frameIndex + 1}/9`
+                  ? `推进 ${simSample.frameIndex + 1}/${frames.filter((f) => !f.isOopPhase).length}`
                   : `${simSample.frameIndex + 1}/${frames.length}`
               : 'STATIC'}
           </span>
