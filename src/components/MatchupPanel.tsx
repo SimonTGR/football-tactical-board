@@ -309,7 +309,7 @@ export const MatchupPanel: React.FC = () => {
                         key={sc.id}
                         type="button"
                         aria-pressed={active}
-                        title={`${sc.name}（${sc.masters}）`}
+                        title={sc.name}
                         onClick={() => setHighPressScheme(sc.id)}
                         className={`px-1.5 py-1 rounded-md text-[10.5px] font-bold truncate cursor-pointer border transition-all ${
                           active
@@ -446,7 +446,7 @@ export const MatchupPanel: React.FC = () => {
                     </span>
                   </div>
                 </div>
-                <p className="text-[13.5px] font-extrabold text-[#142029] leading-snug">
+                <p className="text-[14px] font-extrabold text-[#142029] leading-snug">
                   {brief.headline}
                 </p>
               </div>
@@ -493,11 +493,11 @@ export const MatchupPanel: React.FC = () => {
                 return (
                   <article
                     key={idx}
-                    className="p-3 rounded-xl bg-[#fcfbf8] border border-[#cdc7ba] shadow-[0_1px_3px_rgba(24,32,40,0.06)] space-y-1.5"
+                    className="p-3.5 rounded-xl bg-[#fcfbf8] border border-[#cdc7ba] shadow-[0_1px_3px_rgba(24,32,40,0.06)] space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-bold text-white whitespace-nowrap ${
+                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold text-white whitespace-nowrap ${
                           isDef
                             ? 'bg-[#2b5b84]'
                             : isPressBreak
@@ -515,10 +515,33 @@ export const MatchupPanel: React.FC = () => {
                         </span>
                       </span>
                     </div>
-                    <h3 className="text-[13px] font-extrabold text-[#142029] leading-snug">
+                    <h3 className="text-[14px] font-extrabold text-[#111c24] leading-snug">
                       {kp.title}
                     </h3>
-                    <p className="text-[12px] text-[#4b5865] leading-relaxed">{kp.detail}</p>
+                    <div className="space-y-1.5">
+                      {kp.detail.split('\n').map((para, pIdx) => {
+                        const colonIdx = para.indexOf('：');
+                        const hasLead =
+                          colonIdx > 0 && colonIdx <= 6 && (para.startsWith('对手机制') || para.startsWith('破局核心'));
+                        return (
+                          <p
+                            key={pIdx}
+                            className="text-[13.5px] font-medium text-[#1f2c36] leading-[1.68]"
+                          >
+                            {hasLead ? (
+                              <>
+                                <strong className="font-extrabold text-[#047857]">
+                                  {para.slice(0, colonIdx + 1)}
+                                </strong>
+                                {para.slice(colonIdx + 1)}
+                              </>
+                            ) : (
+                              para
+                            )}
+                          </p>
+                        );
+                      })}
+                    </div>
                   </article>
                 );
               })}
@@ -531,10 +554,10 @@ export const MatchupPanel: React.FC = () => {
                   <Lightbulb className="w-3.5 h-3.5 text-[#047857] shrink-0" aria-hidden="true" />
                   <span>FM26 实机复刻要点</span>
                 </div>
-                <p className="text-[11.5px] text-[#4b5865] leading-relaxed">
+                <p className="text-[13px] font-medium text-[#1f2c36] leading-[1.65]">
                   {brief.fm26ReplicateNote}
                 </p>
-                <p className="text-[11.5px] text-[#5a6672] leading-relaxed">
+                <p className="text-[13px] font-medium text-[#2d3b47] leading-[1.65]">
                   {brief.prestonTip}
                 </p>
               </div>
@@ -636,7 +659,7 @@ export const MatchupPanel: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="px-3 pb-2.5 text-[11.5px] text-[#4b5865] leading-relaxed">
+                  <div className="px-3 pb-2.5 text-[13px] font-medium text-[#1f2c36] leading-[1.6]">
                     {item.reason}
                   </div>
                 </article>
@@ -645,11 +668,11 @@ export const MatchupPanel: React.FC = () => {
 
             {/* Concise FM26 Replication Reminder */}
             <div className="p-3 rounded-xl bg-[#ede8de] border border-[#d1cabd] space-y-1">
-              <div className="flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#142029]">
+              <div className="flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#142029]">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
                 <span>实机临场同步微调</span>
               </div>
-              <p className="text-[11.5px] text-[#4b5865] leading-relaxed">
+              <p className="text-[13px] font-medium text-[#1f2c36] leading-[1.6]">
                 {brief.fm26ReplicateNote}
               </p>
             </div>

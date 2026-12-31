@@ -132,7 +132,7 @@ export const App: React.FC = () => {
             <div
               className={`${
                 mobileTab === 'matchup' ? 'flex w-full' : 'hidden'
-              } ${rightOpen ? 'lg:flex' : 'lg:hidden'} lg:w-[310px] xl:w-[332px] shrink-0 h-full min-h-0 flex-col`}
+              } ${rightOpen ? 'lg:flex' : 'lg:hidden'} lg:w-[322px] xl:w-[360px] shrink-0 h-full min-h-0 flex-col`}
             >
               <MatchupPanel />
             </div>

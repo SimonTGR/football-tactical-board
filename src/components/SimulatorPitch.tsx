@@ -479,8 +479,8 @@ export const SimulatorPitch: React.FC = () => {
                   const y1 = p0.y + Math.sin(angle - halfRad) * lenPx;
                   const x2 = p0.x + Math.cos(angle + halfRad) * lenPx;
                   const y2 = p0.y + Math.sin(angle + halfRad) * lenPx;
-                  const lx = p0.x + Math.cos(angle) * (lenPx * 0.52);
-                  const ly = p0.y + Math.sin(angle) * (lenPx * 0.52) - 24;
+                  const lx = p0.x + Math.cos(angle) * (lenPx * 0.56);
+                  const ly = p0.y + Math.sin(angle) * (lenPx * 0.56) + 22;
                   const lw = cs.label ? Math.max(66, cs.label.length * 11.5 + 14) : 0;
 
                   return (

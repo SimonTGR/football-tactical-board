@@ -103,7 +103,7 @@ export const HIGH_PRESS_SCHEMES: Record<HighPressSchemeId, HighPressSchemeMeta> 
     id: 'wcb-jump',
     code: 'P5',
     shortLabel: '中卫跳防',
-    name: '外侧边中卫跨线紧跟跳防（亚特兰大式人盯人）',
+    name: '外侧边中卫跨线紧跟跳防',
     family: 'back5',
     masters: '加斯佩里尼（亚特兰大）/ 尤里奇',
     mechanism:
@@ -785,8 +785,8 @@ export function buildDynamicMatchupBrief(
       keyPoints: [
         {
           tag: '破逼抢',
-          title: `对手机制（${scheme.masters}）：${scheme.shortLabel}`,
-          detail: `${scheme.mechanism} 破局核心：${scheme.prestonCounterDetail}`,
+          title: scheme.name,
+          detail: `对手机制：${scheme.mechanism}\n破局核心：${scheme.prestonCounterDetail}`,
         },
         {
           tag: '进攻破局',
