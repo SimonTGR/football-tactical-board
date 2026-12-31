@@ -724,27 +724,38 @@ export const StaticBoardWorkspace: React.FC<StaticBoardWorkspaceProps> = ({ left
                         <title>{`对手 · ${tok.code}（${tok.labelZh}）`}</title>
                         {isSelected && (
                           <circle
-                            r={26.5}
+                            r={27.5}
                             fill="rgba(250, 204, 21, 0.25)"
                             stroke="#FDE047"
-                            strokeWidth={2.8}
+                            strokeWidth={3}
                           />
                         )}
                         <circle
-                          r={20.5}
-                          fill={tok.isGk ? '#334155' : '#DC2626'}
-                          stroke="#FFFFFF"
-                          strokeWidth={2.6}
+                          r={21.5}
+                          fill={tok.isGk ? '#334155' : '#9E1C28'}
+                          stroke={tok.isGk ? '#0F172A' : '#3B0810'}
+                          strokeWidth={2.8}
                           filter="url(#static-disc-shadow)"
                         />
+                        <circle
+                          r={18}
+                          fill="none"
+                          stroke="#FFFFFF"
+                          strokeOpacity={0.14}
+                          strokeWidth={1.0}
+                        />
                         <text
-                          y={0.8}
+                          y={0.6}
                           textAnchor="middle"
                           dominantBaseline="central"
                           fill="#FFFFFF"
-                          fontSize={tok.code.length >= 4 ? 11.2 : 13.5}
-                          fontWeight={800}
+                          fontSize={
+                            tok.code.length >= 4 ? 12.0 : tok.code.length === 3 ? 14.0 : 15.2
+                          }
+                          fontWeight={700}
+                          letterSpacing={tok.code.length >= 4 ? '0.01em' : '0.04em'}
                           className="font-display"
+                          style={{ textRendering: 'geometricPrecision' }}
                         >
                           {tok.code}
                         </text>

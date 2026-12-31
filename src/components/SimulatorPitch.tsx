@@ -774,27 +774,38 @@ export const SimulatorPitch: React.FC = () => {
                 {opponent.players.map((op, i) => {
                   const pos = normToSvg(displayAwayNorm[i]);
                   const isGk = i === 0;
+                  const roleLen = op.role.length;
+                  const awayFontSize = roleLen >= 4 ? 12.0 : roleLen === 3 ? 14.0 : 15.2;
                   return (
                     <g
                       key={op.id}
                       transform={`translate(${pos.x}, ${pos.y})`}
-                      opacity={boardMode === 'morph' ? 0.42 : 0.96}
+                      opacity={boardMode === 'morph' ? 0.42 : 1}
                     >
                       <circle
-                        r={19}
-                        fill={isGk ? '#334155' : '#C82538'}
-                        stroke="#F2F5F0"
-                        strokeWidth={2.4}
+                        r={21.5}
+                        fill={isGk ? '#334155' : '#9E1C28'}
+                        stroke={isGk ? '#0F172A' : '#3B0810'}
+                        strokeWidth={2.8}
                         filter="url(#disc-shadow)"
                       />
+                      <circle
+                        r={18}
+                        fill="none"
+                        stroke="#FFFFFF"
+                        strokeOpacity={0.14}
+                        strokeWidth={1.0}
+                      />
                       <text
-                        y={0.8}
+                        y={0.6}
                         textAnchor="middle"
                         dominantBaseline="central"
-                        fill="#F8FAF8"
-                        fontSize={op.role.length >= 4 ? 10.5 : 12.5}
-                        fontWeight={800}
+                        fill="#FFFFFF"
+                        fontSize={awayFontSize}
+                        fontWeight={700}
+                        letterSpacing={roleLen >= 4 ? '0.01em' : '0.04em'}
                         className="font-display"
+                        style={{ textRendering: 'geometricPrecision' }}
                       >
                         {op.role}
                       </text>
