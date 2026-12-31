@@ -55,6 +55,7 @@ export interface SimulatorStore {
   showZones: boolean;
   showOpponent: boolean;
   showTrails: boolean;
+  showOiOverlay: boolean;
 
   selectedSlotIndex: number | null;
   editingSlotIndex: number | null;
@@ -97,6 +98,7 @@ export interface SimulatorStore {
   toggleZones: () => void;
   toggleOpponent: () => void;
   toggleTrails: () => void;
+  toggleOiOverlay: () => void;
 
   setMentality: (m: MentalityLevel) => void;
   patchInPossession: (patch: Partial<InPossessionInstructions>) => void;
@@ -153,6 +155,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   showZones: true,
   showOpponent: true,
   showTrails: true,
+  showOiOverlay: true,
 
   selectedSlotIndex: null,
   editingSlotIndex: null,
@@ -335,6 +338,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   toggleZones: () => set((s) => ({ showZones: !s.showZones })),
   toggleOpponent: () => set((s) => ({ showOpponent: !s.showOpponent })),
   toggleTrails: () => set((s) => ({ showTrails: !s.showTrails })),
+  toggleOiOverlay: () => set((s) => ({ showOiOverlay: !s.showOiOverlay })),
 
   setMentality: (mentality) =>
     set((s) => ({
@@ -447,9 +451,12 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     set((s) => ({
       boardMode: 'simulate',
       activeStudyPhase: phase,
-      // If user clicks ④ 转换防守 while in 'attack' (9-step attack only), switch to 'phase' so OOP defense plays immediately
+      // Separate OOP chapters (④ 转换 / ⑤ 我方高压) always switch cleanly into single-phase study mode!
       simLoopMode:
-        phase === 'oop-transition' && s.simLoopMode === 'attack' ? 'phase' : s.simLoopMode,
+        (phase === 'oop-transition' || phase === 'our-high-press') && s.simLoopMode !== 'phase'
+          ? 'phase'
+          : s.simLoopMode,
+      isPlaying: phase === 'our-high-press' ? false : s.isPlaying,
       seekPhaseRequest: { phase, nonce: (s.seekPhaseRequest?.nonce ?? 0) + 1 },
     })),
 

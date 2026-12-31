@@ -6,7 +6,10 @@ import {
   CheckCircle2,
   Compass,
   Crosshair,
+  Eye,
+  EyeOff,
   Lightbulb,
+  ShieldCheck,
   SlidersHorizontal,
   Zap,
 } from 'lucide-react';
@@ -19,8 +22,10 @@ import {
 import {
   BLOCK_HEIGHT_META,
   buildDynamicMatchupBrief,
+  computeOopSolidity,
   getSchemesForOpponent,
   isBackFiveOpponent,
+  OI_MECHANICS_GUIDE,
 } from '../data/modernPressing';
 import { OPPONENT_FORMATIONS } from '../data/opponents';
 import { PRESTON_TACTICS } from '../data/prestonTactics';
@@ -157,8 +162,11 @@ export const MatchupPanel: React.FC = () => {
   const highPressScheme = useSimulatorStore((s) => s.highPressScheme);
   const autoAdaptOpponent = useSimulatorStore((s) => s.autoAdaptOpponent);
   const lastAutoAdaptedKey = useSimulatorStore((s) => s.lastAutoAdaptedKey);
+  const showOiOverlay = useSimulatorStore((s) => s.showOiOverlay);
   const setOpponentBlock = useSimulatorStore((s) => s.setOpponentBlock);
   const setHighPressScheme = useSimulatorStore((s) => s.setHighPressScheme);
+  const toggleOiOverlay = useSimulatorStore((s) => s.toggleOiOverlay);
+  const jumpToPhase = useSimulatorStore((s) => s.jumpToPhase);
   const applyQuickMatchupCounter = useSimulatorStore((s) => s.applyQuickMatchupCounter);
 
   const [rightTab, setRightTab] = useState<RightTab>('plan');
@@ -168,6 +176,10 @@ export const MatchupPanel: React.FC = () => {
   const brief = useMemo(
     () => buildDynamicMatchupBrief(opponentId, opponentBlock, highPressScheme),
     [opponentId, opponentBlock, highPressScheme]
+  );
+  const oopSolidity = useMemo(
+    () => computeOopSolidity(tactic, opponentId),
+    [tactic, opponentId]
   );
   const shapeInfo = useMemo(() => describeDynamicAttackShape(tactic), [tactic]);
   const auditIssues = useMemo(() => auditTactic(tactic, opponentId), [tactic, opponentId]);
@@ -477,6 +489,40 @@ export const MatchupPanel: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              {/* Honest Positional-Defense Solidity Audit + One-Click Our 5-2-3 High-Press Drill */}
+              <div className="rounded-xl bg-[#f3f6fa] border border-[#c3d3e3] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#1e3a5f]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
+                    <span>阵地防守稳固度 · OOP {oopSolidity.formationCode}</span>
+                  </span>
+                  <span
+                    className={`font-display px-1.5 py-0.5 rounded text-[11px] font-extrabold text-white whitespace-nowrap ${
+                      oopSolidity.level === '极稳'
+                        ? 'bg-[#047857]'
+                        : oopSolidity.level === '稳固'
+                          ? 'bg-[#1d4ed8]'
+                          : 'bg-[#b45309]'
+                    }`}
+                  >
+                    {oopSolidity.score10.toFixed(1)} · {oopSolidity.level}
+                  </span>
+                </div>
+                <p className="text-[12.5px] font-medium text-[#1f2c36] leading-[1.6]">
+                  <strong className="font-extrabold text-[#1e3a5f]">短板提醒：</strong>
+                  {oopSolidity.weakSpot}
+                </p>
+                <p className="text-[12px] text-[#4b5865] leading-[1.55]">{oopSolidity.upgradeTip}</p>
+                <button
+                  type="button"
+                  onClick={() => jumpToPhase('our-high-press')}
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[11.5px] font-bold cursor-pointer transition-colors"
+                >
+                  <span>观看我方 {oopSolidity.formationCode} 高压逼抢 {opp.label} 演练</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </section>
 
             {/* 3 Elevated Breakdown Cards */}
@@ -578,13 +624,46 @@ export const MatchupPanel: React.FC = () => {
         ) : rightTab === 'oi' ? (
           /* TAB 2: DETAILED FM26 OPPOSITION INSTRUCTIONS (针对性指令 — 贴身/紧逼/铲抢/弱势脚) */
           <div className="space-y-3 animate-fade-slide">
-            <div className="pl-3 border-l-[3px] border-[#2b5b84] space-y-0.5">
-              <div className="text-[11px] font-extrabold text-[#2b5b84] tracking-wide">
-                FM26 赛前针对性指令（OI）· 按位置设置
+            <div className="pl-3 border-l-[3px] border-[#2b5b84] space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold text-[#2b5b84] tracking-wide">
+                  FM26 赛前针对性指令（OI）· 按位置设置
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={showOiOverlay}
+                  onClick={toggleOiOverlay}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold border cursor-pointer transition-colors ${
+                    showOiOverlay
+                      ? 'bg-[#1d4ed8] text-white border-[#1d4ed8]'
+                      : 'bg-[#f6f3ec] text-[#4b5865] border-[#cfc9bc] hover:text-[#142029]'
+                  }`}
+                >
+                  {showOiOverlay ? (
+                    <Eye className="w-3 h-3" aria-hidden="true" />
+                  ) : (
+                    <EyeOff className="w-3 h-3" aria-hidden="true" />
+                  )}
+                  <span>球场标记</span>
+                </button>
               </div>
               <p className="text-[11.5px] text-[#4b5865] leading-snug">
-                在游戏「阵容选择 → 针对性指令 → 位置」页直接对照勾选以下四项，赛中对手换人也会自动继承。
+                在游戏「阵容选择 → 针对性指令 → 位置」页直接对照勾选以下四项；切到「⑤ 高压」或「无球 OOP」即可在球场对手脚下看到实时生效标签。
               </p>
+            </div>
+
+            {/* Compact 2x2 Engine Mechanism Guide Explaining What Each OI Actually Does */}
+            <div className="grid grid-cols-2 gap-1.5">
+              {OI_MECHANICS_GUIDE.map((entry) => (
+                <div
+                  key={entry.key}
+                  className="p-2 rounded-lg bg-[#f3f6fa] border border-[#cad7e5] space-y-0.5"
+                >
+                  <div className="text-[11px] font-extrabold text-[#1e3a5f]">{entry.label}</div>
+                  <p className="text-[10.5px] text-[#334155] leading-snug">{entry.effect}</p>
+                  <p className="text-[10px] text-[#92400e] leading-snug">注意：{entry.caution}</p>
+                </div>
+              ))}
             </div>
 
             <div className="space-y-2.5">

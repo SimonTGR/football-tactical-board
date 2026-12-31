@@ -242,6 +242,12 @@ export interface CoverShadowOverlay {
   length?: number;
   halfAngleDeg?: number;
   label?: string;
+  tone?: 'away' | 'home';
+}
+
+export interface PitchOiBadge {
+  awayIdx: number;
+  text: string;
 }
 
 export interface SpaceZoneOverlay {
@@ -249,7 +255,8 @@ export interface SpaceZoneOverlay {
   rx: number;
   ry: number;
   label: string;
-  tone?: 'emerald' | 'amber';
+  tone?: 'emerald' | 'amber' | 'sky';
+  labelPos?: 'center' | 'top' | 'bottom';
 }
 
 export interface SecondaryPassArrow {
@@ -260,14 +267,19 @@ export interface SecondaryPassArrow {
   dashed?: boolean;
 }
 
-export type SimPhaseId = 'buildup' | 'progression' | 'finishing' | 'oop-transition';
+export type SimPhaseId =
+  | 'buildup'
+  | 'progression'
+  | 'finishing'
+  | 'oop-transition'
+  | 'our-high-press';
 
 export interface SimFrame {
   id: string;
   phase: SimPhaseId;
   phaseLabel: string;
-  stepInPhase: number; // 1..3
-  phaseTotalSteps: number; // 3
+  stepInPhase: number; // 1..4
+  phaseTotalSteps: number; // 3 or 4
   liveShapeBadge: string; // e.g. "实时推进态 3-1-5-1"
   restDefenceNote: string; // e.g. "余防 3+1（DLP 单枢轴）"
   durationMs: number;
@@ -280,9 +292,10 @@ export interface SimFrame {
   passArrow?: { from: Point; to: Point; dashed?: boolean; curved?: boolean; stepBadge?: string };
   secondaryArrows?: SecondaryPassArrow[];
   runArrows?: { from: Point; to: Point }[];
-  pressVectors?: { from: Point; to: Point; label?: string }[];
+  pressVectors?: { from: Point; to: Point; label?: string; tone?: 'away' | 'home' }[];
   coverShadows?: CoverShadowOverlay[];
   spaceZones?: SpaceZoneOverlay[];
+  oiBadges?: PitchOiBadge[];
   highlightBoxIndices?: number[];
   pressTarget?: Point;
   isShot?: boolean;

@@ -65,6 +65,8 @@ export const App: React.FC = () => {
         jumpToPhase('finishing');
       } else if (e.key === '4') {
         jumpToPhase('oop-transition');
+      } else if (e.key === '5') {
+        jumpToPhase('our-high-press');
       }
     };
 

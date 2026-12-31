@@ -923,3 +923,243 @@ export function buildDynamicMatchupBrief(
     oppositionInstructions: oi,
   };
 }
+
+// ==================== FM26 OI MECHANICS GUIDE & OOP SOLIDITY AUDIT ====================
+
+export interface OiMechanicEntry {
+  key: 'tightMarking' | 'triggerPress' | 'tackling' | 'showOntoFoot';
+  label: string;
+  effect: string;
+  caution: string;
+}
+
+export const OI_MECHANICS_GUIDE: OiMechanicEntry[] = [
+  {
+    key: 'tightMarking',
+    label: '贴身防守',
+    effect: '对方无球时就提前贴住其接球肩位，限制前腰/单后腰/支点中锋轻松转身接球。',
+    caution: '切忌对速度型边锋或快马前锋开「始终」，否则容易被反跑一脚生吃。',
+  },
+  {
+    key: 'triggerPress',
+    label: '触发紧逼',
+    effect: '球一旦传向该位置球员就立刻发动扑抢，是我方高位逼抢的「点火开关」。',
+    caution: '对多名对手同时拉满容易拉散阵型，建议只点出球枢纽与边线陷阱位。',
+  },
+  {
+    key: 'tackling',
+    label: '铲抢强度',
+    effect: '「凶狠」提升五五开球权断球率与对抗压迫感，打乱对手节拍器出球节奏。',
+    caution: '对手强队过人王多时易吃牌送定位球，领先阶段可改回正常。',
+  },
+  {
+    key: 'showOntoFoot',
+    label: '迫使使用',
+    effect: '强行调整防守站位角度封死惯用脚，把对手赶进弱势脚与我方边线「压迫陷阱」。',
+    caution: '逆足内锋逼向弱势脚（外线）可消内切射门，单后腰逼弱脚可封转移斜传。',
+  },
+];
+
+export interface OopSolidityReport {
+  formationCode: string;
+  score10: number; // e.g. 8.0
+  level: '极稳' | '稳固' | '需警戒' | '偏薄';
+  strengthSummary: string;
+  weakSpot: string;
+  upgradeTip: string;
+}
+
+/**
+ * Honest FM26 Match-Engine & Real-World Solidity Audit of Preston's ACTIVE OOP configuration
+ * against the selected opponent formation (no sugar-coating!).
+ */
+export function computeOopSolidity(
+  tactic: TacticConfig,
+  opponentId: OpponentFormationId
+): OopSolidityReport {
+  const fName = tactic.oopFormationName.split(' ')[0]; // '5-2-3' | '5-2-2-1' | '5-4-1'
+  const oop = tactic.instructions.outOfPossession;
+  const ro = tactic.slots.map((s) => s.oopRole);
+
+  const oppHas3Mid =
+    opponentId === '4-3-3' ||
+    opponentId === '4-4-2-diamond' ||
+    opponentId === '3-5-2' ||
+    opponentId === '5-3-2';
+  const oppHasDual10s =
+    opponentId === '3-4-2-1' || opponentId === '5-2-2-1' || opponentId === '4-2-2-2';
+  const oppHasStrongWings =
+    opponentId === '4-2-3-1' || opponentId === '4-3-3' || opponentId === '5-2-3';
+  const rightUnprotected = ro[8] === 'W' && (ro[9] === 'PFB' || ro[9] === 'PWB');
+  const leftUnprotected = ro[7] === 'W' && (ro[6] === 'PFB' || ro[6] === 'PWB');
+  const hasDoubleCwcb = ro[1] === 'CWCB' && ro[3] === 'CWCB';
+  const hasHoldDm = ro[4] === 'SDM' || ro[5] === 'SDM';
+
+  let score = fName === '5-4-1' ? 8.8 : fName === '5-2-2-1' ? 8.2 : 7.3;
+  const weakSpots: string[] = [];
+  const strengths: string[] = [];
+
+  if (hasDoubleCwcb || (ro[1] === 'CB' && ro[3] === 'CB')) {
+    strengths.push('三中卫五人防线底盘完整，两侧边肋有人兜底');
+    score += 0.3;
+  }
+  if (hasHoldDm) {
+    strengths.push('保留 SDM 屏障腰护住弧顶直塞通道');
+    score += 0.2;
+  }
+  if (oop.pressingTrap === 'outside') {
+    strengths.push('「逼走边路」陷阱把对手赶向边线夹击');
+  }
+
+  if (fName === '5-2-3' && oppHas3Mid) {
+    score -= 1.2;
+    weakSpots.push(`5-2-3 中路双腰直面 ${opponentId} 三中场（天然 2v3 少 1 人），高位第一线被穿透后弧顶容易漏人`);
+  }
+  if (fName === '5-2-3' && rightUnprotected) {
+    score -= oppHasStrongWings ? 0.8 : 0.4;
+    weakSpots.push('右路配置是 W（较少回防）+ PFB（主动上抢），一旦被对手左路打穿身后，需右 CWCB 单人横移补位');
+  }
+  if (fName === '5-2-3' && leftUnprotected) {
+    score -= 0.5;
+    weakSpots.push('左路 W + 压迫型边卫组合回防偏慢，弱侧大范围转移有隐患');
+  }
+  if (fName === '5-2-3' && oppHasDual10s) {
+    score -= 0.5;
+    weakSpots.push(`对手 ${opponentId} 双前腰常驻双肋，易与我方双腰形成 2v2 紧绷局，需要 CWCB 适时前顶`);
+  }
+  if (fName === '5-2-2-1' && oppHasDual10s) {
+    score += 0.4;
+    strengths.push('5-2-2-1 双内收前腰 + 双腰构成中路 4 人盒子，正好锁死双 10 号');
+  }
+  if (fName === '5-4-1' && (opponentId === '4-3-3' || opponentId === '4-2-2-2' || opponentId === '4-2-3-1')) {
+    score += 0.4;
+    strengths.push('双层 5+4 水泥墙把禁区正面与两翼肋部全部填满，容错率最高');
+  }
+  if (oop.lineOfEngagement === 'high' && oop.defensiveLine >= 4) {
+    if (opponentId === '4-2-2-2' || opponentId === '4-3-3') {
+      score -= 0.4;
+      weakSpots.push('高位遭遇线 + 压上防线，遇到快马反击直线打身后时门将 SK 出击容错偏低');
+    }
+  }
+  if (fName === '5-4-1' && weakSpots.length === 0) {
+    weakSpots.push('阵地极稳但前场仅留 COCF 单锋，长时间挨打会降低持球反压能力');
+  }
+  if (fName === '5-2-2-1' && weakSpots.length === 0) {
+    weakSpots.push('边路走廊靠双 HWB + 边腰横补，遇到对手连续叠瓦强吃时需配合「逼走弱脚」OI');
+  }
+  if (weakSpots.length === 0) {
+    weakSpots.push('高位三叉戟一旦体能下降或回防脱节，中场纵深会被对手长传直塞拉长');
+  }
+
+  const clamped = Math.max(4.5, Math.min(9.5, Math.round(score * 10) / 10));
+  const level: OopSolidityReport['level'] =
+    clamped >= 8.5 ? '极稳' : clamped >= 7.5 ? '稳固' : clamped >= 6.4 ? '需警戒' : '偏薄';
+
+  const upgradeTip =
+    fName === '5-2-3' && oppHas3Mid
+      ? `踢 ${opponentId} 打阵地防守时建议切「务实抗强（5-2-2-1）」或将右路 W 改为 TW、PFB 改为 HFB，补强回防稳定性。`
+      : fName === '5-2-3' && rightUnprotected
+        ? '若对手左边锋连续造险，把右前腰无球角色从 W 改为 TW（回追型边锋），或把右边卫 PFB 降为 HFB 即可大幅提升阵地稳固度。'
+        : fName === '5-2-3'
+          ? '当前双翼已配妥防守保护；5-2-3 偏重主动压迫抢开局，体能下降或领先阶段建议切 5-2-2-1 / 5-4-1 锁胜。'
+          : fName === '5-2-2-1'
+            ? '阵地平衡度最佳；如需反抢抢开局可切 5-2-3 高位逼抢，守领先直接切 5-4-1。'
+            : '5-4-1 阵地铁桶非常牢固，配合对核心出球手的「迫使弱势脚」OI 即可稳守反击。';
+
+  return {
+    formationCode: fName,
+    score10: clamped,
+    level,
+    strengthSummary: strengths[0] ?? '五后卫防线基础人数充足，禁区正面防空稳健',
+    weakSpot: weakSpots[0],
+    upgradeTip,
+  };
+}
+
+/**
+ * Maps concise OI pitch badges directly onto exact opponent player indices
+ * so the user sees opposition instructions working LIVE on the 2D board!
+ */
+export function resolveOpponentOiBadges(
+  opponentId: OpponentFormationId
+): { awayIdx: number; text: string }[] {
+  switch (opponentId) {
+    case '4-2-3-1':
+      return [
+        { awayIdx: 8, text: '贴·逼·弱' }, // AM
+        { awayIdx: 5, text: '紧逼·弱' },  // RDM
+        { awayIdx: 7, text: '逼·弱脚' },  // RW
+        { awayIdx: 9, text: '逼·弱脚' },  // LW
+      ];
+    case '4-3-3':
+      return [
+        { awayIdx: 5, text: '贴·逼·弱' }, // single DM
+        { awayIdx: 6, text: '紧逼·凶' },  // RCM
+        { awayIdx: 8, text: '禁贴·逼弱' }, // RW
+        { awayIdx: 9, text: '禁贴·逼弱' }, // LW
+      ];
+    case '4-4-2':
+      return [
+        { awayIdx: 5, text: '紧逼·弱' },  // RM
+        { awayIdx: 6, text: '紧逼·凶' },  // RCM
+        { awayIdx: 10, text: '贴防·弱' }, // TF
+      ];
+    case '4-4-2-diamond':
+      return [
+        { awayIdx: 8, text: '贴·逼·凶' }, // AM tip
+        { awayIdx: 5, text: '紧逼·弱' },  // single DM
+        { awayIdx: 1, text: '紧逼·弱' },  // RB
+        { awayIdx: 4, text: '紧逼·弱' },  // LB
+      ];
+    case '4-1-4-1':
+      return [
+        { awayIdx: 5, text: '紧逼·弱' },  // SDM
+        { awayIdx: 6, text: '逼·弱脚' },  // RM
+        { awayIdx: 10, text: '贴防·弱' }, // CFD
+      ];
+    case '4-2-2-2':
+      return [
+        { awayIdx: 7, text: '贴·逼·弱' }, // RAM
+        { awayIdx: 8, text: '贴·逼·弱' }, // LAM
+        { awayIdx: 9, text: '禁贴·弱' },  // RST
+      ];
+    case '3-4-2-1':
+      return [
+        { awayIdx: 4, text: '紧逼·弱' },  // RWB
+        { awayIdx: 7, text: '紧逼·弱' },  // LWB
+        { awayIdx: 8, text: '贴·逼·凶' }, // RAM
+        { awayIdx: 9, text: '贴·逼·凶' }, // LAM
+      ];
+    case '3-5-2':
+      return [
+        { awayIdx: 4, text: '紧逼·弱' },  // RWB
+        { awayIdx: 8, text: '紧逼·弱' },  // LWB
+        { awayIdx: 5, text: '紧逼·弱' },  // DM
+      ];
+    case '5-2-3':
+      return [
+        { awayIdx: 6, text: '紧逼·凶' },  // RDM
+        { awayIdx: 8, text: '禁贴·逼弱' }, // RW
+        { awayIdx: 9, text: '禁贴·逼弱' }, // LW
+        { awayIdx: 1, text: '紧逼·弱' },  // RWB
+      ];
+    case '5-2-2-1':
+      return [
+        { awayIdx: 8, text: '贴·逼·凶' }, // RAM
+        { awayIdx: 9, text: '贴·逼·凶' }, // LAM
+        { awayIdx: 6, text: '紧逼·弱' },  // RDM
+      ];
+    case '5-3-2':
+      return [
+        { awayIdx: 1, text: '紧逼·弱' },  // RWB
+        { awayIdx: 7, text: '紧逼·弱' },  // DM
+        { awayIdx: 9, text: '贴防·弱' },  // RST
+      ];
+    case '5-4-1':
+      return [
+        { awayIdx: 10, text: '贴·凶·弱' }, // lone ST
+        { awayIdx: 6, text: '紧逼·弱' },   // RM
+        { awayIdx: 3, text: '紧逼·弱' },   // CCB
+      ];
+  }
+}

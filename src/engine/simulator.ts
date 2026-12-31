@@ -1,4 +1,4 @@
-import { HIGH_PRESS_SCHEMES } from '../data/modernPressing';
+import { HIGH_PRESS_SCHEMES, isBackFiveOpponent, resolveOpponentOiBadges } from '../data/modernPressing';
 import { OPPONENT_FORMATIONS } from '../data/opponents';
 import type {
   CoverShadowOverlay,
@@ -15,10 +15,11 @@ import type {
 import { clamp01, easeInOutCubic, lerpPoint } from './pitchCoords';
 
 export const SIM_PHASES: { id: SimPhaseId; label: string; short: string; topic: string }[] = [
-  { id: 'buildup', label: '① 后场破逼抢', short: '① 出球', topic: '① 后场破逼抢：破解第一道逼抢与制造自由人' },
-  { id: 'progression', label: '② 中场变阵推进', short: '② 推进', topic: '② 中场变阵推进：角色驱动动态阵型演化与破中场' },
-  { id: 'finishing', label: '③ 进攻三区破阵地', short: '③ 破阵', topic: '③ 进攻三区破阵地：五走廊渗透、牵制与门前终结' },
-  { id: 'oop-transition', label: '④ 丢球转换防守', short: '④ 转换', topic: '④ 丢球转换防守：反抢/重整、五后卫落位与陷阱' },
+  { id: 'buildup', label: '① 后场破逼抢', short: '①出球', topic: '① 后场破逼抢：破解第一道逼抢与制造自由人' },
+  { id: 'progression', label: '② 中场变阵推进', short: '②推进', topic: '② 中场变阵推进：角色驱动动态阵型演化与破中场' },
+  { id: 'finishing', label: '③ 进攻三区破阵地', short: '③破阵', topic: '③ 进攻三区破阵地：五走廊渗透、牵制与门前终结' },
+  { id: 'oop-transition', label: '④ 丢球转换防守', short: '④转换', topic: '④ 丢球转换防守：反抢/重整、五后卫落位与陷阱' },
+  { id: 'our-high-press', label: '⑤ 我方高压逼抢', short: '⑤高压', topic: '⑤ 我方 OOP 高压逼抢：演练 5-2-3 怎么逼抢对手门球、诱入陷阱与 OI 生效' },
 ];
 
 /**
@@ -2324,6 +2325,11 @@ export function buildSimulationFrames(
         ball: { x: 0.78, y: 0.46 },
         passArrow: { from: oopMidBall, to: { x: 0.78, y: 0.46 }, dashed: true },
         pressTarget: { x: 0.78, y: 0.46 },
+        spaceZones:
+          ro[8] === 'W' && (ro[9] === 'PFB' || ro[9] === 'PWB')
+            ? [{ center: { x: 0.86, y: 0.31 }, rx: 0.09, ry: 0.075, label: '右 W+PFB 警戒', tone: 'amber' }]
+            : undefined,
+        oiBadges: resolveOpponentOiBadges(opponentId),
       },
       {
         id: 'd3',
@@ -2335,13 +2341,15 @@ export function buildSimulationFrames(
         restDefenceNote: `前场 ${ro[10]} 随时接应快反`,
         durationMs: dur(1850),
         commentary: `第 3 步（抢断转攻）：右侧 ${ro[9]} 与 ${ro[5]} 边路夹击夺回球权，前场 ${ro[10]} 即刻触发下一波攻势！`,
-        subHint: `单章精研模式会持续循环当前章节，或点左下角切「全程连播」连贯观看全流程`,
+        subHint: `点击「⑤ 高压」可切换演练我方 OOP 阵型如何主动高位逼抢 ${opp.label} 门球出球`,
         isOopPhase: true,
         homePos: d3Home,
         awayPos: d3Away,
         ball: trapBall,
         pressTarget: trapBall,
+        oiBadges: resolveOpponentOiBadges(opponentId),
       },
+      ...buildOurHighPressFrames(tactic, opponentId, dur),
     ];
   }
 
@@ -2635,12 +2643,685 @@ export function buildSimulationFrames(
       restDefenceNote: `前场 ${ro[10]} 随时接应快反`,
       durationMs: dur(1850),
       commentary: `第 3 步（抢断转攻）：右侧 ${ro[9]} 与 ${ro[5]} 边路夹击夺回球权，前场 ${ro[10]} 即刻触发下一波攻势！`,
-      subHint: `单章精研模式会持续循环当前章节，或点左下角切「全程连播」连贯观看 12 步全流程`,
+      subHint: `点击「⑤ 高压」可切换演练我方 OOP 阵型如何主动高位逼抢 ${opp.label} 门球出球`,
       isOopPhase: true,
       homePos: d3Home,
       awayPos: d3Away,
       ball: trapBall,
       pressTarget: trapBall,
+      oiBadges: resolveOpponentOiBadges(opponentId),
+    },
+    ...buildOurHighPressFrames(tactic, opponentId, dur),
+  ];
+}
+
+/**
+ * Builds 4 smooth, zero-teleport, exact-ball-target 2D frames choreographing
+ * OUR OOP 5-2-3 / 5-2-2-1 / 5-4-1 High Press against ALL 12 opponent formations' goal-kick buildup!
+ * Uses sky-blue home Cover Shadows (tone: 'home'), live OI badges, and honest vulnerability overlays
+ * (e.g., 2v3 central midfield risk vs 4-3-3, W+PFB right-flank exposure).
+ */
+function buildOurHighPressFrames(
+  tactic: TacticConfig,
+  opponentId: OpponentFormationId,
+  dur: (ms: number) => number
+): SimFrame[] {
+  const opp = OPPONENT_FORMATIONS[opponentId];
+  const ro = tactic.slots.map((s) => s.oopRole);
+  const fCode = tactic.oopFormationName.split(' ')[0];
+  const oiBadges = resolveOpponentOiBadges(opponentId);
+  const isBack5 = isBackFiveOpponent(opponentId);
+  const isSinglePivot4 = opponentId === '4-3-3' || opponentId === '4-1-4-1';
+  const isDualFront4 =
+    opponentId === '4-4-2' || opponentId === '4-4-2-diamond' || opponentId === '4-2-2-2';
+  const isThreeMid =
+    opponentId === '4-3-3' ||
+    opponentId === '4-4-2-diamond' ||
+    opponentId === '3-5-2' ||
+    opponentId === '5-3-2';
+  const rightExposure = fCode === '5-2-3' && ro[8] === 'W' && (ro[9] === 'PFB' || ro[9] === 'PWB');
+
+  const movePts = (base: Point[], overrides: Record<number, Point>): Point[] =>
+    base.map((pt, idx) => overrides[idx] ?? pt);
+
+  const blueShadow = (
+    hPts: Point[],
+    aPts: Point[],
+    homeIdx: number,
+    awayTargetIdx: number,
+    label: string,
+    length = 0.165,
+    halfAngleDeg = 18
+  ): CoverShadowOverlay => ({
+    from: hPts[homeIdx],
+    toward: aPts[awayTargetIdx],
+    length,
+    halfAngleDeg,
+    label,
+    tone: 'home',
+  });
+
+  // Base Opponent Buildup Positions (top of pitch, y=0.92 own goal down to y=0.35 strikers)
+  const buildAway = (overrides: Record<number, Point>): Point[] =>
+    movePts(
+      opp.players.map((p) => p.basePos),
+      overrides
+    );
+
+  if (isBack5) {
+    // ==================== ARCHETYPE 4: VS 3-BACK / 5-BACK (MIRROR 3v3 HIGH PRESS!) ====================
+    const rcbIdx = opponentId === '3-4-2-1' || opponentId === '3-5-2' ? 1 : 2;
+    const ccbIdx = opponentId === '3-4-2-1' || opponentId === '3-5-2' ? 2 : 3;
+    const lcbIdx = opponentId === '3-4-2-1' || opponentId === '3-5-2' ? 3 : 4;
+    const rwbIdx = opponentId === '3-4-2-1' || opponentId === '3-5-2' ? 4 : 1;
+    const lwbIdx =
+      opponentId === '3-4-2-1' ? 7 : opponentId === '3-5-2' ? 8 : 5;
+    const rdmIdx = opponentId === '3-4-2-1' ? 5 : opponentId === '5-3-2' ? 6 : opponentId === '3-5-2' ? 6 : opponentId === '5-4-1' ? 7 : 6;
+    const ldmIdx = opponentId === '3-4-2-1' ? 6 : opponentId === '5-3-2' ? 8 : opponentId === '3-5-2' ? 7 : opponentId === '5-4-1' ? 8 : 7;
+
+    const a1 = buildAway({
+      0: { x: 0.50, y: 0.925 },
+      [rcbIdx]: { x: 0.25, y: 0.82 },
+      [ccbIdx]: { x: 0.50, y: 0.805 },
+      [lcbIdx]: { x: 0.75, y: 0.82 },
+      [rwbIdx]: { x: 0.12, y: 0.66 },
+      [lwbIdx]: { x: 0.88, y: 0.66 },
+      [rdmIdx]: { x: 0.38, y: 0.66 },
+      [ldmIdx]: { x: 0.62, y: 0.66 },
+    });
+    const h1: Point[] = [
+      { x: 0.50, y: 0.14 }, // 0 SK
+      { x: 0.30, y: 0.36 }, // 1 CWCB
+      { x: 0.50, y: 0.33 }, // 2 SCB
+      { x: 0.70, y: 0.36 }, // 3 CWCB
+      { x: 0.38, y: 0.57 }, // 4 SDM
+      { x: 0.62, y: 0.57 }, // 5 PDM
+      { x: 0.11, y: 0.49 }, // 6 HFB (matches opponent RWB cleanly with breathing room)
+      { x: 0.29, y: 0.73 }, // 7 TW (ready to arc onto RCB!)
+      { x: 0.71, y: 0.73 }, // 8 W (pins LCB)
+      { x: 0.89, y: 0.49 }, // 9 PFB (matches opponent LWB cleanly with breathing room)
+      { x: 0.56, y: 0.845 }, // 10 CFD curves GK sealing LCB!
+    ];
+
+    const a2 = movePts(a1, { [rwbIdx]: { x: 0.11, y: 0.64 }, [rdmIdx]: { x: 0.39, y: 0.65 } });
+    const h2 = movePts(h1, {
+      7: { x: 0.30, y: 0.77 },  // TW curves inside-out onto RCB, shadow seals RDM!
+      10: { x: 0.50, y: 0.815 }, // CFD holds central pass back to GK/CCB
+      4: { x: 0.37, y: 0.60 },   // SDM steps up onto RDM
+      6: { x: 0.13, y: 0.59 },   // HFB closes RWB gap
+    });
+
+    const a3 = movePts(a2, { [rwbIdx]: { x: 0.12, y: 0.61 }, [rcbIdx]: { x: 0.23, y: 0.81 } });
+    const h3 = movePts(h2, {
+      6: { x: 0.15, y: 0.565 },  // HFB jumps right onto RWB touchline trap!
+      7: { x: 0.22, y: 0.70 },   // TW closes back from above (sandwich!)
+      4: { x: 0.32, y: 0.585 },  // SDM seals inside pass!
+      1: { x: 0.23, y: 0.40 },   // CWCB slides left protecting flank!
+    });
+
+    const a4 = movePts(a3, { [rwbIdx]: { x: 0.14, y: 0.60 } });
+    const h4 = movePts(h3, {
+      7: { x: 0.18, y: 0.655 },  // TW steals ball in sandwich!
+      10: { x: 0.44, y: 0.84 },  // CFD darts behind RCB/CCB gap!
+      8: { x: 0.67, y: 0.80 },   // W sprints into weak-side box channel!
+    });
+
+    return [
+      {
+        id: 'ohp1',
+        phase: 'our-high-press',
+        phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+        stepInPhase: 1,
+        phaseTotalSteps: 4,
+        liveShapeBadge: `镜像 3v3 起手 · 诱导分右路`,
+        restDefenceNote: `${ro[10]} 斜压封左中卫`,
+        durationMs: dur(1750),
+        commentary: `第 1 步（镜像对位起手）：我方前场三叉戟（${ro[7]}/${ro[10]}/${ro[8]}）天然 3v3 贴防对手三中卫！${ro[10]} 斜压 GK 并影子封死左中卫，逼球发向右中卫`,
+        subHint: `蓝色扇形 = 我方逼抢影子（区别于对手红影）；小徽章 = 针对性 OI 实时生效位置`,
+        isOopPhase: true,
+        homePos: h1,
+        awayPos: a1,
+        ball: a1[0],
+        passArrow: { from: a1[0], to: a1[rcbIdx] },
+        pressVectors: [{ from: h1[10], to: a1[0], tone: 'home' }],
+        coverShadows: [blueShadow(h1, a1, 10, lcbIdx, '封 LCB', 0.16, 17)],
+        oiBadges,
+      },
+      {
+        id: 'ohp2',
+        phase: 'our-high-press',
+        phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+        stepInPhase: 2,
+        phaseTotalSteps: 4,
+        liveShapeBadge: `${ro[7]} 弧线内压 · 封死中路出球`,
+        restDefenceNote: isThreeMid ? '注意：中场 2v3 警戒弧顶' : '双腰 1v1 贴死出球点',
+        durationMs: dur(1800),
+        commentary: `第 2 步（封死中路诱入边线）：球到对手右中卫，我方 ${ro[7]} 从内侧弧线扑抢并用影子切断回传后腰路线，逼对手只能塞给边线翼卫！`,
+        subHint: `OI「触发紧逼 + 逼走弱脚」已把对手出球角度锁死在边线通道`,
+        isOopPhase: true,
+        homePos: h2,
+        awayPos: a2,
+        ball: a2[rcbIdx],
+        pressVectors: [{ from: h1[7], to: h2[7], tone: 'home' }],
+        coverShadows: [blueShadow(h2, a2, 7, rdmIdx, '封中路腰', 0.16, 18)],
+        spaceZones: [
+          { center: { x: 0.13, y: 0.62 }, rx: 0.08, ry: 0.095, label: '边线压迫陷阱', tone: 'sky', labelPos: 'bottom' },
+          ...(isThreeMid
+            ? [{ center: { x: 0.50, y: 0.62 }, rx: 0.085, ry: 0.06, label: '2v3 中场警戒', tone: 'amber' as const, labelPos: 'bottom' as const }]
+            : []),
+        ],
+        oiBadges,
+      },
+      {
+        id: 'ohp3',
+        phase: 'our-high-press',
+        phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+        stepInPhase: 3,
+        phaseTotalSteps: 4,
+        liveShapeBadge: `边线陷阱关门 · 三人围猎翼卫`,
+        restDefenceNote: `${ro[1]} 横滑兜底防直塞`,
+        durationMs: dur(1800),
+        commentary: `第 3 步（陷阱触发）：对手被迫分球边翼卫瞬间，${ro[6]} 正面上顶贴死、${ro[7]} 回撤关门、${ro[4]} 封死横传，三名我方球员形成窒息三角包夹！`,
+        subHint: `压迫陷阱「逼走边路」核心精髓：边线就是我方的第 12 名防守队员`,
+        isOopPhase: true,
+        homePos: h3,
+        awayPos: a3,
+        ball: a3[rwbIdx],
+        passArrow: { from: a2[rcbIdx], to: a3[rwbIdx], stepBadge: '①' },
+        pressVectors: [
+          { from: h2[6], to: h3[6], tone: 'home' },
+          { from: h2[7], to: h3[7], tone: 'home' },
+        ],
+        coverShadows: [blueShadow(h3, a3, 4, rdmIdx, '断横传', 0.14, 17)],
+        spaceZones: [
+          { center: { x: 0.13, y: 0.62 }, rx: 0.085, ry: 0.095, label: '边线绞杀圈', tone: 'emerald', labelPos: 'bottom' },
+        ],
+        oiBadges,
+      },
+      {
+        id: 'ohp4',
+        phase: 'our-high-press',
+        phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+        stepInPhase: 4,
+        phaseTotalSteps: 4,
+        liveShapeBadge: `前场断球 · 3 秒直击三中卫身后`,
+        restDefenceNote: `球距对手球门仅 28 米！`,
+        durationMs: dur(1850),
+        commentary: `第 4 步（断球即杀招）：${ro[7]} 在边线夹击抢断成功！球瞬间落在我方脚下，${ro[10]} 与 ${ro[8]} 同步冲刺对手被打散的三中卫空当！`,
+        subHint: `这就是 5-2-3 高位逼抢对阵三中卫的最大红利：Mirror 3v3 让对手毫无 +1 自由人`,
+        isOopPhase: true,
+        homePos: h4,
+        awayPos: a4,
+        ball: h4[7],
+        passArrow: { from: a3[rwbIdx], to: h4[7], stepBadge: '断' },
+        runArrows: [
+          { from: h4[10], to: { x: 0.44, y: 0.89 } },
+          { from: h4[8], to: { x: 0.66, y: 0.88 } },
+        ],
+        spaceZones: [
+          { center: { x: 0.50, y: 0.84 }, rx: 0.16, ry: 0.06, label: '前场偷袭真空', tone: 'emerald' },
+        ],
+      },
+    ];
+  }
+
+  if (isSinglePivot4) {
+    // ==================== ARCHETYPE 2: VS 4-3-3 / 4-1-4-1 (SEAL SINGLE DM, EXPOSE 2v3 HONESTLY!) ====================
+    const rcbIdx = 2;
+    const lcbIdx = 3;
+    const rbIdx = 1;
+    const dmIdx = 5;
+    const rcmIdx = opponentId === '4-3-3' ? 6 : 7;
+    const lcmIdx = opponentId === '4-3-3' ? 7 : 8;
+
+    const a1 = buildAway({
+      0: { x: 0.50, y: 0.925 },
+      [rbIdx]: { x: 0.13, y: 0.72 },
+      [rcbIdx]: { x: 0.35, y: 0.82 },
+      [lcbIdx]: { x: 0.65, y: 0.82 },
+      4: { x: 0.87, y: 0.72 },
+      [dmIdx]: { x: 0.50, y: 0.68 },
+      [rcmIdx]: { x: 0.31, y: 0.58 },
+      [lcmIdx]: { x: 0.69, y: 0.58 },
+    });
+    const h1: Point[] = [
+      { x: 0.50, y: 0.14 },
+      { x: 0.30, y: 0.36 },
+      { x: 0.50, y: 0.34 },
+      { x: 0.70, y: 0.36 },
+      { x: 0.36, y: 0.52 }, // 4 SDM tracks RCM
+      { x: 0.61, y: 0.51 }, // 5 PDM covers central pocket (2v3!)
+      { x: 0.12, y: 0.52 }, // 6 HFB monitors RB & RW
+      { x: 0.25, y: 0.72 }, // 7 TW ready to press RCB
+      { x: 0.73, y: 0.74 }, // 8 W watches LCB
+      { x: 0.88, y: 0.52 }, // 9 PFB monitors LB & LW
+      { x: 0.50, y: 0.76 }, // 10 CFD anchors right in front of single DM!
+    ];
+
+    const a2 = movePts(a1, { [rbIdx]: { x: 0.12, y: 0.68 } });
+    const h2 = movePts(h1, {
+      7: { x: 0.29, y: 0.79 },   // TW curves outside-in onto RCB blocking RB lane or forcing sideline
+      10: { x: 0.48, y: 0.77 },  // CFD strictly sits in front of DM casting blue shadow!
+      4: { x: 0.32, y: 0.54 },   // SDM jumps slightly onto RCM
+      5: { x: 0.57, y: 0.53 },   // PDM stays cautious centrally!
+      6: { x: 0.13, y: 0.58 },
+    });
+
+    const a3 = movePts(a2, { [rbIdx]: { x: 0.12, y: 0.65 } });
+    const h3 = movePts(h2, {
+      6: { x: 0.15, y: 0.61 },   // HFB jumps RB trap!
+      7: { x: 0.21, y: 0.73 },   // TW sandwiches RB!
+      4: { x: 0.29, y: 0.55 },
+      1: { x: 0.23, y: 0.40 },   // CWCB slides left
+      5: { x: 0.55, y: 0.52 },
+    });
+
+    const a4 = movePts(a3, { [rbIdx]: { x: 0.13, y: 0.64 } });
+    const h4 = movePts(h3, {
+      7: { x: 0.17, y: 0.68 },   // TW wins possession!
+      10: { x: 0.42, y: 0.84 },
+      8: { x: 0.69, y: 0.81 },
+    });
+
+    return [
+      {
+        id: 'ohp1',
+        phase: 'our-high-press',
+        phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+        stepInPhase: 1,
+        phaseTotalSteps: 4,
+        liveShapeBadge: `死锁单后腰 · 诱球走边`,
+        restDefenceNote: '2v3 中场少 1 人 · 必须封死 DM',
+        durationMs: dur(1750),
+        commentary: `第 1 步（切中要害）：对 ${opp.label} 绝不能盲目扑门将！${ro[10]} 站在单后腰 DM 身前用影子彻底掐死总开关，诱迫门将分球边中卫`,
+        subHint: `注意右侧琥珀区：5-2-3 只有双后腰，天然面临对手三中场 2v3 少一人的结构压力`,
+        isOopPhase: true,
+        homePos: h1,
+        awayPos: a1,
+        ball: a1[0],
+        passArrow: { from: a1[0], to: a1[rcbIdx] },
+        pressVectors: [{ from: h1[10], to: a1[dmIdx], tone: 'home' }],
+        coverShadows: [blueShadow(h1, a1, 10, dmIdx, '锁单后腰', 0.15, 18)],
+        spaceZones: [
+          { center: { x: 0.69, y: 0.57 }, rx: 0.08, ry: 0.065, label: '弱侧 2v3 空位', tone: 'amber' },
+        ],
+        oiBadges,
+      },
+      {
+        id: 'ohp2',
+        phase: 'our-high-press',
+        phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+        stepInPhase: 2,
+        phaseTotalSteps: 4,
+        liveShapeBadge: `${ro[7]} 扑抢 · ${ro[10]} 影子死封 DM`,
+        restDefenceNote: 'OI 触发：单后腰「贴·逼·弱」',
+        durationMs: dur(1800),
+        commentary: `第 2 步（锁死中枢逼走边路）：球到右中卫，${ro[7]} 扑抢封死横传，${ro[10]} 继续影子遮死单后腰 DM！${ro[4]} 上顶右侧中场，逼球强行塞向边线 RB`,
+        subHint: rightExposure
+          ? '阵地诚实提醒：右路 W+PFB 组合防守偏激进，弱侧一旦转移必须靠 CWCB 补位'
+          : '双翼卫保持高度警惕，防对手跳过边线直接长传内锋',
+        isOopPhase: true,
+        homePos: h2,
+        awayPos: a2,
+        ball: a2[rcbIdx],
+        pressVectors: [{ from: h1[7], to: h2[7], tone: 'home' }],
+        coverShadows: [blueShadow(h2, a2, 10, dmIdx, '锁单后腰', 0.16, 18)],
+        spaceZones: [
+          { center: { x: 0.12, y: 0.66 }, rx: 0.075, ry: 0.085, label: '边线压迫陷阱', tone: 'sky', labelPos: 'top' },
+          { center: { x: 0.69, y: 0.57 }, rx: 0.08, ry: 0.065, label: '弱侧 2v3 警戒', tone: 'amber', labelPos: 'bottom' },
+        ],
+        oiBadges,
+      },
+      {
+        id: 'ohp3',
+        phase: 'our-high-press',
+        phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+        stepInPhase: 3,
+        phaseTotalSteps: 4,
+        liveShapeBadge: `边路包夹 RB · 严防反击内锋`,
+        restDefenceNote: `${ro[1]} 内收补住肋部`,
+        durationMs: dur(1800),
+        commentary: `第 3 步（陷阱触发）：RB 接球落入边线，${ro[6]} 前冲贴死、${ro[7]} 回夹封死回传，迫使其只能仓促大脚或丢球！`,
+        subHint: `OI 对边锋「禁贴·逼弱」发挥作用：即使被迫长传边锋，我方 CWCB 也有身位不吃生吃`,
+        isOopPhase: true,
+        homePos: h3,
+        awayPos: a3,
+        ball: a3[rbIdx],
+        passArrow: { from: a2[rcbIdx], to: a3[rbIdx], stepBadge: '①' },
+        pressVectors: [
+          { from: h2[6], to: h3[6], tone: 'home' },
+          { from: h2[7], to: h3[7], tone: 'home' },
+        ],
+        coverShadows: [blueShadow(h3, a3, 4, rcmIdx, '断肋塞', 0.14, 17)],
+        spaceZones: [
+          { center: { x: 0.13, y: 0.65 }, rx: 0.08, ry: 0.085, label: '边线绞杀圈', tone: 'emerald', labelPos: 'bottom' },
+        ],
+        oiBadges,
+      },
+      {
+        id: 'ohp4',
+        phase: 'our-high-press',
+        phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+        stepInPhase: 4,
+        phaseTotalSteps: 4,
+        liveShapeBadge: `前场夺球 · 直插边卫身后真空`,
+        restDefenceNote: '一击打穿强队出球线！',
+        durationMs: dur(1850),
+        commentary: `第 4 步（断球快反）：${ro[7]} 在边线夹击抢断成功！此时对手右中卫与单后腰全被拉开，${ro[10]} 与 ${ro[8]} 直接冲刺大门！`,
+        subHint: `若阵地战长时间被对手破掉逼抢，请及时切「务实抗强（5-2-2-1）」补齐中场人数`,
+        isOopPhase: true,
+        homePos: h4,
+        awayPos: a4,
+        ball: h4[7],
+        passArrow: { from: a3[rbIdx], to: h4[7], stepBadge: '断' },
+        runArrows: [
+          { from: h4[10], to: { x: 0.42, y: 0.89 } },
+          { from: h4[8], to: { x: 0.66, y: 0.87 } },
+        ],
+        spaceZones: [
+          { center: { x: 0.35, y: 0.82 }, rx: 0.13, ry: 0.06, label: '边卫身后真空', tone: 'emerald' },
+        ],
+      },
+    ];
+  }
+
+  if (isDualFront4) {
+    // ==================== ARCHETYPE 3: VS 4-4-2 / 4-4-2-DIAMOND / 4-2-2-2 (3v2 AT BACK!) ====================
+    const rcbIdx = 2;
+    const lcbIdx = 3;
+    const rbIdx = 1;
+    const rcmIdx = opponentId === '4-2-2-2' ? 5 : 6;
+
+    const a1 = buildAway({
+      0: { x: 0.50, y: 0.925 },
+      [rbIdx]: { x: 0.14, y: 0.74 },
+      [rcbIdx]: { x: 0.35, y: 0.82 },
+      [lcbIdx]: { x: 0.65, y: 0.82 },
+      4: { x: 0.86, y: 0.74 },
+    });
+    const h1: Point[] = [
+      { x: 0.50, y: 0.14 },
+      { x: 0.31, y: 0.38 },
+      { x: 0.50, y: 0.34 }, // SCB + 2 CWCB = 3v2 against dual strikers!
+      { x: 0.69, y: 0.38 },
+      { x: 0.38, y: 0.56 },
+      { x: 0.62, y: 0.56 },
+      { x: 0.13, y: 0.54 },
+      { x: 0.28, y: 0.73 },
+      { x: 0.72, y: 0.73 },
+      { x: 0.87, y: 0.54 },
+      { x: 0.56, y: 0.845 },
+    ];
+
+    const a2 = movePts(a1, { [rbIdx]: { x: 0.12, y: 0.70 } });
+    const h2 = movePts(h1, {
+      7: { x: 0.30, y: 0.79 },   // TW presses RCB blocking center pass
+      10: { x: 0.50, y: 0.815 }, // CFD cuts switch to LCB
+      4: { x: 0.38, y: 0.60 },
+      6: { x: 0.14, y: 0.59 },
+    });
+
+    const a3 = movePts(a2, { [rbIdx]: { x: 0.12, y: 0.66 } });
+    const h3 = movePts(h2, {
+      6: { x: 0.15, y: 0.61 },
+      7: { x: 0.21, y: 0.73 },
+      4: { x: 0.33, y: 0.58 },
+      1: { x: 0.25, y: 0.41 },
+    });
+
+    const a4 = movePts(a3, { [rbIdx]: { x: 0.14, y: 0.64 } });
+    const h4 = movePts(h3, {
+      7: { x: 0.17, y: 0.68 },
+      10: { x: 0.45, y: 0.84 },
+      8: { x: 0.68, y: 0.81 },
+    });
+
+    return [
+      {
+        id: 'ohp1',
+        phase: 'our-high-press',
+        phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+        stepInPhase: 1,
+        phaseTotalSteps: 4,
+        liveShapeBadge: `后场 3v2 稳兜 · 放心高位逼`,
+        restDefenceNote: '三中卫天然多 1 名自由人！',
+        durationMs: dur(1750),
+        commentary: `第 1 步（最大结构红利）：对手 ${opp.label} 双锋只牵制我方两人，后场三中卫始终坐拥 3v2 +1 优势，前场 ${ro[10]} 放心斜压门将封死左中卫！`,
+        subHint: opponentId === '4-4-2-diamond' ? 'OI 死锁顶端前腰 AM，切断菱形唯一供弹点' : '双中场锁死对手中路传球点，逼球走边线',
+        isOopPhase: true,
+        homePos: h1,
+        awayPos: a1,
+        ball: a1[0],
+        passArrow: { from: a1[0], to: a1[rcbIdx] },
+        pressVectors: [{ from: h1[10], to: a1[0], tone: 'home' }],
+        coverShadows: [blueShadow(h1, a1, 10, lcbIdx, '封 LCB', 0.16, 17)],
+        spaceZones: [
+          { center: { x: 0.50, y: 0.36 }, rx: 0.24, ry: 0.06, label: '后场 3v2 安全优势', tone: 'sky' },
+        ],
+        oiBadges,
+      },
+      {
+        id: 'ohp2',
+        phase: 'our-high-press',
+        phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+        stepInPhase: 2,
+        phaseTotalSteps: 4,
+        liveShapeBadge: `${ro[7]} 扑压 · 逼迫对手长传或走边`,
+        restDefenceNote: isThreeMid ? '注意菱形中路人数密度' : '中路对位紧凑',
+        durationMs: dur(1800),
+        commentary: `第 2 步（封死中路出球）：球到右中卫，${ro[7]} 弧线扑抢用影子封死向中场塞球路线，逼其要么塞边线落入陷阱，要么盲目开大脚送我方三中卫！`,
+        subHint: `即使对手直接起高球找双锋，我方居中 ${ro[2]} + 双侧 ${ro[1]}/${ro[3]} 制空稳吃落点`,
+        isOopPhase: true,
+        homePos: h2,
+        awayPos: a2,
+        ball: a2[rcbIdx],
+        pressVectors: [{ from: h1[7], to: h2[7], tone: 'home' }],
+        coverShadows: [blueShadow(h2, a2, 7, rcmIdx, '封中场', 0.16, 18)],
+        spaceZones: [
+          { center: { x: 0.12, y: 0.66 }, rx: 0.08, ry: 0.09, label: '边线压迫陷阱', tone: 'sky', labelPos: 'bottom' },
+        ],
+        oiBadges,
+      },
+      {
+        id: 'ohp3',
+        phase: 'our-high-press',
+        phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+        stepInPhase: 3,
+        phaseTotalSteps: 4,
+        liveShapeBadge: `边路陷阱关门 · 双人夹击断球`,
+        restDefenceNote: `${ro[1]} 贴防外扩 · 居中 ${ro[2]} 兜底`,
+        durationMs: dur(1800),
+        commentary: `第 3 步（陷阱关门）：球被迫塞给边后卫，${ro[6]} 前冲贴死、${ro[7]} 回撤夹击，对手传球线路彻底归零！`,
+        subHint: `5-2-3 打双锋阵型的高压容错率远高于打 4-3-3`,
+        isOopPhase: true,
+        homePos: h3,
+        awayPos: a3,
+        ball: a3[rbIdx],
+        passArrow: { from: a2[rcbIdx], to: a3[rbIdx], stepBadge: '①' },
+        pressVectors: [
+          { from: h2[6], to: h3[6], tone: 'home' },
+          { from: h2[7], to: h3[7], tone: 'home' },
+        ],
+        coverShadows: [blueShadow(h3, a3, 4, rcmIdx, '断回敲', 0.14, 17)],
+        spaceZones: [
+          { center: { x: 0.13, y: 0.66 }, rx: 0.085, ry: 0.09, label: '边线绞杀圈', tone: 'emerald', labelPos: 'bottom' },
+        ],
+        oiBadges,
+      },
+      {
+        id: 'ohp4',
+        phase: 'our-high-press',
+        phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+        stepInPhase: 4,
+        phaseTotalSteps: 4,
+        liveShapeBadge: `前场断球 · 直击双中卫身后`,
+        restDefenceNote: '后场 3v2 稳如磐石',
+        durationMs: dur(1850),
+        commentary: `第 4 步（就地转化得分机会）：${ro[7]} 断球瞬间，${ro[10]} 与 ${ro[8]} 立刻冲进对方仅剩双中卫的大禁区！`,
+        subHint: `如需更极致的防空与二点保护，中场可把 PDM 改为 SDM 守死弧顶`,
+        isOopPhase: true,
+        homePos: h4,
+        awayPos: a4,
+        ball: h4[7],
+        passArrow: { from: a3[rbIdx], to: h4[7], stepBadge: '断' },
+        runArrows: [
+          { from: h4[10], to: { x: 0.45, y: 0.89 } },
+          { from: h4[8], to: { x: 0.66, y: 0.88 } },
+        ],
+        spaceZones: [
+          { center: { x: 0.50, y: 0.83 }, rx: 0.15, ry: 0.06, label: '快速终结真空', tone: 'emerald' },
+        ],
+      },
+    ];
+  }
+
+  // ==================== ARCHETYPE 1: VS 4-2-3-1 (OUR DEFAULT FLAGSHIP HIGH-PRESS TRAP!) ====================
+  const a1 = buildAway({
+    0: { x: 0.50, y: 0.925 }, // GK
+    1: { x: 0.13, y: 0.72 },  // RB
+    2: { x: 0.34, y: 0.82 },  // RCB
+    3: { x: 0.66, y: 0.82 },  // LCB
+    4: { x: 0.87, y: 0.72 },  // LB
+    5: { x: 0.38, y: 0.66 },  // RDM
+    6: { x: 0.62, y: 0.66 },  // LDM
+    7: { x: 0.21, y: 0.50 },  // RW
+    8: { x: 0.50, y: 0.55 },  // AM (clean gap above SDM!)
+    9: { x: 0.79, y: 0.50 },  // LW
+    10: { x: 0.50, y: 0.41 }, // CFD
+  });
+  const h1: Point[] = [
+    { x: 0.50, y: 0.14 },  // 0 SK
+    { x: 0.30, y: 0.37 },  // 1 CWCB
+    { x: 0.50, y: 0.335 }, // 2 SCB (marks opponent CFD)
+    { x: 0.70, y: 0.37 },  // 3 CWCB
+    { x: 0.44, y: 0.465 }, // 4 SDM (tracks AM cleanly below!)
+    { x: 0.58, y: 0.58 },  // 5 PDM (tracks opponent RDM/LDM)
+    { x: 0.11, y: 0.56 },  // 6 HFB (ready on RB/RW flank)
+    { x: 0.27, y: 0.73 },  // 7 TW (ready to press RCB!)
+    { x: 0.73, y: 0.74 },  // 8 W (screens LCB)
+    { x: 0.89, y: 0.56 },  // 9 PFB (locks LW)
+    { x: 0.56, y: 0.845 }, // 10 CFD curves GK sealing LCB!
+  ];
+
+  const a2 = movePts(a1, { 1: { x: 0.12, y: 0.69 }, 5: { x: 0.37, y: 0.65 } });
+  const h2 = movePts(h1, {
+    7: { x: 0.30, y: 0.785 },  // TW curves inside-out onto RCB, blue shadow cuts off RDM!
+    10: { x: 0.50, y: 0.815 }, // CFD blocks switch back to GK/LCB
+    5: { x: 0.42, y: 0.61 },   // PDM steps up closing RDM!
+    4: { x: 0.49, y: 0.47 },   // SDM stays tight goal-side below AM (clean gap!)
+    6: { x: 0.13, y: 0.60 },   // HFB closes angle toward RB
+  });
+
+  const a3 = movePts(a2, { 1: { x: 0.12, y: 0.66 }, 7: { x: 0.20, y: 0.49 } });
+  const h3 = movePts(h2, {
+    6: { x: 0.15, y: 0.615 },  // HFB jumps RB inside touchline trap!
+    7: { x: 0.21, y: 0.725 },  // TW folds down to sandwich RB!
+    5: { x: 0.34, y: 0.605 },  // PDM blocks square pass into RDM!
+    1: { x: 0.23, y: 0.41 },   // CWCB slides left covering HFB channel!
+  });
+
+  const a4 = movePts(a3, { 1: { x: 0.13, y: 0.64 } });
+  const h4 = movePts(h3, {
+    7: { x: 0.17, y: 0.675 },  // TW wins possession in trap!
+    10: { x: 0.44, y: 0.845 }, // CFD breaks behind dual CBs!
+    8: { x: 0.69, y: 0.805 },  // W darts toward far post!
+  });
+
+  return [
+    {
+      id: 'ohp1',
+      phase: 'our-high-press',
+      phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+      stepInPhase: 1,
+      phaseTotalSteps: 4,
+      liveShapeBadge: `门球诱压 · ${ro[10]} 斜压封 LCB`,
+      restDefenceNote: `${ro[4]} 锁死 AM · ${ro[2]} 盯 CFD`,
+      durationMs: dur(1750),
+      commentary: `第 1 步（我方主动布网）：${ro[10]} 斜线逼向对手 GK 并用蓝色影子封死左中卫 LCB，故意把对手引导向我方左翼 ${ro[7]}+${ro[6]} 强侧陷阱！`,
+      subHint: `小徽章显示正在生效的 OI：AM(贴·逼·弱)、RDM(紧逼·弱)、双边锋(逼·弱脚)`,
+      isOopPhase: true,
+      homePos: h1,
+      awayPos: a1,
+      ball: a1[0],
+      passArrow: { from: a1[0], to: a1[2] },
+      pressVectors: [{ from: h1[10], to: a1[0], tone: 'home' }],
+      coverShadows: [blueShadow(h1, a1, 10, 3, '封 LCB', 0.16, 17)],
+      oiBadges,
+    },
+    {
+      id: 'ohp2',
+      phase: 'our-high-press',
+      phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+      stepInPhase: 2,
+      phaseTotalSteps: 4,
+      liveShapeBadge: `${ro[7]} 内外弧压 · 封死 RDM`,
+      restDefenceNote: rightExposure ? '右路 W+PFB 警戒转移' : '中路防线完整',
+      durationMs: dur(1800),
+      commentary: `第 2 步（封死中路逼向边线）：球到 RCB，我方 ${ro[7]} 弧线扑抢并用影子封死后腰 RDM！${ro[4]} 紧贴 AM 让他转不了身，RCB 被迫向边线 RB 分球！`,
+      subHint: `这就是 4-2-3-1 怕 5-2-3 的原因：前腰 AM 被 SDM 贴死，双后腰之一被 TW 影子切断`,
+      isOopPhase: true,
+      homePos: h2,
+      awayPos: a2,
+      ball: a2[2],
+      pressVectors: [{ from: h1[7], to: h2[7], tone: 'home' }],
+      coverShadows: [blueShadow(h2, a2, 7, 5, '封 RDM', 0.165, 18)],
+      spaceZones: [
+        { center: { x: 0.12, y: 0.67 }, rx: 0.08, ry: 0.09, label: '边线压迫陷阱', tone: 'sky', labelPos: 'bottom' },
+        ...(rightExposure
+          ? [{ center: { x: 0.85, y: 0.44 }, rx: 0.085, ry: 0.08, label: '右路 W+PFB 警戒', tone: 'amber' as const, labelPos: 'bottom' as const }]
+          : []),
+      ],
+      oiBadges,
+    },
+    {
+      id: 'ohp3',
+      phase: 'our-high-press',
+      phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+      stepInPhase: 3,
+      phaseTotalSteps: 4,
+      liveShapeBadge: `边线陷阱关门 · 三人包夹 RB`,
+      restDefenceNote: `${ro[1]} 左滑兜底 · ${ro[4]} 锁 AM`,
+      durationMs: dur(1800),
+      commentary: `第 3 步（陷阱关门）：RB 接球踩进边线陷阱瞬间，${ro[6]} 前冲贴防、${ro[7]} 回撤夹击、${ro[5]} 横移切断向中路回敲线路！`,
+      subHint: `左翼 TW（回追型边锋）+ HFB（固守型边卫）是我方最稳的逼抢黄金一侧`,
+      isOopPhase: true,
+      homePos: h3,
+      awayPos: a3,
+      ball: a3[1],
+      passArrow: { from: a2[2], to: a3[1], stepBadge: '①' },
+      pressVectors: [
+        { from: h2[6], to: h3[6], tone: 'home' },
+        { from: h2[7], to: h3[7], tone: 'home' },
+      ],
+      coverShadows: [blueShadow(h3, a3, 5, 5, '断回敲', 0.14, 17)],
+      spaceZones: [
+        { center: { x: 0.13, y: 0.66 }, rx: 0.085, ry: 0.09, label: '边线绞杀圈', tone: 'emerald', labelPos: 'bottom' },
+      ],
+      oiBadges,
+    },
+    {
+      id: 'ohp4',
+      phase: 'our-high-press',
+      phaseLabel: `⑤ 我方 ${fCode} 高压逼抢`,
+      stepInPhase: 4,
+      phaseTotalSteps: 4,
+      liveShapeBadge: `前场断球 · 2 秒直击双中卫`,
+      restDefenceNote: '我方前场形成 3v2 冲击！',
+      durationMs: dur(1850),
+      commentary: `第 4 步（就地转化致命反击）：${ro[7]} 与 ${ro[6]} 夹击夺球成功！球直接停在对手禁区肋部，${ro[10]} 与 ${ro[8]} 瞬间反跑冲击只剩双中卫的大门！`,
+      subHint: `对比「① 出球」看双方视角：高位逼抢的成败全在于「封死中枢 + 逼走边线陷阱」`,
+      isOopPhase: true,
+      homePos: h4,
+      awayPos: a4,
+      ball: h4[7],
+      passArrow: { from: a3[1], to: h4[7], stepBadge: '断' },
+      runArrows: [
+        { from: h4[10], to: { x: 0.44, y: 0.89 } },
+        { from: h4[8], to: { x: 0.66, y: 0.87 } },
+      ],
+      spaceZones: [
+        { center: { x: 0.50, y: 0.83 }, rx: 0.15, ry: 0.06, label: '前场偷袭真空', tone: 'emerald' },
+      ],
     },
   ];
 }
@@ -2680,7 +3361,7 @@ export function getScopeRange(
     return getPhaseFramesRange(frames, activePhase);
   }
   if (loopMode === 'attack') {
-    // Full uninterrupted attacking progression: ① Build-up -> ② Morph Progression -> ③ Final-Third Goal (frames 0..8)
+    // Full uninterrupted attacking progression: ① Build-up -> ② Morph Progression -> ③ Final-Third Goal
     let endIdx = frames.length - 1;
     for (let i = 0; i < frames.length; i++) {
       if (frames[i].isOopPhase) {
@@ -2690,7 +3371,9 @@ export function getScopeRange(
     }
     return { startIdx: 0, endIdx };
   }
-  return { startIdx: 0, endIdx: frames.length - 1 };
+  // 'full' loop plays ① Build-up -> ② Progression -> ③ Finishing -> ④ OOP Transition (excluding separate ⑤ opponent goal-kick drill!)
+  const { endIdx: oopEnd } = getPhaseFramesRange(frames, 'oop-transition');
+  return { startIdx: 0, endIdx: oopEnd };
 }
 
 export function sampleSimulationAt(

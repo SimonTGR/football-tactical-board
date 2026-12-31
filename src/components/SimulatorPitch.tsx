@@ -7,10 +7,10 @@ import {
   Grid3X3,
   Pause,
   Play,
-  Repeat,
   Route,
 } from 'lucide-react';
 import { getRoleDef } from '../data/fm26Roles';
+import { resolveOpponentOiBadges } from '../data/modernPressing';
 import { OPPONENT_FORMATIONS } from '../data/opponents';
 import { computeArrowHead, normToSvg, PITCH } from '../engine/pitchCoords';
 import {
@@ -39,6 +39,7 @@ export const SimulatorPitch: React.FC = () => {
   const showZones = useSimulatorStore((s) => s.showZones);
   const showOpponent = useSimulatorStore((s) => s.showOpponent);
   const showTrails = useSimulatorStore((s) => s.showTrails);
+  const showOiOverlay = useSimulatorStore((s) => s.showOiOverlay);
   const selectedSlotIndex = useSimulatorStore((s) => s.selectedSlotIndex);
   const isPlaying = useSimulatorStore((s) => s.isPlaying);
   const playbackSpeed = useSimulatorStore((s) => s.playbackSpeed);
@@ -468,7 +469,7 @@ export const SimulatorPitch: React.FC = () => {
             {/* Layer 5: Modern Pressing Overlays (Cover Shadows, Space Zones, Jump Vectors) + Dynamic Pass & Run Arrows */}
             {boardMode === 'simulate' && showTrails && (
               <g className="pointer-events-none">
-                {/* 5A: Cover Shadow Cones (Red Translucent Tactical Wedges Blocking Passing Lanes) */}
+                {/* 5A: Cover Shadow Cones (Red = Opponent Pressing Shadow | Sky-Blue = Our Pressing Shadow) */}
                 {simSample.frame.coverShadows?.map((cs, idx) => {
                   const p0 = normToSvg(cs.from);
                   const pT = normToSvg(cs.toward);
@@ -479,16 +480,22 @@ export const SimulatorPitch: React.FC = () => {
                   const y1 = p0.y + Math.sin(angle - halfRad) * lenPx;
                   const x2 = p0.x + Math.cos(angle + halfRad) * lenPx;
                   const y2 = p0.y + Math.sin(angle + halfRad) * lenPx;
-                  const lx = p0.x + Math.cos(angle) * (lenPx * 0.56);
-                  const ly = p0.y + Math.sin(angle) * (lenPx * 0.56) + 22;
+                  const isHomeShadow = cs.tone === 'home';
+                  const isVerticalDown = isHomeShadow && Math.abs(pT.x - p0.x) < 42;
+                  const lx = isHomeShadow
+                    ? p0.x + Math.cos(angle) * (lenPx * 0.42) + (isVerticalDown ? -48 : 10)
+                    : p0.x + Math.cos(angle) * (lenPx * 0.56);
+                  const ly = isHomeShadow
+                    ? p0.y + Math.sin(angle) * (lenPx * 0.42) + (isVerticalDown ? 6 : -14)
+                    : p0.y + Math.sin(angle) * (lenPx * 0.56) + 22;
                   const lw = cs.label ? Math.max(66, cs.label.length * 11.5 + 14) : 0;
 
                   return (
                     <g key={`shadow-${idx}`}>
                       <path
                         d={`M ${p0.x} ${p0.y} L ${x1} ${y1} Q ${(x1 + x2) / 2 + Math.cos(angle) * 14} ${(y1 + y2) / 2 + Math.sin(angle) * 14} ${x2} ${y2} Z`}
-                        fill="rgba(220, 38, 38, 0.25)"
-                        stroke="rgba(252, 165, 165, 0.85)"
+                        fill={isHomeShadow ? 'rgba(2, 132, 199, 0.28)' : 'rgba(220, 38, 38, 0.25)'}
+                        stroke={isHomeShadow ? 'rgba(186, 230, 253, 0.90)' : 'rgba(252, 165, 165, 0.85)'}
                         strokeWidth={1.8}
                         strokeDasharray="5 4"
                       />
@@ -500,15 +507,15 @@ export const SimulatorPitch: React.FC = () => {
                             width={lw}
                             height={20}
                             rx={10}
-                            fill="rgba(127, 29, 29, 0.90)"
-                            stroke="rgba(254, 202, 202, 0.55)"
+                            fill={isHomeShadow ? 'rgba(12, 74, 110, 0.92)' : 'rgba(127, 29, 29, 0.90)'}
+                            stroke={isHomeShadow ? 'rgba(186, 230, 253, 0.65)' : 'rgba(254, 202, 202, 0.55)'}
                             strokeWidth={1}
                           />
                           <text
                             y={0.6}
                             textAnchor="middle"
                             dominantBaseline="central"
-                            fill="#FEF2F2"
+                            fill={isHomeShadow ? '#E0F2FE' : '#FEF2F2'}
                             fontSize={11}
                             fontWeight={700}
                           >
@@ -526,46 +533,68 @@ export const SimulatorPitch: React.FC = () => {
                   const rx = sz.rx * PITCH.FIELD_W;
                   const ry = sz.ry * PITCH.FIELD_H;
                   const isAmber = sz.tone === 'amber';
+                  const isSky = sz.tone === 'sky';
                   const lw = Math.max(76, sz.label.length * 11.5 + 16);
+                  const labelY =
+                    sz.labelPos === 'top'
+                      ? -ry - 11
+                      : sz.labelPos === 'bottom'
+                        ? ry + 11
+                        : 0;
                   return (
                     <g key={`zone-${idx}`} transform={`translate(${c.x}, ${c.y})`}>
                       <ellipse
                         rx={rx}
                         ry={ry}
-                        fill={isAmber ? 'rgba(250, 204, 21, 0.22)' : 'rgba(52, 211, 153, 0.22)'}
-                        stroke={isAmber ? '#FDE047' : '#6EE7B7'}
+                        fill={
+                          isAmber
+                            ? 'rgba(250, 204, 21, 0.22)'
+                            : isSky
+                              ? 'rgba(56, 189, 248, 0.21)'
+                              : 'rgba(52, 211, 153, 0.22)'
+                        }
+                        stroke={isAmber ? '#FDE047' : isSky ? '#7DD3FC' : '#6EE7B7'}
                         strokeWidth={2.2}
                         strokeDasharray="7 5"
                       />
-                      <rect
-                        x={-lw / 2}
-                        y={-11}
-                        width={lw}
-                        height={22}
-                        rx={11}
-                        fill="rgba(15, 23, 42, 0.88)"
-                        stroke={isAmber ? 'rgba(253, 224, 71, 0.65)' : 'rgba(110, 231, 183, 0.65)'}
-                        strokeWidth={1.1}
-                      />
-                      <text
-                        y={0.6}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fill={isAmber ? '#FEF08A' : '#A7F3D0'}
-                        fontSize={11.5}
-                        fontWeight={700}
-                      >
-                        {sz.label}
-                      </text>
+                      <g transform={`translate(0, ${labelY})`}>
+                        <rect
+                          x={-lw / 2}
+                          y={-11}
+                          width={lw}
+                          height={22}
+                          rx={11}
+                          fill="rgba(15, 23, 42, 0.90)"
+                          stroke={
+                            isAmber
+                              ? 'rgba(253, 224, 71, 0.65)'
+                              : isSky
+                                ? 'rgba(125, 211, 252, 0.72)'
+                                : 'rgba(110, 231, 183, 0.65)'
+                          }
+                          strokeWidth={1.1}
+                        />
+                        <text
+                          y={0.6}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fill={isAmber ? '#FEF08A' : isSky ? '#BAE6FD' : '#A7F3D0'}
+                          fontSize={11.5}
+                          fontWeight={700}
+                        >
+                          {sz.label}
+                        </text>
+                      </g>
                     </g>
                   );
                 })}
 
-                {/* 5C: Opponent Jump-Press / Lateral-Slide Vectors */}
+                {/* 5C: Jump-Press / Lateral-Slide Vectors (Red = Opponent | Sky-Blue = Our Press) */}
                 {simSample.frame.pressVectors?.map((pv, idx) => {
                   const a = normToSvg(pv.from);
                   const b = normToSvg(pv.to);
                   if (Math.hypot(b.x - a.x, b.y - a.y) < 12) return null;
+                  const isHomePv = pv.tone === 'home';
                   const head = computeArrowHead(a.x, a.y, b.x, b.y, 14);
                   const mx = (a.x + b.x) / 2;
                   const my = (a.y + b.y) / 2;
@@ -576,12 +605,12 @@ export const SimulatorPitch: React.FC = () => {
                         y1={a.y}
                         x2={head.shaftEndX}
                         y2={head.shaftEndY}
-                        stroke="#FCA5A5"
+                        stroke={isHomePv ? '#7DD3FC' : '#FCA5A5'}
                         strokeWidth={3.2}
                         strokeDasharray="6 5"
                         strokeLinecap="round"
                       />
-                      <polygon points={head.polygon} fill="#F87171" />
+                      <polygon points={head.polygon} fill={isHomePv ? '#38BDF8' : '#F87171'} />
                       {pv.label && (
                         <g transform={`translate(${mx}, ${my})`}>
                           <rect
@@ -590,13 +619,13 @@ export const SimulatorPitch: React.FC = () => {
                             width={68}
                             height={19}
                             rx={9.5}
-                            fill="rgba(153, 27, 27, 0.9)"
+                            fill={isHomePv ? 'rgba(12, 74, 110, 0.92)' : 'rgba(153, 27, 27, 0.9)'}
                           />
                           <text
                             y={0.6}
                             textAnchor="middle"
                             dominantBaseline="central"
-                            fill="#FEE2E2"
+                            fill={isHomePv ? '#E0F2FE' : '#FEE2E2'}
                             fontSize={10.5}
                             fontWeight={700}
                           >
@@ -809,6 +838,41 @@ export const SimulatorPitch: React.FC = () => {
                       >
                         {op.role}
                       </text>
+                      {showOiOverlay &&
+                        isDisplayingOop &&
+                        (() => {
+                          const badges =
+                            boardMode === 'simulate'
+                              ? simSample.frame.oiBadges
+                              : resolveOpponentOiBadges(opponentId);
+                          const hit = badges?.find((b) => b.awayIdx === i);
+                          if (!hit) return null;
+                          const bw = Math.max(46, hit.text.length * 10.2 + 12);
+                          return (
+                            <g transform="translate(0, -31)">
+                              <rect
+                                x={-bw / 2}
+                                y={-9}
+                                width={bw}
+                                height={18}
+                                rx={9}
+                                fill="rgba(12, 74, 110, 0.94)"
+                                stroke="#7DD3FC"
+                                strokeWidth={1.1}
+                              />
+                              <text
+                                y={0.5}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                fill="#E0F2FE"
+                                fontSize={10}
+                                fontWeight={700}
+                              >
+                                {hit.text}
+                              </text>
+                            </g>
+                          );
+                        })()}
                     </g>
                   );
                 })}
@@ -929,9 +993,9 @@ export const SimulatorPitch: React.FC = () => {
       </div>
 
       {/* Upgraded 3-Mode Transport & Phase Study Bar (完整推进 | 分步精研 | 攻防闭环) */}
-      <div className="glass-dock rounded-2xl px-3 py-1.5 mt-1.5 w-full max-w-[860px] shrink-0 flex flex-col gap-1.5">
-        {/* Row 1: Transport + 3-Mode Animation Switcher + 4 Chapter Buttons + Speed */}
-        <div className="flex items-center gap-1.5 flex-wrap xl:flex-nowrap">
+      <div className="glass-dock rounded-2xl px-2.5 py-1.5 mt-1.5 w-full max-w-[900px] shrink-0 flex flex-col gap-1.5">
+        {/* Row 1: Transport + 3-Mode Animation Switcher + 5 Chapter Buttons + Speed */}
+        <div className="flex items-center gap-1 flex-wrap xl:flex-nowrap">
           {/* Prev / Play-Pause / Next Step Transport */}
           <div className="flex items-center gap-0.5 bg-[#e2dfd7] p-0.5 rounded-lg shrink-0 border border-[#cfc9be]">
             <button
@@ -977,7 +1041,7 @@ export const SimulatorPitch: React.FC = () => {
               aria-pressed={simLoopMode === 'phase'}
               onClick={() => setSimLoopMode('phase')}
               title="锁定当前阶段逐步精研（默认暂停，支持左右箭头逐帧步进）"
-              className={`px-2 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
+              className={`px-1.5 py-1 rounded-md text-[10.5px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
                 simLoopMode === 'phase'
                   ? 'bg-[#047857] text-white shadow-xs'
                   : 'text-[#425269] hover:text-[#14243e]'
@@ -989,8 +1053,8 @@ export const SimulatorPitch: React.FC = () => {
               type="button"
               aria-pressed={simLoopMode === 'attack'}
               onClick={() => setSimLoopMode('attack')}
-              title="从门将出球到破门一气呵成连贯播放（9步完整进攻）"
-              className={`px-2 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
+              title="从门将出球到破门一气呵成连贯播放（完整进攻）"
+              className={`px-1.5 py-1 rounded-md text-[10.5px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
                 simLoopMode === 'attack'
                   ? 'bg-[#14243e] text-white shadow-xs'
                   : 'text-[#425269] hover:text-[#14243e]'
@@ -1002,20 +1066,19 @@ export const SimulatorPitch: React.FC = () => {
               type="button"
               aria-pressed={simLoopMode === 'full'}
               onClick={() => setSimLoopMode('full')}
-              title="连贯播放 12 步完整进攻 + 丢球转换落位闭环"
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
+              title="连贯播放完整进攻 + 丢球转换落位闭环"
+              className={`px-1.5 py-1 rounded-md text-[10.5px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
                 simLoopMode === 'full'
                   ? 'bg-[#1d4ed8] text-white shadow-xs'
                   : 'text-[#425269] hover:text-[#14243e]'
               }`}
             >
-              <Repeat className="w-3 h-3" aria-hidden="true" />
-              <span>攻防闭环</span>
+              攻防闭环
             </button>
           </div>
 
-          {/* 4 Chapter Jump Buttons */}
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0">
+          {/* 5 Chapter Jump Buttons (Zero Clipping!) */}
+          <div className="flex items-center gap-0.5 flex-1 min-w-0 justify-center">
             {SIM_PHASES.map((ph) => {
               const active =
                 boardMode === 'simulate' &&
@@ -1028,9 +1091,9 @@ export const SimulatorPitch: React.FC = () => {
                   type="button"
                   title={ph.topic}
                   onClick={() => jumpToPhase(ph.id)}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  className={`px-1.5 py-1 rounded-lg text-[10.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     active
-                      ? ph.id === 'oop-transition'
+                      ? ph.id === 'oop-transition' || ph.id === 'our-high-press'
                         ? 'bg-[#1d4ed8] text-white shadow-xs'
                         : 'bg-[#047857] text-white shadow-xs'
                       : 'text-[#425269] hover:text-[#14243e] hover:bg-[#e2dfd7]'
@@ -1074,11 +1137,16 @@ export const SimulatorPitch: React.FC = () => {
           </span>
           <span className="font-display text-[11.5px] text-[#14243e] font-extrabold shrink-0 bg-[#e5e1d8] px-2 py-0.5 rounded-md">
             {boardMode === 'simulate'
-              ? simLoopMode === 'phase'
-                ? `第 ${simSample.frame.stepInPhase}/${simSample.frame.phaseTotalSteps} 步`
-                : simLoopMode === 'attack'
-                  ? `推进 ${simSample.frameIndex + 1}/${frames.filter((f) => !f.isOopPhase).length}`
-                  : `${simSample.frameIndex + 1}/${frames.length}`
+              ? (() => {
+                  const sc = getScopeRange(frames, simLoopMode, activeStudyPhase);
+                  const totalInScope = sc.endIdx - sc.startIdx + 1;
+                  const localPos = simSample.frameIndex - sc.startIdx + 1;
+                  return simLoopMode === 'phase'
+                    ? `第 ${simSample.frame.stepInPhase}/${simSample.frame.phaseTotalSteps} 步`
+                    : simLoopMode === 'attack'
+                      ? `推进 ${localPos}/${totalInScope}`
+                      : `闭环 ${localPos}/${totalInScope}`;
+                })()
               : 'STATIC'}
           </span>
         </div>
