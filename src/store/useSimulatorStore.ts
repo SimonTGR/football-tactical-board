@@ -59,6 +59,7 @@ export interface SimulatorStore {
 
   selectedSlotIndex: number | null;
   editingSlotIndex: number | null;
+  editingPhase: 'ip' | 'oop';
 
   // 2D Phase-by-Phase Study Playback State
   isPlaying: boolean;
@@ -108,7 +109,8 @@ export interface SimulatorStore {
   applyQuickMatchupCounter: () => void;
 
   setSelectedSlotIndex: (idx: number | null) => void;
-  setEditingSlotIndex: (idx: number | null) => void;
+  setEditingSlotIndex: (idx: number | null, phase?: 'ip' | 'oop') => void;
+  setEditingPhase: (phase: 'ip' | 'oop') => void;
 
   setIsPlaying: (playing: boolean) => void;
   togglePlaying: () => void;
@@ -159,6 +161,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
 
   selectedSlotIndex: null,
   editingSlotIndex: null,
+  editingPhase: 'ip',
 
   // Default: Paused on Step 1 in 「分步精研」 so user inspects authentic buildup starting positions first!
   isPlaying: false,
@@ -426,7 +429,12 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   },
 
   setSelectedSlotIndex: (selectedSlotIndex) => set({ selectedSlotIndex }),
-  setEditingSlotIndex: (editingSlotIndex) => set({ editingSlotIndex }),
+  setEditingSlotIndex: (editingSlotIndex, phase) =>
+    set({
+      editingSlotIndex,
+      editingPhase: editingSlotIndex === null ? 'ip' : (phase ?? 'ip'),
+    }),
+  setEditingPhase: (editingPhase) => set({ editingPhase }),
 
   setIsPlaying: (isPlaying) => set({ isPlaying }),
   togglePlaying: () =>

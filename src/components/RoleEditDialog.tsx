@@ -28,8 +28,10 @@ const ALL_GROUPS: SlotPositionGroup[] = [
 
 export const RoleEditDialog: React.FC = () => {
   const editingSlotIndex = useSimulatorStore((s) => s.editingSlotIndex);
+  const editingPhase = useSimulatorStore((s) => s.editingPhase);
   const tactic = useSimulatorStore((s) => s.tactic);
   const setEditingSlotIndex = useSimulatorStore((s) => s.setEditingSlotIndex);
+  const setEditingPhase = useSimulatorStore((s) => s.setEditingPhase);
   const updateSlotRole = useSimulatorStore((s) => s.updateSlotRole);
   const updateSlotPI = useSimulatorStore((s) => s.updateSlotPI);
   const notify = useSimulatorStore((s) => s.notify);
@@ -37,20 +39,16 @@ export const RoleEditDialog: React.FC = () => {
   const slot = editingSlotIndex !== null ? tactic.slots[editingSlotIndex] ?? null : null;
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const [phaseTab, setPhaseTab] = useState<'ip' | 'oop'>('ip');
+  const phaseTab = editingPhase;
+  const setPhaseTab = setEditingPhase;
   const [filterGroup, setFilterGroup] = useState<SlotPositionGroup | 'ALL'>('DC');
+  const activePosGroup = slot ? (phaseTab === 'ip' ? slot.ipPosGroup : slot.oopPosGroup) : null;
 
   useEffect(() => {
-    if (slot) {
-      setPhaseTab('ip');
-      setFilterGroup(slot.ipPosGroup);
+    if (activePosGroup) {
+      setFilterGroup(activePosGroup);
     }
-  }, [slot?.id]);
-
-  useEffect(() => {
-    if (!slot) return;
-    setFilterGroup(phaseTab === 'ip' ? slot.ipPosGroup : slot.oopPosGroup);
-  }, [phaseTab, slot]);
+  }, [activePosGroup, slot?.id]);
 
   useEffect(() => {
     const dialog = dialogRef.current;

@@ -912,7 +912,7 @@ export const SimulatorPitch: React.FC = () => {
                     transform={`translate(${pos.x}, ${pos.y})`}
                     onClick={() => {
                       setSelectedSlotIndex(i);
-                      setEditingSlotIndex(i);
+                      setEditingSlotIndex(i, isDisplayingOop ? 'oop' : 'ip');
                     }}
                     role="button"
                     tabIndex={0}
@@ -921,7 +921,7 @@ export const SimulatorPitch: React.FC = () => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         setSelectedSlotIndex(i);
-                        setEditingSlotIndex(i);
+                        setEditingSlotIndex(i, isDisplayingOop ? 'oop' : 'ip');
                       }
                     }}
                     className="cursor-pointer outline-none"

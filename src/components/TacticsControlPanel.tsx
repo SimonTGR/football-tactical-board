@@ -863,7 +863,7 @@ export const TacticsControlPanel: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setSelectedSlotIndex(slot.slotIndex);
-                        setEditingSlotIndex(slot.slotIndex);
+                        setEditingSlotIndex(slot.slotIndex, roleView === 'oop' ? 'oop' : 'ip');
                       }}
                       className={`w-full p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
                         isSelected
