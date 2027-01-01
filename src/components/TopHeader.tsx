@@ -61,8 +61,9 @@ const MiniOpponentThumb: React.FC<{ opp: OpponentFormation; active: boolean }> =
       strokeWidth="0.8"
     />
     {opp.players.map((p) => {
-      const cx = 4 + p.basePos.x * 32;
-      const cy = 6 + (1 - p.basePos.y) * 68;
+      // Standard upright view: GK + back 4/5 at bottom, strikers at top, mirrored x so left/right match
+      const cx = 4 + (1 - p.basePos.x) * 32;
+      const cy = 8 + ((p.basePos.y - 0.44) / 0.52) * 37;
       return (
         <circle
           key={p.id}
