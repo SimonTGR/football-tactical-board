@@ -485,7 +485,13 @@ function syncOopForOpponentIp(
     return;
   }
 
-  if (opponentIpId === '4-3-3') {
+  if (
+    opponentIpId === '4-3-3' ||
+    opponentIpId === '4-4-2-diamond' ||
+    opponentIpId === '3-5-2' ||
+    opponentIpId === '5-3-2'
+  ) {
+    // Against all 3-midfield / diamond shapes, switch OOP from 5-2-3 (2v3 risk) to 5-2-2-1 midfield box!
     copyOopFrom('pne-pragmatic');
   } else if (opponentIpId === '4-2-2-2') {
     copyOopFrom(blockHeight === 'high' ? 'pne-counter' : 'pne-pragmatic');
@@ -500,7 +506,7 @@ function syncOopForOpponentIp(
  *   1. Opponent OOP defensive block / pressing intensity (high / mid / low) & OOP formation
  *   2. Opponent OOP back-line structure (back-4 dual CB vs back-3/5 triple CB)
  *   3. Opponent OOP formation structural weakness (midfield / flanks / single pivot / packed shell / mirror)
- *   4. When opponent IP ≠ OOP, syncs our OOP defense to stop opponentIpId's attacking shape!
+ *   4. Always syncs our OOP defense (single-phase OR dual-phase) to counter opponentIpId's attacking shape!
  */
 export function resolveDynamicMatchupTactic(
   opponentIpId: OpponentFormationId,
@@ -508,14 +514,11 @@ export function resolveDynamicMatchupTactic(
   opponentOopId: OpponentFormationId = opponentIpId
 ): { nextPresetId: TacticPresetId; nextTactic: TacticConfig } {
   const opponentId = opponentOopId;
-  const isSplit = opponentOopId !== opponentIpId;
   const isBack5 = isBackFiveOpponent(opponentId);
   const guide = MATCHUP_GUIDES[opponentId];
 
   const finalize = (nextPresetId: TacticPresetId, nextTactic: TacticConfig) => {
-    if (isSplit) {
-      syncOopForOpponentIp(nextTactic, opponentIpId, blockHeight);
-    }
+    syncOopForOpponentIp(nextTactic, opponentIpId, blockHeight);
     return { nextPresetId, nextTactic };
   };
 
@@ -887,18 +890,22 @@ export function buildDynamicMatchupBrief(
     const defBasePoint = baseGuide.keyPoints.find((k) => k.tag === '防守要点');
     const settledDefTitle = is433
       ? '无球由 5-2-3 改 5-2-2-1：中路 4 人盒子补齐 2v3 少人硬伤'
-      : is4222
-        ? '无球切 5-4-1 压缩纵深，让四人疯抢无球可抢'
-        : is523
-          ? '双 CWCB + 双 HFB 扎紧两翼，扼杀三叉戟叠瓦快反'
-          : defBasePoint?.title ?? '扎紧五后卫防线，严防对手二次转换反击';
+      : isNarrow
+        ? `无球由 5-2-3 改 5-2-2-1：补齐对 ${opp.label} 三中场 2v3 少人硬伤`
+        : is4222
+          ? '无球切 5-4-1 压缩纵深，让四人疯抢无球可抢'
+          : is523
+            ? '双 CWCB + 双 HFB 扎紧两翼，扼杀三叉戟叠瓦快反'
+            : defBasePoint?.title ?? '扎紧五后卫防线，严防对手二次转换反击';
     const settledDefDetail = is433
       ? '对手威胁：5-2-3 只有 2 名后腰直面 4-3-3 三中场（天然 2v3 少人，稳固度仅 5.4），一旦第一道线被过，弧顶直接漏人且双边锋反击极快。\n防守改法：无球由 5-2-3 切至 5-2-2-1，正是「变动 23 项」里改角色最多的原因——左前腰改 TAM 内收 + 左腰 WCDM/右腰 SDM 合成中路 4 人盒子包住三中场；双翼卫全收 HWB + 两侧 CWCB 锁死边锋，留右前腰 COAM 反击。\n指令联动：高位→中位、立刻反抢→重整阵型、防线收缩更多、阻止传中（稳固度升至 8.7 极稳）。'
-      : is4222
-        ? '对手威胁：红牛系四人前压极擅就地二次反抢，丢球瞬间中后场一旦脱节立刻被直塞打穿。\n防守改法：无球直接收缩至 5-4-1 双层低位墙（CB+CCB+CB + 双 HFB + TWM/WOWM），前场单留 COCF 抓反击。\n指令联动：低位遭遇线 + 更加靠后防线 + 重整阵型 + 放任边路传中，保护禁区正面空间。'
-        : is523
-          ? '对手威胁：5-2-3 最犀利的反击源头在双边锋内切与翼卫叠瓦 2v1。\n防守改法：双外侧中卫切补位 CWCB，双边翼卫无球统一落回固守 HFB（右路不再冒进上抢 PFB），SDM + PDM 一屏一压封死弧顶。\n指令联动：无球开启「阻止传中」+ 压迫陷阱「逼走边路」，扼杀边路起球通道。'
-          : `对手威胁：${isBack5 ? '三/五后卫阵型一旦两翼被反击打穿，翼卫身后容易留出大空当。' : '高位逼抢对手极擅就地抢断发起二次反击，禁区弧顶与翼卫身后是首要风险区。'}\n防守改法：${defBasePoint?.detail ?? '丢球后双翼卫迅速落回五后卫，两侧 CWCB 封死直塞通道，SDM + PDM 一屏一压保护弧顶。'}`;
+      : isNarrow
+        ? `对手威胁：5-2-3 只有 2 名后腰直面 ${opp.label} 三中场（天然 2v3 少人），弧顶与中路直塞压力极大。\n防守改法：无球自动切至 5-2-2-1，用左前腰 TAM 内收 + WCDM/SDM 组成中路 4 人盒子封锁中路传导与直塞；双翼卫收 HWB + 两侧 CWCB 兜底。\n指令联动：中位遭遇线 + 重整阵型 + 阻止传中，防线稳固度显著提升。`
+        : is4222
+          ? '对手威胁：红牛系四人前压极擅就地二次反抢，丢球瞬间中后场一旦脱节立刻被直塞打穿。\n防守改法：无球直接收缩至 5-4-1 双层低位墙（CB+CCB+CB + 双 HFB + TWM/WOWM），前场单留 COCF 抓反击。\n指令联动：低位遭遇线 + 更加靠后防线 + 重整阵型 + 放任边路传中，保护禁区正面空间。'
+          : is523
+            ? '对手威胁：5-2-3 最犀利的反击源头在双边锋内切与翼卫叠瓦 2v1。\n防守改法：双外侧中卫切补位 CWCB，双边翼卫无球统一落回固守 HFB（右路不再冒进上抢 PFB），SDM + PDM 一屏一压封死弧顶。\n指令联动：无球开启「阻止传中」+ 压迫陷阱「逼走边路」，扼杀边路起球通道。'
+            : `对手威胁：${isBack5 ? '三/五后卫阵型一旦两翼被反击打穿，翼卫身后容易留出大空当。' : '高位逼抢对手极擅就地抢断发起二次反击，禁区弧顶与翼卫身后是首要风险区。'}\n防守改法：${defBasePoint?.detail ?? '丢球后双翼卫迅速落回五后卫，两侧 CWCB 封死直塞通道，SDM + PDM 一屏一压保护弧顶。'}`;
 
     return applyDualPhaseDefense({
       headline: is4222
@@ -1038,6 +1045,12 @@ export function buildDynamicMatchupBrief(
     opponentId === '4-1-4-1' ||
     opponentId === '3-4-2-1';
 
+  const midIsThreeMid =
+    opponentId === '4-3-3' ||
+    opponentId === '4-4-2-diamond' ||
+    opponentId === '3-5-2' ||
+    opponentId === '5-3-2';
+
   return applyDualPhaseDefense({
     headline: baseGuide.headline,
     midfieldBattle: baseGuide.midfieldBattle,
@@ -1062,8 +1075,14 @@ export function buildDynamicMatchupBrief(
       },
       {
         tag: '防守要点',
-        title: midFirstDefend?.title ?? '平衡余防与两翼保护，遏制对手中位反击',
-        detail: `对手威胁：中位封锁球队擅长断球后直接打我方翼卫身后或中路直塞反击。\n防守改法：${midFirstDefend?.detail ?? '确保转换瞬间五后卫及时回位，封堵中路直塞与边路起球。'}`,
+        title:
+          midIsThreeMid && opponentId !== '4-3-3'
+            ? `无球自动切 5-2-2-1：中路 4 人盒子补齐对 ${opp.label} 三中场 2v3 硬伤`
+            : midFirstDefend?.title ?? '平衡余防与两翼保护，遏制对手中位反击',
+        detail:
+          midIsThreeMid && opponentId !== '4-3-3'
+            ? `对手威胁：5-2-3 双腰直面 ${opp.label} 三中场存在天然 2v3 少人风险，断球反击直塞极危险。\n防守改法：无球自动切至 5-2-2-1（TAM + WCDM/SDM 组成中路 4 人盒子，双翼卫收 HWB + CWCB 兜底）。\n指令联动：中位遭遇线 + 重整阵型 + 阻止传中，优先封死中路渗透。`
+            : `对手威胁：中位封锁球队擅长断球后直接打我方翼卫身后或中路直塞反击。\n防守改法：${midFirstDefend?.detail ?? '确保转换瞬间五后卫及时回位，封堵中路直塞与边路起球。'}`,
       },
     ],
     prestonTip: baseGuide.prestonTip,
