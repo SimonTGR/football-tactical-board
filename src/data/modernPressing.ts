@@ -204,12 +204,12 @@ export function getDefaultBlockForOpponent(id: OpponentFormationId): OpponentBlo
   switch (id) {
     case '4-2-3-1':
     case '4-3-3':
+    case '4-4-2':
     case '4-2-2-2':
     case '3-4-2-1':
     case '5-2-3':
     case '4-4-2-diamond':
       return 'high';
-    case '4-4-2':
     case '3-5-2':
     case '5-2-2-1':
       return 'mid';
