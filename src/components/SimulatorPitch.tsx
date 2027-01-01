@@ -627,28 +627,40 @@ export const SimulatorPitch: React.FC = () => {
                         strokeLinecap="round"
                       />
                       <polygon points={head.polygon} fill={isHomePv ? '#38BDF8' : '#F87171'} />
-                      {pv.label && (
-                        <g transform={`translate(${mx}, ${my})`}>
-                          <rect
-                            x={-34}
-                            y={-9.5}
-                            width={68}
-                            height={19}
-                            rx={9.5}
-                            fill={isHomePv ? 'rgba(12, 74, 110, 0.92)' : 'rgba(153, 27, 27, 0.9)'}
-                          />
-                          <text
-                            y={0.6}
-                            textAnchor="middle"
-                            dominantBaseline="central"
-                            fill={isHomePv ? '#E0F2FE' : '#FEE2E2'}
-                            fontSize={10.5}
-                            fontWeight={700}
-                          >
-                            {pv.label}
-                          </text>
-                        </g>
-                      )}
+                      {pv.label && (() => {
+                        // Place label cleanly outside token lanes so it never collides with IF / BGK discs
+                        const dx = b.x - a.x;
+                        const dy = b.y - a.y;
+                        const labelOffX = pv.label === '扑抢门将' ? -36 : 0;
+                        const labelOffY =
+                          pv.label === '扑抢门将'
+                            ? 22
+                            : Math.abs(dy) < 18 && Math.abs(dx) > 10
+                              ? -20
+                              : 0;
+                        return (
+                          <g transform={`translate(${mx + labelOffX}, ${my + labelOffY})`}>
+                            <rect
+                              x={-34}
+                              y={-9.5}
+                              width={68}
+                              height={19}
+                              rx={9.5}
+                              fill={isHomePv ? 'rgba(12, 74, 110, 0.92)' : 'rgba(153, 27, 27, 0.9)'}
+                            />
+                            <text
+                              y={0.6}
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fill={isHomePv ? '#E0F2FE' : '#FEE2E2'}
+                              fontSize={10.5}
+                              fontWeight={700}
+                            >
+                              {pv.label}
+                            </text>
+                          </g>
+                        );
+                      })()}
                     </g>
                   );
                 })}

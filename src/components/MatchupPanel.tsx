@@ -531,7 +531,13 @@ export const MatchupPanel: React.FC = () => {
                           colonIdx <= 6 &&
                           (para.startsWith('对手机制') ||
                             para.startsWith('脱困要点') ||
-                            para.startsWith('破局核心'));
+                            para.startsWith('破局核心') ||
+                            para.startsWith('对手弱点') ||
+                            para.startsWith('我方改法') ||
+                            para.startsWith('实机提醒') ||
+                            para.startsWith('对手威胁') ||
+                            para.startsWith('防守改法') ||
+                            para.startsWith('指令联动'));
                         return (
                           <p
                             key={pIdx}
@@ -539,7 +545,11 @@ export const MatchupPanel: React.FC = () => {
                           >
                             {hasLead ? (
                               <>
-                                <strong className="font-extrabold text-[#047857]">
+                                <strong
+                                  className={`font-extrabold ${
+                                    isDef ? 'text-[#2b5b84]' : 'text-[#047857]'
+                                  }`}
+                                >
                                   {para.slice(0, colonIdx + 1)}
                                 </strong>
                                 {para.slice(colonIdx + 1)}

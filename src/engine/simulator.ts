@@ -1381,6 +1381,7 @@ export function buildSimulationFrames(
               ry: 0.085,
               label: isMirrorBack5 ? '三中卫身前/结合部' : '高位防线身后空间',
               tone: 'amber',
+              labelPos: 'top',
             },
           ];
 
