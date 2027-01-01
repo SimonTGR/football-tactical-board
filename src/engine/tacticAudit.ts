@@ -262,7 +262,7 @@ export function auditTactic(
       severity: 'error',
       category: '指令冲突',
       title: '低位逼抢 与 立刻反抢 逻辑冲突',
-      detail: '低位铁桶强调保护禁区空间，丢球立刻扑抢会打乱防守链条，建议改为「重整阵型」。',
+      detail: '低位铁桶强调保护禁区空间，丢球立刻扑抢会打乱防守链条，建议改为「重组队形」。',
     });
   }
   if (oop.lineOfEngagement === 'low' && oop.defensiveLine >= 4) {

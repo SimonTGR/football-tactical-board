@@ -1757,12 +1757,12 @@ export function buildSimulationFrames(
         stepInPhase: 1,
         phaseTotalSteps: 3,
         liveShapeBadge: `丢球转换 · 切 ${tactic.oopFormationName.split(' ')[0]}`,
-        restDefenceNote: isCounterPress ? '防守转换：立刻反抢' : '防守转换：重整阵型',
+        restDefenceNote: isCounterPress ? '防守转换：立刻反抢' : '防守转换：重组队形',
         durationMs: dur(1750),
         commentary: `第 1 步（转换瞬间）：全员自动切入 FM26 无球角色，双翼卫（${ro[6]}/${ro[9]}）原位深撤回落五后卫！`,
         subHint: isCounterPress
           ? `已开启「立刻反抢」：近球点 ${ro[5]} 与 ${ro[8]} 前 5 秒就地围抢，迫使对手仓促出球`
-          : `已开启「重整阵型」：优先封死中路直塞走廊，确保五后卫链条完整不失位`,
+          : `已开启「重组队形」：优先封死中路直塞走廊，确保五后卫链条完整不失位`,
         isOopPhase: true,
         homePos: d1Home,
         awayPos: d1Away,
@@ -2059,12 +2059,12 @@ export function buildSimulationFrames(
       stepInPhase: 1,
       phaseTotalSteps: 3,
       liveShapeBadge: `丢球转换 · 切 ${tactic.oopFormationName.split(' ')[0]}`,
-      restDefenceNote: isCounterPress ? '防守转换：立刻反抢' : '防守转换：重整阵型',
+      restDefenceNote: isCounterPress ? '防守转换：立刻反抢' : '防守转换：重组队形',
       durationMs: dur(1750),
       commentary: `第 1 步（转换瞬间）：全员自动切入 FM26 无球角色，双翼卫（${ro[6]}/${ro[9]}）原位深撤回落五后卫！`,
       subHint: isCounterPress
         ? `已开启「立刻反抢」：近球点 ${ro[5]} 与 ${ro[8]} 前 5 秒就地围抢，迫使对手仓促出球`
-        : `已开启「重整阵型」：优先封死中路直塞走廊，确保五后卫链条完整不失位`,
+        : `已开启「重组队形」：优先封死中路直塞走廊，确保五后卫链条完整不失位`,
       isOopPhase: true,
       homePos: d1Home,
       awayPos: d1Away,

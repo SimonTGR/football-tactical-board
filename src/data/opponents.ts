@@ -354,7 +354,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
       { category: '心态', label: '攻守平衡', detail: '防强队三叉戟打反击，稳扎稳打' },
       { category: '持球角色', label: 'BBM → DM · DLF → CHF', detail: '双后腰留守稳固 3-2 余防，CHF 斜插单腰身后' },
       { category: '无球阵型', label: '5-2-2-1（双 CWCB + 双 HWB）', detail: '左腰改 WCDM 补防边路，锁死边锋爆点' },
-      { category: '无球指令', label: '重整阵型 · 收缩更多', detail: '中位逼抢 + 标准防线 + 阻止传中' },
+      { category: '无球指令', label: '重组队形 · 收缩更多', detail: '中位逼抢 + 标准防线 + 阻止传中' },
     ],
     keyPoints: [
       {
@@ -369,7 +369,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
       },
       {
         tag: '角色微调',
-        title: '后防线行为切「收缩更多」+ 重整阵型',
+        title: '后防线行为切「收缩更多」+ 重组队形',
         detail: '放弃盲目高位造越位，让防线提前回撤保护身后，吃下第一波冲击后再用双 10 号反打。',
       },
     ],
@@ -617,7 +617,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
       {
         tag: '防守要点',
         title: '无球 5-4-1 压缩纵深，让疯狗高压无球可抢',
-        detail: '中低位重整阵型 + 后防线「收缩更多」，双腰封死肋部直塞，断球瞬间立刻加快节奏三打三反击。',
+        detail: '中低位重组队形 + 后防线「收缩更多」，双腰封死肋部直塞，断球瞬间立刻加快节奏三打三反击。',
       },
       {
         tag: '角色微调',

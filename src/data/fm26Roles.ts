@@ -1408,7 +1408,7 @@ export const OOP_TI_CARDS: OopTiCardMeta[] = [
     en: 'Defensive Transition',
     defaultValue: 'standard',
     options: [
-      { value: 'regroup', label: '重整阵型' },
+      { value: 'regroup', label: '重组队形' },
       { value: 'standard', label: '标准' },
       { value: 'counter-press', label: '立刻反抢' },
     ],
@@ -1419,9 +1419,9 @@ export const OOP_TI_CARDS: OopTiCardMeta[] = [
     en: 'Tackling',
     defaultValue: 'standard',
     options: [
-      { value: 'stay-on-feet', label: '站位防守' },
+      { value: 'stay-on-feet', label: '动作不要太大' },
       { value: 'standard', label: '标准' },
-      { value: 'get-stuck-in', label: '凶狠铲断' },
+      { value: 'get-stuck-in', label: '凶狠拼抢' },
     ],
   },
   {
