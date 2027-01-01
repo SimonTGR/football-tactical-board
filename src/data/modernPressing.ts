@@ -738,12 +738,12 @@ export function resolveDynamicMatchupTactic(
       ip.attackingWidth = 4;
       ip.progressThrough = 'middle';
     } else if (opponentId === '5-2-2-1') {
-      // Packed middle with dual 10s -> CHF + wide flank switches
+      // Packed middle with dual 10s -> CHF + wide flank switches (balanced runs so SS stays sharp)
       ip.passingDirectness = 2;
       ip.tempo = 3;
       ip.attackingWidth = 5;
       ip.progressThrough = 'flanks';
-      ip.supportingRuns = 'overlap-l';
+      ip.supportingRuns = 'balanced';
       ip.passReception = 'balanced';
     } else {
       // 4-2-3-1 / 4-4-2 / 4-1-4-1: attack between-the-lines through middle with balanced reception

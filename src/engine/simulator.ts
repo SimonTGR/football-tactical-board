@@ -1342,10 +1342,18 @@ export function buildSimulationFrames(
           phaseLabel: '① 后场破逼抢',
           stepInPhase: 1,
           phaseTotalSteps: 4,
-          liveShapeBadge: `门球起手 · 中卫前提 2+1`,
-          restDefenceNote: '弱侧 DM 深留弧顶 · 一上一下',
+          liveShapeBadge: is4231 ? `门球起手 · 中卫前提 2+1` : `门球起手 · 三中卫三角错位`,
+          restDefenceNote: is4231
+            ? '弱侧 DM 深留弧顶 · 一上一下'
+            : opponentId === '4-1-4-1'
+              ? '单锋封右中卫 · 强侧 8 号蓄势'
+              : '双腰平行盯防 · 强侧前腰蓄势',
           durationMs: dur(1700),
-          commentary: `第 1 步（门球起始）：${curverRole} 斜压 ${r[0]} 影子封死 ${shadowCbCode}，迫使球分左路 ${targetCbCode}；对手中后场一上一下保持平衡`,
+          commentary: is4231
+            ? `第 1 步（门球起始）：${curverRole} 斜压 ${r[0]} 影子封死 ${shadowCbCode}，迫使球分左路 ${targetCbCode}；对手中后场一上一下保持平衡`
+            : opponentId === '4-1-4-1'
+              ? `第 1 步（门球起始）：${curverRole} 斜压 ${r[0]} 影子封死 ${shadowCbCode}，迫使球分左路 ${targetCbCode}；对手单后腰留守、两 8 号准备前扑`
+              : `第 1 步（门球起始）：${curverRole} 斜压 ${r[0]} 影子封死 ${shadowCbCode}，迫使球分左路 ${targetCbCode}；对手双腰盯中路、双翼卫顶边线`,
           subHint: startingNote,
           isOopPhase: false,
           homePos: s1Home,
@@ -1362,7 +1370,11 @@ export function buildSimulationFrames(
           stepInPhase: 2,
           phaseTotalSteps: 4,
           liveShapeBadge: `${presserLabel}扑 ${targetCbCode} · 影子封 ${r[4]}`,
-          restDefenceNote: '弱侧留守弧顶不盲目上抢',
+          restDefenceNote: is4231
+            ? '弱侧留守弧顶不盲目上抢'
+            : opponentId === '4-1-4-1'
+              ? '单后腰留守弧顶不盲目上抢'
+              : '双后腰维持平衡不盲目失位',
           durationMs: dur(1800),
           commentary: `第 2 步（触发逼抢）：球到 ${targetCbCode}，对手${presserLabel}弧线逼抢并用影子遮挡 ${r[4]}，封死正面直传腰位线路`,
           subHint: `${presserLabel}离位后中场线前出现接应盲区，${r[8]} 回撤准备打出第三人脱困`,
