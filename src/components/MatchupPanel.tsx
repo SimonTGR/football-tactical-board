@@ -21,12 +21,12 @@ import {
   buildDynamicMatchupBrief,
   computeOopSolidity,
 } from '../data/modernPressing';
-import { OPPONENT_FORMATIONS, OPPONENT_LIST } from '../data/opponents';
+import { OPPONENT_FORMATIONS } from '../data/opponents';
 import { PRESTON_TACTICS } from '../data/prestonTactics';
 import { describeDynamicAttackShape } from '../engine/simulator';
 import { auditTactic } from '../engine/tacticAudit';
 import { buildMatchupKey, useSimulatorStore } from '../store/useSimulatorStore';
-import type { OpponentBlockHeight, OpponentFormationId, TacticConfig } from '../types/fm26';
+import type { OpponentBlockHeight, TacticConfig } from '../types/fm26';
 import { DefenseLineIcon, FootballIcon } from './TacticPhaseIcons';
 
 type RightTab = 'plan' | 'pi' | 'diff';
@@ -156,7 +156,6 @@ export const MatchupPanel: React.FC = () => {
   const opponentBlock = useSimulatorStore((s) => s.opponentBlock);
   const autoAdaptOpponent = useSimulatorStore((s) => s.autoAdaptOpponent);
   const lastAutoAdaptedKey = useSimulatorStore((s) => s.lastAutoAdaptedKey);
-  const setOpponentOopId = useSimulatorStore((s) => s.setOpponentOopId);
   const setOpponentBlock = useSimulatorStore((s) => s.setOpponentBlock);
   const setEditingSlotIndex = useSimulatorStore((s) => s.setEditingSlotIndex);
   const jumpToPhase = useSimulatorStore((s) => s.jumpToPhase);
@@ -247,45 +246,6 @@ export const MatchupPanel: React.FC = () => {
                   <span>防 {oppOop.label}</span>
                 </div>
               )}
-            </div>
-          </div>
-
-          {/* Opponent OOP Dual-Phase Selector (defaults to mirroring IP) */}
-          <div className="pt-1">
-            <div className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-[#ebe7dc] border border-[#d4cec1]">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <label
-                  htmlFor="opp-oop-select"
-                  className="text-[10.5px] font-extrabold text-[#3f4d5b] whitespace-nowrap shrink-0"
-                >
-                  对手无球 OOP
-                </label>
-                {isSplitOpp && (
-                  <button
-                    type="button"
-                    onClick={() => setOpponentOopId(opponentId)}
-                    className="px-1 py-0.5 rounded text-[10px] font-bold text-[#047857] hover:bg-[#047857]/10 whitespace-nowrap cursor-pointer transition-colors"
-                  >
-                    恢复同阵
-                  </button>
-                )}
-              </div>
-              <select
-                id="opp-oop-select"
-                value={opponentOopId}
-                onChange={(e) => setOpponentOopId(e.target.value as OpponentFormationId)}
-                className={`font-display text-[11px] font-extrabold bg-[#fcfbf8] border rounded-md px-1.5 py-0.5 cursor-pointer outline-none focus:ring-1 focus:ring-[#047857] min-w-0 max-w-[148px] ${
-                  isSplitOpp
-                    ? 'border-[#1e293b] text-[#1e293b]'
-                    : 'border-[#cbc5b8] text-[#3f4d5b]'
-                }`}
-              >
-                {OPPONENT_LIST.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.id === opponentId ? `同有球 (${item.label})` : `${item.label} · ${item.styleTag}`}
-                  </option>
-                ))}
-              </select>
             </div>
           </div>
 

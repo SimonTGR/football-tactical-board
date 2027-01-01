@@ -95,6 +95,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const boardMode = useSimulatorStore((s) => s.boardMode);
   const selectPreset = useSimulatorStore((s) => s.selectPreset);
   const setOpponentId = useSimulatorStore((s) => s.setOpponentId);
+  const setOpponentOopId = useSimulatorStore((s) => s.setOpponentOopId);
   const toggleAutoAdaptOpponent = useSimulatorStore((s) => s.toggleAutoAdaptOpponent);
   const setBoardMode = useSimulatorStore((s) => s.setBoardMode);
   const resetCurrentPreset = useSimulatorStore((s) => s.resetCurrentPreset);
@@ -104,17 +105,17 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const resetStaticBoard = useSimulatorStore((s) => s.resetStaticBoard);
   const clearStaticArrows = useSimulatorStore((s) => s.clearStaticArrows);
 
-  const [oppMenuOpen, setOppMenuOpen] = useState(false);
+  const [openOppMenu, setOpenOppMenu] = useState<'ip' | 'oop' | null>(null);
   const oppPickerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!oppMenuOpen) return;
+    if (!openOppMenu) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOppMenuOpen(false);
+      if (e.key === 'Escape') setOpenOppMenu(null);
     };
     const onPointerDown = (e: PointerEvent) => {
       if (oppPickerRef.current && !oppPickerRef.current.contains(e.target as Node)) {
-        setOppMenuOpen(false);
+        setOpenOppMenu(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -123,18 +124,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [oppMenuOpen]);
-
-  /** Always show 3 compact quick opponent slots + 12-formation visual picker so all buttons stay unclipped */
-  const visibleQuickOpponents: OpponentFormationId[] = useMemo(() => {
-    const base: OpponentFormationId[] = ['4-2-3-1', '4-3-3', '5-2-3'];
-    if (base.includes(opponentId)) return base;
-    return [base[0], base[1], opponentId];
-  }, [opponentId]);
+  }, [openOppMenu]);
 
   const activeOpp = OPPONENT_FORMATIONS[opponentId];
   const activeOppOop = OPPONENT_FORMATIONS[opponentOopId];
   const isSplitOpp = opponentOopId !== opponentId;
+  const isPickingOop = openOppMenu === 'oop';
+  const menuSelectedId: OpponentFormationId = isPickingOop ? opponentOopId : opponentId;
   const attackCode = useMemo(
     () => describeDynamicAttackShape(tactic).attackShape.split(' ')[0],
     [tactic]
@@ -286,95 +282,150 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               <span>{autoAdaptOpponent ? '自动适配' : '手动'}</span>
             </button>
 
-            {/* Quick 3 Opponents + 12-Formation Warm Cream Visual Popover Picker */}
+            {/* Unified Dual-Phase Opponent Pickers (IP Attacking & OOP Defending) sharing one visual popover */}
             <div
               ref={oppPickerRef}
               className="relative flex items-center gap-0.5 bg-[#e5e0d5] p-0.5 rounded-lg border border-[#d6d0c4]"
             >
-              <div role="group" aria-label="快捷切换对手阵型" className="flex items-center gap-0.5">
-                {visibleQuickOpponents.map((id) => {
-                  const opp = OPPONENT_FORMATIONS[id];
-                  const active = opponentId === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        setOpponentId(id);
-                        setOppMenuOpen(false);
-                      }}
-                      className={`font-display px-2 py-1 rounded-md text-[11.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
-                        active
-                          ? 'bg-[#1e293b] text-[#faf8f4] shadow-xs'
-                          : 'text-[#4e5b69] hover:text-[#1c252c] hover:bg-[#efebe2]'
-                      }`}
-                    >
-                      {opp.label}
-                    </button>
-                  );
-                })}
-              </div>
-
               <button
                 type="button"
-                aria-expanded={oppMenuOpen}
-                aria-label="展开全部 12 套对手阵型"
-                onClick={() => setOppMenuOpen((v) => !v)}
+                aria-expanded={openOppMenu === 'ip'}
+                aria-label="选择对手有球阵型（IP）"
+                title="对手有球阵型（IP）：决定我方无球防守与逼抢演练"
+                onClick={() => setOpenOppMenu((v) => (v === 'ip' ? null : 'ip'))}
                 className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
-                  oppMenuOpen
+                  openOppMenu === 'ip'
                     ? 'bg-[#1c252c] text-white shadow-xs'
-                    : 'bg-[#fbf9f5] text-[#1c252c] border border-[#cdc7ba] hover:border-[#9e9788]'
+                    : 'bg-[#1e293b] text-[#faf8f4] hover:bg-[#0f172a]'
                 }`}
               >
-                <span>全部 12 阵</span>
+                <span className="opacity-75 text-[10px] font-bold">有球</span>
+                <span className="font-display text-[11.5px]">{activeOpp.label}</span>
                 <ChevronDown
-                  className={`w-3 h-3 transition-transform ${oppMenuOpen ? 'rotate-180' : ''}`}
+                  className={`w-3 h-3 opacity-80 transition-transform ${
+                    openOppMenu === 'ip' ? 'rotate-180' : ''
+                  }`}
                   aria-hidden="true"
                 />
               </button>
 
-              {/* 12-Opponent Warm Cream Visual Formation Grid Popover */}
-              {oppMenuOpen && (
+              <span className="text-[10px] text-[#9b9587] font-bold px-0.5 select-none" aria-hidden="true">
+                /
+              </span>
+
+              <button
+                type="button"
+                aria-expanded={openOppMenu === 'oop'}
+                aria-label="选择对手无球阵型（OOP）"
+                title="对手无球阵型（OOP）：决定我方持球破逼抢与阵地破局"
+                onClick={() => setOpenOppMenu((v) => (v === 'oop' ? null : 'oop'))}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-extrabold whitespace-nowrap cursor-pointer transition-all ${
+                  openOppMenu === 'oop'
+                    ? 'bg-[#1c252c] text-white shadow-xs'
+                    : isSplitOpp
+                      ? 'bg-[#2b5b84] text-white hover:bg-[#234b6d]'
+                      : 'bg-[#fbf9f5] text-[#1c252c] border border-[#cdc7ba] hover:border-[#9e9788]'
+                }`}
+              >
+                <span className={`text-[10px] font-bold ${openOppMenu === 'oop' || isSplitOpp ? 'opacity-85' : 'text-[#586472]'}`}>
+                  无球
+                </span>
+                <span className="font-display text-[11.5px]">
+                  {activeOppOop.label}
+                </span>
+                <ChevronDown
+                  className={`w-3 h-3 transition-transform ${
+                    openOppMenu === 'oop' ? 'rotate-180' : 'opacity-75'
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {/* Shared 12-Opponent Warm Cream Visual Formation Grid Popover */}
+              {openOppMenu && (
                 <div
+                  key={openOppMenu}
                   role="dialog"
-                  aria-label="选择对手阵型（12 套主流实战阵型）"
+                  aria-label={
+                    isPickingOop
+                      ? '选择对手无球阵型（OOP 防守/逼抢）'
+                      : '选择对手有球阵型（IP 进攻）'
+                  }
                   className="animate-fade-slide absolute right-0 top-[calc(100%+8px)] w-[480px] max-w-[92vw] rounded-2xl bg-[#f6f3ec] border border-[#cbc5b8] shadow-[0_20px_50px_rgba(28,37,44,0.18),0_4px_12px_rgba(28,37,44,0.08)] p-3 z-50"
                 >
-                  <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-[#dfd9cc]">
-                    <div>
-                      <div className="text-xs font-extrabold text-[#1c252c]">
-                        选择对手阵型（12 套 FM26 主流实战阵型）
+                  <div className="flex items-start justify-between gap-2 pb-2 mb-2.5 border-b border-[#dfd9cc]">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#1c252c]">
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold text-white ${
+                            isPickingOop ? 'bg-[#2b5b84]' : 'bg-[#1e293b]'
+                          }`}
+                        >
+                          {isPickingOop ? '无球 OOP' : '有球 IP'}
+                        </span>
+                        <span>
+                          {isPickingOop
+                            ? '选择对手无球防守/逼抢阵型'
+                            : '选择对手有球进攻阵型（默认同步无球）'}
+                        </span>
                       </div>
                       <div className="text-[11px] text-[#586472] mt-0.5">
-                        当前：
-                        <strong className="text-[#1e293b]">
-                          {isSplitOpp
-                            ? `攻 ${activeOpp.label} / 防 ${activeOppOop.label}`
-                            : activeOpp.label}
-                        </strong>{' '}
-                        · {activeOpp.styleTag}（{autoAdaptOpponent ? '点击即自动联动克制战术' : '手动保留当前角色'}）
+                        {isPickingOop ? (
+                          <>
+                            影响我方持球破逼抢与阵地破局 · 当前{' '}
+                            <strong className="text-[#1e293b]">
+                              {isSplitOpp ? `防 ${activeOppOop.label}` : `同有球 (${activeOpp.label})`}
+                            </strong>
+                          </>
+                        ) : (
+                          <>
+                            影响我方无球防守与逼抢演练 · 当前{' '}
+                            <strong className="text-[#1e293b]">{activeOpp.label}</strong> ·{' '}
+                            {activeOpp.styleTag}（{autoAdaptOpponent ? '点击即联动克制战术' : '手动保留角色'}）
+                          </>
+                        )}
                       </div>
                     </div>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#e6e1d7] text-[#586472] font-bold">
-                      ESC 关闭
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {isPickingOop && isSplitOpp && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpponentOopId(opponentId);
+                            setOpenOppMenu(null);
+                          }}
+                          className="text-[10px] px-2 py-0.5 rounded-full bg-[#dff3ea] text-[#046c4e] border border-[#99d1b8] font-bold hover:bg-[#cdece0] cursor-pointer transition-colors"
+                        >
+                          同有球
+                        </button>
+                      )}
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#e6e1d7] text-[#586472] font-bold">
+                        ESC 关闭
+                      </span>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-1.5 max-h-[66vh] overflow-y-auto panel-scroll pr-0.5">
                     {OPPONENT_LIST.map((opp) => {
-                      const active = opponentId === opp.id;
+                      const active = menuSelectedId === opp.id;
+                      const isSameAsIp = isPickingOop && opp.id === opponentId;
                       return (
                         <button
                           key={opp.id}
                           type="button"
                           onClick={() => {
-                            setOpponentId(opp.id);
-                            setOppMenuOpen(false);
+                            if (isPickingOop) {
+                              setOpponentOopId(opp.id);
+                            } else {
+                              setOpponentId(opp.id);
+                            }
+                            setOpenOppMenu(null);
                           }}
                           className={`flex items-center gap-2.5 p-2 rounded-xl border text-left cursor-pointer transition-all ${
                             active
-                              ? 'bg-[#ece8df] border-[#1e293b] ring-1 ring-[#1e293b]/15 shadow-xs'
+                              ? isPickingOop
+                                ? 'bg-[#e7eff6] border-[#2b5b84] ring-1 ring-[#2b5b84]/20 shadow-xs'
+                                : 'bg-[#ece8df] border-[#1e293b] ring-1 ring-[#1e293b]/15 shadow-xs'
                               : 'bg-[#fbf9f5] border-[#d7d1c5] hover:bg-[#efece4] hover:border-[#b9b2a4]'
                           }`}
                         >
@@ -387,11 +438,15 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                               <span
                                 className={`text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
                                   active
-                                    ? 'bg-[#1e293b] text-[#faf8f4]'
-                                    : 'bg-[#eae5db] text-[#4e5b69]'
+                                    ? isPickingOop
+                                      ? 'bg-[#2b5b84] text-white'
+                                      : 'bg-[#1e293b] text-[#faf8f4]'
+                                    : isSameAsIp
+                                      ? 'bg-[#dff3ea] text-[#046c4e]'
+                                      : 'bg-[#eae5db] text-[#4e5b69]'
                                 }`}
                               >
-                                {opp.styleTag}
+                                {isSameAsIp ? '同有球' : opp.styleTag}
                               </span>
                             </div>
                             <p className="text-[10.5px] text-[#586472] leading-snug line-clamp-2 mt-0.5">
