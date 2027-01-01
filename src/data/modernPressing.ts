@@ -460,18 +460,84 @@ export interface DynamicMatchupBrief {
   suggestedPIs: SuggestedPiTip[];
 }
 
+export interface DualPhaseCombo {
+  ip: OpponentFormationId;
+  oop: OpponentFormationId;
+  label: string;
+  desc: string;
+}
+
+/** Most common FM26 real-matchup dual-phase opponent pairings (IP attacking vs OOP defending). */
+export const COMMON_DUAL_PHASE_COMBOS: DualPhaseCombo[] = [
+  { ip: '4-2-3-1', oop: '4-4-2', label: '攻4231/防442', desc: '有球前腰组织，无球双锋平行压迫' },
+  { ip: '4-3-3', oop: '4-1-4-1', label: '攻433/防4141', desc: '有球三叉戟控压，无球边锋回撤五中场' },
+  { ip: '3-4-2-1', oop: '5-2-3', label: '攻3421/防523', desc: '有球双10号压肋，无球五后卫镜像逼抢' },
+  { ip: '3-4-2-1', oop: '5-2-2-1', label: '攻3421/防5221', desc: '有球双10号压肋，无球收缩双腰盒形防线' },
+];
+
 /**
- * Resolves the exact zero-conflict FM26 TacticConfig holistically from THREE axes:
- *   1. Opponent defensive block / pressing intensity (high / mid / low)
- *   2. Opponent back-line structure (back-4 dual CB vs back-3/5 triple CB)
- *   3. Opponent formation structural weakness (midfield / flanks / single pivot / packed shell / mirror)
+ * Applies the OOP defensive structure matching the opponent's IP attacking shape
+ * without touching our IP attacking roles or shape.
+ */
+function syncOopForOpponentIp(
+  nextTactic: TacticConfig,
+  opponentIpId: OpponentFormationId,
+  blockHeight: OpponentBlockHeight
+): void {
+  const copyOopFrom = (presetId: TacticPresetId) => {
+    const src = PRESTON_TACTICS[presetId];
+    nextTactic.oopFormationName = src.oopFormationName;
+    nextTactic.instructions.outOfPossession = { ...src.instructions.outOfPossession };
+    nextTactic.slots = nextTactic.slots.map((slot, idx) => ({
+      ...slot,
+      oopPosGroup: src.slots[idx].oopPosGroup,
+      oopPosLabel: src.slots[idx].oopPosLabel,
+      oopRole: src.slots[idx].oopRole,
+      oopPos: { ...src.slots[idx].oopPos },
+    }));
+  };
+
+  if (blockHeight === 'low') {
+    if (opponentIpId === '5-2-3') {
+      nextTactic.slots[9].oopRole = 'HFB';
+      nextTactic.instructions.outOfPossession.crossEngagement = 'stop';
+    }
+    return;
+  }
+
+  if (opponentIpId === '4-3-3') {
+    copyOopFrom('pne-pragmatic');
+  } else if (opponentIpId === '4-2-2-2') {
+    copyOopFrom(blockHeight === 'high' ? 'pne-counter' : 'pne-pragmatic');
+  } else if (opponentIpId === '5-2-3') {
+    nextTactic.slots[9].oopRole = 'HFB';
+    nextTactic.instructions.outOfPossession.crossEngagement = 'stop';
+  }
+}
+
+/**
+ * Resolves the exact zero-conflict FM26 TacticConfig holistically from:
+ *   1. Opponent OOP defensive block / pressing intensity (high / mid / low) & OOP formation
+ *   2. Opponent OOP back-line structure (back-4 dual CB vs back-3/5 triple CB)
+ *   3. Opponent OOP formation structural weakness (midfield / flanks / single pivot / packed shell / mirror)
+ *   4. When opponent IP ≠ OOP, syncs our OOP defense to stop opponentIpId's attacking shape!
  */
 export function resolveDynamicMatchupTactic(
-  opponentId: OpponentFormationId,
-  blockHeight: OpponentBlockHeight
+  opponentIpId: OpponentFormationId,
+  blockHeight: OpponentBlockHeight,
+  opponentOopId: OpponentFormationId = opponentIpId
 ): { nextPresetId: TacticPresetId; nextTactic: TacticConfig } {
+  const opponentId = opponentOopId;
+  const isSplit = opponentOopId !== opponentIpId;
   const isBack5 = isBackFiveOpponent(opponentId);
   const guide = MATCHUP_GUIDES[opponentId];
+
+  const finalize = (nextPresetId: TacticPresetId, nextTactic: TacticConfig) => {
+    if (isSplit) {
+      syncOopForOpponentIp(nextTactic, opponentIpId, blockHeight);
+    }
+    return { nextPresetId, nextTactic };
+  };
 
   // ==================== CASE 1: LOW BLOCK (按对手锋线与后防线细分 2-2-5-1 / 3-1-5-1 / 3-2-5 + 无球 5-2-3 反抢) ====================
   if (blockHeight === 'low') {
@@ -571,7 +637,7 @@ export function resolveDynamicMatchupTactic(
     oop.defensiveTransition = 'counter-press';
     oop.preventShortGk = true;
 
-    return { nextPresetId: 'pne-breaker', nextTactic };
+    return finalize('pne-breaker', nextTactic);
   }
 
   // ==================== CASE 2: HIGH PRESS (高位逼抢 → 逼抢强度×后防线×阵型弱点综合适配) ====================
@@ -586,7 +652,7 @@ export function resolveDynamicMatchupTactic(
       nextTactic.slots[4].ipRole = 'DLP';
       nextTactic.slots[5].ipRole = 'DM';
       nextTactic.slots[10].ipRole = 'CHF';
-      return { nextPresetId: 'pne-counter', nextTactic };
+      return finalize('pne-counter', nextTactic);
     }
 
     // Against high-pressing 4-3-3, pragmatic 3-2-5 + OOP 5-2-2-1 defends front-3 transitions while double-10s hit single DM
@@ -599,7 +665,7 @@ export function resolveDynamicMatchupTactic(
       ip.attackingWidth = 4;
       ip.passReception = 'balanced';
       ip.tempo = 3;
-      return { nextPresetId: 'pne-pragmatic', nextTactic };
+      return finalize('pne-pragmatic', nextTactic);
     }
 
     // All other high-press opponents: PURE 3-2-4-1 base (DLP + DM 5-man rest defence + BGK +1 buildup)
@@ -669,7 +735,7 @@ export function resolveDynamicMatchupTactic(
       ip.crossingStyle = 'low';
     }
 
-    return { nextPresetId: 'pne-possession', nextTactic };
+    return finalize('pne-possession', nextTactic);
   }
 
   // ==================== CASE 3: MID BLOCK (中位封锁 → 对可控双中场放出 BBM 演化 3-1-5-1!) ====================
@@ -683,7 +749,7 @@ export function resolveDynamicMatchupTactic(
   if (opponentId === '4-2-2-2') {
     nextTactic.mentality = 4;
     nextTactic.slots[10].ipRole = 'CHF';
-    return { nextPresetId: 'pne-pragmatic', nextTactic };
+    return finalize('pne-pragmatic', nextTactic);
   }
 
   if (adj.mentality) nextTactic.mentality = adj.mentality;
@@ -722,21 +788,70 @@ export function resolveDynamicMatchupTactic(
     nextTactic.slots[10].ipRole = isBack5 ? 'CHF' : 'DLF';
   }
 
-  return { nextPresetId: presetId, nextTactic };
+  return finalize(presetId, nextTactic);
 }
 
 /**
- * Generates an honest, positional-play-first tactical breakdown + FM26 Opposition Instructions
- * strictly synthesized from (opponentId × blockHeight) — never pretending every press break
- * turns into an instant counterattack goal.
+ * Generates an honest, positional-play-first tactical breakdown synthesized from
+ * (opponentIpId × opponentOopId × blockHeight):
+ *   - 01 破逼抢 & 02 阵地破局 read opponentOopId (the press/defense we attack)
+ *   - 03 防守要点, flankRisk & counterThreat read opponentIpId (the attack we defend)
  */
 export function buildDynamicMatchupBrief(
-  opponentId: OpponentFormationId,
-  blockHeight: OpponentBlockHeight
+  opponentIpId: OpponentFormationId,
+  blockHeight: OpponentBlockHeight,
+  opponentOopId: OpponentFormationId = opponentIpId
 ): DynamicMatchupBrief {
-  const opp = OPPONENT_FORMATIONS[opponentId];
-  const baseGuide = MATCHUP_GUIDES[opponentId];
-  const suggestedPIs = buildSuggestedPIs(opponentId, blockHeight);
+  const isSplit = opponentOopId !== opponentIpId;
+  const opponentId = opponentOopId;
+  const opp = OPPONENT_FORMATIONS[opponentOopId];
+  const oppIp = OPPONENT_FORMATIONS[opponentIpId];
+  const baseGuide = MATCHUP_GUIDES[opponentOopId];
+  const ipOnlyPis = buildSuggestedPIs(opponentOopId, blockHeight);
+  const suggestedPIs = isSplit
+    ? [
+        ...ipOnlyPis.filter((t) => t.phase === 'ip'),
+        ...buildSuggestedPIs(opponentIpId, blockHeight === 'low' ? 'mid' : blockHeight).filter(
+          (t) => t.phase === 'oop'
+        ),
+      ]
+    : ipOnlyPis;
+
+  // Helper that swaps defense copy & risks to opponentIpId when IP ≠ OOP (max depth 1, non-recursive)
+  const applyDualPhaseDefense = (brief: DynamicMatchupBrief): DynamicMatchupBrief => {
+    if (!isSplit) return brief;
+    const defRef = buildDynamicMatchupBrief(
+      opponentIpId,
+      blockHeight === 'low' ? 'mid' : blockHeight
+    );
+    const defKp = defRef.keyPoints.find((k) => k.tag === '防守要点');
+    const updatedKeyPoints = brief.keyPoints.map((kp) => {
+      if (kp.tag !== '防守要点') return kp;
+      if (blockHeight === 'low') {
+        return {
+          ...kp,
+          title: `${kp.title}（兼防有球 ${oppIp.label} 反击）`,
+          detail: `${kp.detail}\n实机提醒：一旦对手从低位断球转攻，其有球进攻阵型是 ${oppIp.label}——${defKp ? defKp.title : '须及时退守五后卫护住中路'}。`,
+        };
+      }
+      return defKp
+        ? {
+            ...defKp,
+            title: `针对对手有球 ${oppIp.label}：${defKp.title}`,
+          }
+        : kp;
+    });
+
+    return {
+      ...brief,
+      headline: `攻破无球 ${opp.label}（${BLOCK_HEIGHT_META[blockHeight].short}）· 无球防对手 ${oppIp.label} 进攻`,
+      flankRisk: defRef.flankRisk,
+      counterThreat: defRef.counterThreat,
+      keyPoints: updatedKeyPoints,
+      prestonTip: `双轨对位已启用：我方持球破逼抢与阵地破局针对对手无球 ${opp.label}，我方无球防守针对对手有球 ${oppIp.label}。${brief.prestonTip}`,
+      suggestedPIs,
+    };
+  };
   const backLineLabel = getBackLineLabel(opponentId);
   const weaknessLabel = getOpponentWeaknessTag(opponentId);
   const isBack5 = isBackFiveOpponent(opponentId);
@@ -794,7 +909,7 @@ export function buildDynamicMatchupBrief(
           ? '对手威胁：5-2-3 最犀利的反击源头在双边锋内切与翼卫叠瓦 2v1。\n防守改法：双外侧中卫切补位 CWCB，双边翼卫无球统一落回固守 HFB（右路不再冒进上抢 PFB），SDM + PDM 一屏一压封死弧顶。\n指令联动：无球开启「阻止传中」+ 压迫陷阱「逼走边路」，扼杀边路起球通道。'
           : `对手威胁：${isBack5 ? '三/五后卫阵型一旦两翼被反击打穿，翼卫身后容易留出大空当。' : '高位逼抢对手极擅就地抢断发起二次反击，禁区弧顶与翼卫身后是首要风险区。'}\n防守改法：${defBasePoint?.detail ?? '丢球后双翼卫迅速落回五后卫，两侧 CWCB 封死直塞通道，SDM + PDM 一屏一压保护弧顶。'}`;
 
-    return {
+    return applyDualPhaseDefense({
       headline: is4222
         ? `应对 ${opp.label} 四人疯抢：先「跳过逼抢」稳健脱困，再针对边肋打阵地`
         : is433
@@ -832,7 +947,7 @@ export function buildDynamicMatchupBrief(
       prestonTip: `当前按「高位逼抢 × ${backLineLabel} × ${weaknessLabel}」自动锁住双后腰（DLP+DM）确保出球与余防；若比赛中发现对手不再压上而退守中圈，切到上方「中位封锁」即可评估解锁 BBM（3-1-5-1）。`,
       fm26ReplicateNote: profile.fm26Note,
       suggestedPIs,
-    };
+    });
   }
 
   if (blockHeight === 'low') {
@@ -852,7 +967,7 @@ export function buildDynamicMatchupBrief(
         : mode === '3-1-5-1'
           ? '面对单箭头四后卫铁桶，保留三中卫 + DLP 单枢轴即可稳防单锋反击，无需强行抽中卫套边——直接让右后腰 BBM 冲进禁区增加抢点人数！'
           : '这类低位反击阵型前场常留双前锋或三叉戟！不要抽中卫变 2 中卫硬扛，而是保留 3 中卫 + 双后腰（3+2 余防），靠双 AWB 撑满两翼撕扯防线。';
-    return {
+    return applyDualPhaseDefense({
       headline: is541
         ? `攻坚 ${opp.label} 九人铁桶：2-2-5-1 围城 + TF 高空轰炸`
         : mode === '2-2-5-1'
@@ -918,7 +1033,7 @@ export function buildDynamicMatchupBrief(
           ? 'FM26 实机设「心态：进攻」+「DM(R) BBM」+「做入禁区」+ 无球「5-2-3 高位反抢 + 干扰门将短传」。'
           : 'FM26 实机设「心态：进攻」+「双 AWB」+「大幅拉开/相对拉开」+ 无球「5-2-3 高位反抢 + 干扰门将短传」。',
       suggestedPIs,
-    };
+    });
   }
 
   // Mid Block: formation-specific positional breakdown is primary!
@@ -930,7 +1045,7 @@ export function buildDynamicMatchupBrief(
     opponentId === '5-2-3' ||
     opponentId === '3-4-2-1';
 
-  return {
+  return applyDualPhaseDefense({
     headline: baseGuide.headline,
     midfieldBattle: baseGuide.midfieldBattle,
     buildupBattle: '中圈诱出 → 安全送至线间',
@@ -963,7 +1078,7 @@ export function buildDynamicMatchupBrief(
       ? `当前按「中位封锁 × ${backLineLabel} × ${weaknessLabel}」已解锁右腰 BBM 演化 3-1-5-1，制造中路人数压制。`
       : `当前按「中位封锁 × ${backLineLabel} × ${weaknessLabel}」保持 DLP+DM 双腰稳固余防，优先用宽度与角色错位攻破防线。`,
     suggestedPIs,
-  };
+  });
 }
 
 // ==================== OOP SOLIDITY AUDIT ====================

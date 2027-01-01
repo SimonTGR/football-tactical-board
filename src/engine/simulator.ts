@@ -887,18 +887,24 @@ function buildStaggeredGoalKickSetup(
  */
 export function buildSimulationFrames(
   tactic: TacticConfig,
-  opponentId: OpponentFormationId,
-  blockHeight: OpponentBlockHeight = 'high'
+  opponentIpId: OpponentFormationId,
+  blockHeight: OpponentBlockHeight = 'high',
+  opponentOopId: OpponentFormationId = opponentIpId
 ): SimFrame[] {
-  const opp = OPPONENT_FORMATIONS[opponentId];
+  // Chapters 1–3 attack/break the opponent's OOP defending/pressing shell.
+  // Chapters 4–5 defend/press against the opponent's IP attacking/buildup formation.
+  const opponentId = opponentOopId;
+  const opp = OPPONENT_FORMATIONS[opponentOopId];
+  const oppIp = OPPONENT_FORMATIONS[opponentIpId];
   const oopBase = getAdjustedHomeOopPositions(tactic);
   const shapeInfo = describeDynamicAttackShape(tactic);
-  const pressProfile = getHighPressProfile(opponentId);
+  const pressProfile = getHighPressProfile(opponentOopId);
   const pressModel = pressProfile.model;
 
   const awayBase = opp.players.map((p) => p.basePos);
   const awayPress = opp.players.map((p) => p.pressPos);
   const awayDefend = opp.players.map((p) => p.defendPos);
+  const awayIpBase = oppIp.players.map((p) => p.basePos);
 
   const tempoFactor = 1.26 - tactic.instructions.inPossession.tempo * 0.08;
   const dur = (ms: number) => Math.round(ms * tempoFactor);
@@ -1624,7 +1630,7 @@ export function buildSimulationFrames(
       0.115,
       [0]
     );
-    const d1Away = separateAwayFromHome(shiftAway(awayBase, 0.04, -0.14), d1Home);
+    const d1Away = separateAwayFromHome(shiftAway(awayIpBase, 0.04, -0.14), d1Home);
     const d2Home = separateTokens(
       oopBase.map((p, i) => ({
         x: clamp01(p.x + (i === 0 ? 0 : 0.05), 0.075, 0.925),
@@ -1633,7 +1639,7 @@ export function buildSimulationFrames(
       0.115,
       [0]
     );
-    const d2Away = separateAwayFromHome(shiftAway(awayBase, 0.07, -0.22), d2Home);
+    const d2Away = separateAwayFromHome(shiftAway(awayIpBase, 0.07, -0.22), d2Home);
     const trapBall: Point = { x: 0.85, y: 0.42 };
     const d3Home = separateTokens(
       oopBase.map((p, i) => {
@@ -1647,7 +1653,7 @@ export function buildSimulationFrames(
       0.115,
       [0]
     );
-    const d3Away = separateAwayFromHome(shiftAway(awayBase, 0.09, -0.26), d3Home);
+    const d3Away = separateAwayFromHome(shiftAway(awayIpBase, 0.09, -0.26), d3Home);
     const isCounterPress = tactic.instructions.outOfPossession.defensiveTransition === 'counter-press';
 
     return [
@@ -1854,14 +1860,14 @@ export function buildSimulationFrames(
         restDefenceNote: `前场 ${ro[10]} 随时接应快反`,
         durationMs: dur(1850),
         commentary: `第 3 步（抢断转攻）：右侧 ${ro[9]} 与 ${ro[5]} 边路夹击夺回球权，前场 ${ro[10]} 即刻触发下一波攻势！`,
-        subHint: `点击「⑤ 高压」可切换演练我方 OOP 阵型如何主动高位逼抢 ${opp.label} 门球出球`,
+        subHint: `点击「⑤ 高压」可切换演练我方 OOP 阵型如何主动高位逼抢 ${oppIp.label} 门球出球`,
         isOopPhase: true,
         homePos: d3Home,
         awayPos: d3Away,
         ball: trapBall,
         pressTarget: trapBall,
       },
-      ...buildOurHighPressFrames(tactic, opponentId, dur),
+      ...buildOurHighPressFrames(tactic, opponentIpId, dur),
     ];
   }
 
@@ -1915,7 +1921,7 @@ export function buildSimulationFrames(
     0.115,
     [0]
   );
-  const d1Away = separateAwayFromHome(shiftAway(awayBase, 0.04, -0.14), d1Home);
+  const d1Away = separateAwayFromHome(shiftAway(awayIpBase, 0.04, -0.14), d1Home);
 
   const d2Home = separateTokens(
     oopBase.map((p, i) => ({
@@ -1925,7 +1931,7 @@ export function buildSimulationFrames(
     0.115,
     [0]
   );
-  const d2Away = separateAwayFromHome(shiftAway(awayBase, 0.07, -0.22), d2Home);
+  const d2Away = separateAwayFromHome(shiftAway(awayIpBase, 0.07, -0.22), d2Home);
 
   const trapBall: Point = { x: 0.85, y: 0.42 };
   const d3Home = separateTokens(
@@ -1940,7 +1946,7 @@ export function buildSimulationFrames(
     0.115,
     [0]
   );
-  const d3Away = separateAwayFromHome(shiftAway(awayBase, 0.09, -0.26), d3Home);
+  const d3Away = separateAwayFromHome(shiftAway(awayIpBase, 0.09, -0.26), d3Home);
 
   const isCounterPress = tactic.instructions.outOfPossession.defensiveTransition === 'counter-press';
 
@@ -2152,14 +2158,14 @@ export function buildSimulationFrames(
       restDefenceNote: `前场 ${ro[10]} 随时接应快反`,
       durationMs: dur(1850),
       commentary: `第 3 步（抢断转攻）：右侧 ${ro[9]} 与 ${ro[5]} 边路夹击夺回球权，前场 ${ro[10]} 即刻触发下一波攻势！`,
-      subHint: `点击「⑤ 高压」可切换演练我方 OOP 阵型如何主动高位逼抢 ${opp.label} 门球出球`,
+      subHint: `点击「⑤ 高压」可切换演练我方 OOP 阵型如何主动高位逼抢 ${oppIp.label} 门球出球`,
       isOopPhase: true,
       homePos: d3Home,
       awayPos: d3Away,
       ball: trapBall,
       pressTarget: trapBall,
     },
-    ...buildOurHighPressFrames(tactic, opponentId, dur),
+    ...buildOurHighPressFrames(tactic, opponentIpId, dur),
   ];
 }
 

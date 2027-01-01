@@ -33,6 +33,7 @@ import { FreshPitchSvg } from './FreshPitchSvg';
 export const SimulatorPitch: React.FC = () => {
   const tactic = useSimulatorStore((s) => s.tactic);
   const opponentId = useSimulatorStore((s) => s.opponentId);
+  const opponentOopId = useSimulatorStore((s) => s.opponentOopId);
   const opponentBlock = useSimulatorStore((s) => s.opponentBlock);
   const boardMode = useSimulatorStore((s) => s.boardMode);
   const showZones = useSimulatorStore((s) => s.showZones);
@@ -59,10 +60,11 @@ export const SimulatorPitch: React.FC = () => {
   const stepFrame = useSimulatorStore((s) => s.stepFrame);
 
   const opponent = OPPONENT_FORMATIONS[opponentId];
+  const opponentOop = OPPONENT_FORMATIONS[opponentOopId];
 
   const frames = useMemo(
-    () => buildSimulationFrames(tactic, opponentId, opponentBlock),
-    [tactic, opponentId, opponentBlock]
+    () => buildSimulationFrames(tactic, opponentId, opponentBlock, opponentOopId),
+    [tactic, opponentId, opponentBlock, opponentOopId]
   );
   const shapeInfo = useMemo(() => describeDynamicAttackShape(tactic), [tactic]);
   const scopeDurationMs = useMemo(
@@ -78,7 +80,7 @@ export const SimulatorPitch: React.FC = () => {
   useEffect(() => {
     elapsedRef.current = 0;
     setElapsedMs(0);
-  }, [opponentId, opponentBlock, tactic.id, simLoopMode]);
+  }, [opponentId, opponentOopId, opponentBlock, tactic.id, simLoopMode]);
 
   // Handle explicit chapter jumps across all 3 modes ('attack' | 'phase' | 'full')
   useEffect(() => {
@@ -157,10 +159,10 @@ export const SimulatorPitch: React.FC = () => {
     }
     const rawAway =
       opponentBlock === 'low'
-        ? opponent.players.map((p) => p.defendPos)
-        : opponent.players.map((p) => p.basePos);
+        ? opponentOop.players.map((p) => p.defendPos)
+        : opponentOop.players.map((p) => p.basePos);
     return separateAwayFromHome(rawAway, displayHomeNorm);
-  }, [boardMode, simSample.awayPos, opponentId, oopPositions, opponent.players, opponentBlock, displayHomeNorm]);
+  }, [boardMode, simSample.awayPos, opponentId, oopPositions, opponentOop.players, opponentBlock, displayHomeNorm]);
 
   const displayBallSvg = normToSvg(
     boardMode === 'simulate'
@@ -222,7 +224,7 @@ export const SimulatorPitch: React.FC = () => {
                 {boardMode === 'simulate'
                   ? simSample.frame.liveShapeBadge
                   : boardMode === 'ip'
-                    ? `阵地持球 ${attackCode} vs ${opponent.label} 防守`
+                    ? `阵地持球 ${attackCode} vs ${opponentOop.label} 防守`
                     : `${opponent.label} 进攻 vs 我方 ${oopCode}`}
               </span>
               <p
@@ -232,8 +234,8 @@ export const SimulatorPitch: React.FC = () => {
                 {boardMode === 'simulate'
                   ? simSample.frame.commentary
                   : boardMode === 'ip'
-                    ? `${ipCode} 演化 ${shapeInfo.attackShape} 阵地进攻 vs 对手 ${opponent.label} 防守落位 · 点击棋子编辑`
-                    : `对手 ${opponent.label} 攻入我方半场 vs 我方 ${tactic.oopFormationName} 防守落位 · 点击棋子编辑`}
+                    ? `${ipCode} 演化 ${shapeInfo.attackShape} 阵地进攻 vs 对手无球 ${opponentOop.label} 防守落位 · 点击棋子编辑`
+                    : `对手有球 ${opponent.label} 攻入我方半场 vs 我方 ${tactic.oopFormationName} 防守落位 · 点击棋子编辑`}
               </p>
             </div>
 

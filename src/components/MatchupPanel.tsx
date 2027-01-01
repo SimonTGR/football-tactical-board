@@ -19,14 +19,15 @@ import {
 import {
   BLOCK_HEIGHT_META,
   buildDynamicMatchupBrief,
+  COMMON_DUAL_PHASE_COMBOS,
   computeOopSolidity,
 } from '../data/modernPressing';
-import { OPPONENT_FORMATIONS } from '../data/opponents';
+import { OPPONENT_FORMATIONS, OPPONENT_LIST } from '../data/opponents';
 import { PRESTON_TACTICS } from '../data/prestonTactics';
 import { describeDynamicAttackShape } from '../engine/simulator';
 import { auditTactic } from '../engine/tacticAudit';
 import { buildMatchupKey, useSimulatorStore } from '../store/useSimulatorStore';
-import type { OpponentBlockHeight, TacticConfig } from '../types/fm26';
+import type { OpponentBlockHeight, OpponentFormationId, TacticConfig } from '../types/fm26';
 import { DefenseLineIcon, FootballIcon } from './TacticPhaseIcons';
 
 type RightTab = 'plan' | 'pi' | 'diff';
@@ -152,9 +153,12 @@ function computeDiffFromMain(base: TacticConfig, current: TacticConfig): ExactDi
 export const MatchupPanel: React.FC = () => {
   const tactic = useSimulatorStore((s) => s.tactic);
   const opponentId = useSimulatorStore((s) => s.opponentId);
+  const opponentOopId = useSimulatorStore((s) => s.opponentOopId);
   const opponentBlock = useSimulatorStore((s) => s.opponentBlock);
   const autoAdaptOpponent = useSimulatorStore((s) => s.autoAdaptOpponent);
   const lastAutoAdaptedKey = useSimulatorStore((s) => s.lastAutoAdaptedKey);
+  const setOpponentOopId = useSimulatorStore((s) => s.setOpponentOopId);
+  const setOpponentDual = useSimulatorStore((s) => s.setOpponentDual);
   const setOpponentBlock = useSimulatorStore((s) => s.setOpponentBlock);
   const setEditingSlotIndex = useSimulatorStore((s) => s.setEditingSlotIndex);
   const jumpToPhase = useSimulatorStore((s) => s.jumpToPhase);
@@ -163,17 +167,20 @@ export const MatchupPanel: React.FC = () => {
   const [rightTab, setRightTab] = useState<RightTab>('plan');
 
   const opp = OPPONENT_FORMATIONS[opponentId];
+  const oppOop = OPPONENT_FORMATIONS[opponentOopId];
+  const isSplitOpp = opponentOopId !== opponentId;
+  const oppDisplayLabel = isSplitOpp ? `攻${opp.label} / 防${oppOop.label}` : opp.label;
   const brief = useMemo(
-    () => buildDynamicMatchupBrief(opponentId, opponentBlock),
-    [opponentId, opponentBlock]
+    () => buildDynamicMatchupBrief(opponentId, opponentBlock, opponentOopId),
+    [opponentId, opponentBlock, opponentOopId]
   );
   const oopSolidity = useMemo(
     () => computeOopSolidity(tactic, opponentId),
     [tactic, opponentId]
   );
   const shapeInfo = useMemo(() => describeDynamicAttackShape(tactic), [tactic]);
-  const auditIssues = useMemo(() => auditTactic(tactic, opponentId), [tactic, opponentId]);
-  const currentKey = buildMatchupKey(opponentId, opponentBlock);
+  const auditIssues = useMemo(() => auditTactic(tactic, opponentOopId), [tactic, opponentOopId]);
+  const currentKey = buildMatchupKey(opponentId, opponentBlock, opponentOopId);
   const isAdaptedNow = lastAutoAdaptedKey === currentKey;
 
   const diffRows = useMemo(
@@ -217,20 +224,89 @@ export const MatchupPanel: React.FC = () => {
               <span>普雷斯顿 · 我方</span>
             </span>
             <span className="inline-flex items-center gap-1.5 text-[#475569]">
-              <span>对手 · {opp.styleTag}</span>
+              <span>对手 · {isSplitOpp ? '双轨 IP/OOP' : opp.styleTag}</span>
               <span className="w-2 h-2 rounded-full bg-[#1e293b]" />
             </span>
           </div>
 
-          <div className="grid grid-cols-[1fr_auto_1fr] items-baseline gap-2">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <div className="font-display text-[28px] font-extrabold text-[#047857] leading-none tracking-tight">
               3-4-2-1
             </div>
-            <span className="font-display text-xs font-extrabold text-[#8a949e] tracking-widest pb-0.5">
+            <span className="font-display text-xs font-extrabold text-[#8a949e] tracking-widest">
               VS
             </span>
-            <div className="font-display text-[28px] font-extrabold text-[#1e293b] leading-none tracking-tight text-right">
-              {opp.label}
+            <div className="text-right leading-none">
+              <div
+                className={`font-display font-extrabold text-[#1e293b] tracking-tight ${
+                  isSplitOpp ? 'text-[22px]' : 'text-[28px]'
+                }`}
+              >
+                {isSplitOpp ? `攻 ${opp.label}` : opp.label}
+              </div>
+              {isSplitOpp && (
+                <div className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded bg-[#1e293b]/10 text-[#1e293b] font-display text-[10.5px] font-extrabold">
+                  <span>防 {oppOop.label}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Opponent OOP Dual-Phase Selector (defaults to mirroring IP) */}
+          <div className="pt-1 space-y-1">
+            <div className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-[#ebe7dc] border border-[#d4cec1]">
+              <label
+                htmlFor="opp-oop-select"
+                className="text-[10.5px] font-extrabold text-[#3f4d5b] whitespace-nowrap shrink-0"
+              >
+                对手无球 OOP
+              </label>
+              <select
+                id="opp-oop-select"
+                value={opponentOopId}
+                onChange={(e) => setOpponentOopId(e.target.value as OpponentFormationId)}
+                className={`font-display text-[11px] font-extrabold bg-[#fcfbf8] border rounded-md px-1.5 py-0.5 cursor-pointer outline-none focus:ring-1 focus:ring-[#047857] min-w-0 max-w-[148px] ${
+                  isSplitOpp
+                    ? 'border-[#1e293b] text-[#1e293b]'
+                    : 'border-[#cbc5b8] text-[#3f4d5b]'
+                }`}
+              >
+                {OPPONENT_LIST.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.id === opponentId ? `同有球 (${item.label})` : `${item.label} · ${item.styleTag}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              {COMMON_DUAL_PHASE_COMBOS.map((combo) => {
+                const active = opponentId === combo.ip && opponentOopId === combo.oop;
+                return (
+                  <button
+                    key={combo.label}
+                    type="button"
+                    title={combo.desc}
+                    aria-pressed={active}
+                    onClick={() => setOpponentDual(combo.ip, combo.oop)}
+                    className={`font-display px-1.5 py-0.5 rounded text-[10px] font-bold border cursor-pointer transition-colors ${
+                      active
+                        ? 'bg-[#1e293b] text-[#faf8f4] border-[#1e293b]'
+                        : 'bg-[#f8f6f0] text-[#4e5b69] border-[#d3cdc0] hover:bg-[#e8e3d9] hover:text-[#142029]'
+                    }`}
+                  >
+                    {combo.label}
+                  </button>
+                );
+              })}
+              {isSplitOpp && (
+                <button
+                  type="button"
+                  onClick={() => setOpponentOopId(opponentId)}
+                  className="px-1.5 py-0.5 rounded text-[10px] font-bold text-[#047857] hover:bg-[#047857]/10 cursor-pointer transition-colors"
+                >
+                  恢复同阵
+                </button>
+              )}
             </div>
           </div>
 
@@ -407,7 +483,7 @@ export const MatchupPanel: React.FC = () => {
             >
               <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>
-                按对手自动适配 {opp.label}（{BLOCK_HEIGHT_META[opponentBlock].short}）
+                按对手自动适配 {oppDisplayLabel}（{BLOCK_HEIGHT_META[opponentBlock].short}）
               </span>
             </button>
           )
@@ -488,7 +564,7 @@ export const MatchupPanel: React.FC = () => {
             <section className="space-y-2.5">
               <div className="flex items-center justify-between px-0.5">
                 <span className="text-[11px] font-extrabold text-[#4b5865] tracking-wide">
-                  对阵 {opp.label}（{BLOCK_HEIGHT_META[opponentBlock].short}）· 三步拆解
+                  对阵 {oppDisplayLabel}（{BLOCK_HEIGHT_META[opponentBlock].short}）· 三步拆解
                 </span>
               </div>
 
@@ -517,6 +593,11 @@ export const MatchupPanel: React.FC = () => {
                         )}
                         <span>
                           0{idx + 1} · {kp.tag}
+                          {isSplitOpp && (
+                            <span className="ml-1 opacity-85 font-display text-[10px]">
+                              {isDef ? `(攻${opp.label})` : `(防${oppOop.label})`}
+                            </span>
+                          )}
                         </span>
                       </span>
                     </div>
@@ -571,7 +652,10 @@ export const MatchupPanel: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#1e3a5f]">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
-                  <span>阵地防守稳固度 · OOP {oopSolidity.formationCode}</span>
+                  <span>
+                    阵地防守稳固度 · OOP {oopSolidity.formationCode}
+                    {isSplitOpp ? ` (vs 攻${opp.label})` : ''}
+                  </span>
                 </span>
                 <span
                   className={`font-display px-1.5 py-0.5 rounded text-[11px] font-extrabold text-white whitespace-nowrap ${
@@ -619,7 +703,7 @@ export const MatchupPanel: React.FC = () => {
           <div className="space-y-3 animate-fade-slide">
             <div className="pl-3 border-l-[3px] border-[#2b5b84] space-y-1">
               <div className="text-[11px] font-extrabold text-[#2b5b84] tracking-wide">
-                可选个人指令 PI 建议 · 对阵 {opp.label}（{BLOCK_HEIGHT_META[opponentBlock].short}）
+                可选个人指令 PI 建议 · 对阵 {oppDisplayLabel}（{BLOCK_HEIGHT_META[opponentBlock].short}）
               </div>
               <p className="text-[12px] text-[#4b5865] leading-relaxed">
                 系统不强制自动改写球员 PI；以下仅列出 2–3 条高价值体系级微调，请结合存档球员属性、习惯与临场黄牌按需勾选。点击任意条目直达对应球员弹窗。

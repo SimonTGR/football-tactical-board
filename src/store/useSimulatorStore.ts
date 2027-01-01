@@ -27,9 +27,10 @@ import type {
 
 export function buildMatchupKey(
   opponentId: OpponentFormationId,
-  block: OpponentBlockHeight
+  block: OpponentBlockHeight,
+  opponentOopId: OpponentFormationId = opponentId
 ): string {
-  return `${opponentId}|${block}`;
+  return `${opponentId}|${opponentOopId}|${block}`;
 }
 
 export interface SimulatorStore {
@@ -40,7 +41,9 @@ export interface SimulatorStore {
   tactic: TacticConfig;
   previousTactic: TacticConfig | null;
   previousOpponentId: OpponentFormationId | null;
-  opponentId: OpponentFormationId;
+  opponentId: OpponentFormationId; // Opponent In Possession (attacking shape)
+  opponentOopId: OpponentFormationId; // Opponent Out of Possession (defending/pressing shape)
+  opponentOopLinked: boolean; // True when OOP mirrors IP automatically
   opponentBlock: OpponentBlockHeight;
   autoAdaptOpponent: boolean;
   lastAutoAdaptedKey: string | null;
@@ -85,6 +88,8 @@ export interface SimulatorStore {
   selectPreset: (id: TacticPresetId) => void;
   resetCurrentPreset: () => void;
   setOpponentId: (id: OpponentFormationId) => void;
+  setOpponentOopId: (id: OpponentFormationId) => void;
+  setOpponentDual: (ipId: OpponentFormationId, oopId: OpponentFormationId) => void;
   setOpponentBlock: (block: OpponentBlockHeight) => void;
   toggleAutoAdaptOpponent: () => void;
   setBoardMode: (mode: BoardMode) => void;
@@ -139,9 +144,11 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   previousTactic: null,
   previousOpponentId: null,
   opponentId: '4-2-3-1',
+  opponentOopId: '4-2-3-1',
+  opponentOopLinked: true,
   opponentBlock: 'high',
   autoAdaptOpponent: true,
-  lastAutoAdaptedKey: buildMatchupKey('4-2-3-1', 'high'),
+  lastAutoAdaptedKey: buildMatchupKey('4-2-3-1', 'high', '4-2-3-1'),
   boardMode: 'ip',
 
   showZones: true,
@@ -217,16 +224,19 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       const prevOpp = s.opponentId;
       const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(
         opponentId,
-        nextBlock
+        nextBlock,
+        opponentId
       );
       set({
         opponentId,
+        opponentOopId: opponentId,
+        opponentOopLinked: true,
         opponentBlock: nextBlock,
         activePresetId: nextPresetId,
         tactic: nextTactic,
         previousTactic: prevSnap,
         previousOpponentId: prevOpp,
-        lastAutoAdaptedKey: buildMatchupKey(opponentId, nextBlock),
+        lastAutoAdaptedKey: buildMatchupKey(opponentId, nextBlock, opponentId),
         selectedSlotIndex: null,
         editingSlotIndex: null,
       });
@@ -235,10 +245,93 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     } else {
       set({
         opponentId,
+        opponentOopId: opponentId,
+        opponentOopLinked: true,
         opponentBlock: nextBlock,
         lastAutoAdaptedKey: null,
       });
       get().notify(`已切换对手阵型：${opponentId}（保持当前手动角色配置）`);
+    }
+  },
+
+  setOpponentOopId: (opponentOopId) => {
+    const s = get();
+    const nextBlock = getDefaultBlockForOpponent(opponentOopId);
+    const linked = opponentOopId === s.opponentId;
+    if (s.autoAdaptOpponent) {
+      const prevSnap = cloneTactic(s.tactic);
+      const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(
+        s.opponentId,
+        nextBlock,
+        opponentOopId
+      );
+      set({
+        opponentOopId,
+        opponentOopLinked: linked,
+        opponentBlock: nextBlock,
+        activePresetId: nextPresetId,
+        tactic: nextTactic,
+        previousTactic: prevSnap,
+        previousOpponentId: s.opponentId,
+        lastAutoAdaptedKey: buildMatchupKey(s.opponentId, nextBlock, opponentOopId),
+        selectedSlotIndex: null,
+        editingSlotIndex: null,
+      });
+      get().notify(
+        linked
+          ? `对手无球已同步同有球 ${opponentOopId}（${BLOCK_HEIGHT_META[nextBlock].short}）`
+          : `双轨对位：攻破对手无球 ${opponentOopId}（${BLOCK_HEIGHT_META[nextBlock].short}）· 防对手有球 ${s.opponentId}`
+      );
+    } else {
+      set({
+        opponentOopId,
+        opponentOopLinked: linked,
+        opponentBlock: nextBlock,
+        lastAutoAdaptedKey: null,
+      });
+      get().notify(
+        linked
+          ? `对手无球已同步同有球 ${opponentOopId}`
+          : `已切换对手无球阵型：${opponentOopId}（保持当前手动角色配置）`
+      );
+    }
+  },
+
+  setOpponentDual: (ipId, oopId) => {
+    const s = get();
+    const nextBlock = getDefaultBlockForOpponent(oopId);
+    const linked = ipId === oopId;
+    if (s.autoAdaptOpponent) {
+      const prevSnap = cloneTactic(s.tactic);
+      const prevOpp = s.opponentId;
+      const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(ipId, nextBlock, oopId);
+      set({
+        opponentId: ipId,
+        opponentOopId: oopId,
+        opponentOopLinked: linked,
+        opponentBlock: nextBlock,
+        activePresetId: nextPresetId,
+        tactic: nextTactic,
+        previousTactic: prevSnap,
+        previousOpponentId: prevOpp,
+        lastAutoAdaptedKey: buildMatchupKey(ipId, nextBlock, oopId),
+        selectedSlotIndex: null,
+        editingSlotIndex: null,
+      });
+      get().notify(
+        linked
+          ? `对手已切回单阵型 ${ipId}（${BLOCK_HEIGHT_META[nextBlock].short}）`
+          : `已切换双轨对手：攻 ${ipId} / 防 ${oopId}（${BLOCK_HEIGHT_META[nextBlock].short}）`
+      );
+    } else {
+      set({
+        opponentId: ipId,
+        opponentOopId: oopId,
+        opponentOopLinked: linked,
+        opponentBlock: nextBlock,
+        lastAutoAdaptedKey: null,
+      });
+      get().notify(`已切换对手：攻 ${ipId} / 防 ${oopId}（保持当前手动角色配置）`);
     }
   },
 
@@ -248,7 +341,8 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       const prevSnap = cloneTactic(s.tactic);
       const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(
         s.opponentId,
-        opponentBlock
+        opponentBlock,
+        s.opponentOopId
       );
       set({
         opponentBlock,
@@ -256,12 +350,14 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
         tactic: nextTactic,
         previousTactic: prevSnap,
         previousOpponentId: s.opponentId,
-        lastAutoAdaptedKey: buildMatchupKey(s.opponentId, opponentBlock),
+        lastAutoAdaptedKey: buildMatchupKey(s.opponentId, opponentBlock, s.opponentOopId),
         selectedSlotIndex: null,
         editingSlotIndex: null,
       });
+      const oppTag =
+        s.opponentOopId === s.opponentId ? s.opponentId : `防${s.opponentOopId}`;
       get().notify(
-        `${s.opponentId} 切至「${BLOCK_HEIGHT_META[opponentBlock].label}」：已综合阵型与防线调整角色和指令`
+        `${oppTag} 切至「${BLOCK_HEIGHT_META[opponentBlock].label}」：已综合阵型与防线调整角色和指令`
       );
     } else {
       set({ opponentBlock, lastAutoAdaptedKey: null });
@@ -363,7 +459,8 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     const prevOpp = s.opponentId;
     const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(
       s.opponentId,
-      s.opponentBlock
+      s.opponentBlock,
+      s.opponentOopId
     );
     set({
       activePresetId: nextPresetId,
@@ -371,11 +468,15 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       previousTactic: prevSnap,
       previousOpponentId: prevOpp,
       autoAdaptOpponent: true,
-      lastAutoAdaptedKey: buildMatchupKey(s.opponentId, s.opponentBlock),
+      lastAutoAdaptedKey: buildMatchupKey(s.opponentId, s.opponentBlock, s.opponentOopId),
       isPlaying: false,
     });
+    const oppTag =
+      s.opponentOopId === s.opponentId
+        ? s.opponentId
+        : `攻 ${s.opponentId} / 防 ${s.opponentOopId}`;
     get().notify(
-      `已恢复自动适配，并套用克制 ${s.opponentId}（${BLOCK_HEIGHT_META[s.opponentBlock].label}）方案！`
+      `已恢复自动适配，并套用克制 ${oppTag}（${BLOCK_HEIGHT_META[s.opponentBlock].label}）方案！`
     );
   },
 
