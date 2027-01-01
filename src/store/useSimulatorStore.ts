@@ -187,16 +187,22 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   selectPreset: (id) => {
     const prev = cloneTactic(get().tactic);
     const next = cloneTactic(PRESTON_TACTICS[id]);
+    const isFixedManualPreset = id === 'pne-pragmatic' || id === 'pne-counter';
     set({
       activePresetId: id,
       tactic: next,
       previousTactic: prev,
       previousOpponentId: get().opponentId,
+      autoAdaptOpponent: !isFixedManualPreset,
       lastAutoAdaptedKey: null,
       selectedSlotIndex: null,
       editingSlotIndex: null,
     });
-    get().notify(`已切换普雷斯顿方案：${next.name}`);
+    get().notify(
+      isFixedManualPreset
+        ? `已切换「${next.shortName}」· 已暂停自动覆盖（切对手或高/中/低位将保持此方案）`
+        : `已切换普雷斯顿方案：${next.name}（自动适配已开启）`
+    );
   },
 
   resetCurrentPreset: () => {
@@ -367,12 +373,13 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       tactic: nextTactic,
       previousTactic: prevSnap,
       previousOpponentId: prevOpp,
+      autoAdaptOpponent: true,
       lastAutoAdaptedKey: buildMatchupKey(s.opponentId, s.opponentBlock),
       boardMode: 'simulate',
       isPlaying: false,
     });
     get().notify(
-      `已套用克制 ${s.opponentId}（${BLOCK_HEIGHT_META[s.opponentBlock].label}）的完整角色与指令方案！`
+      `已恢复自动适配，并套用克制 ${s.opponentId}（${BLOCK_HEIGHT_META[s.opponentBlock].label}）方案！`
     );
   },
 
