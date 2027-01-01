@@ -459,6 +459,30 @@ export const COMMON_DUAL_PHASE_COMBOS: DualPhaseCombo[] = [
  * Applies the OOP defensive structure matching the opponent's IP attacking shape
  * without touching our IP attacking roles or shape.
  */
+function applyHighPress5221Oop(nextTactic: TacticConfig): void {
+  const src = PRESTON_TACTICS['pne-pragmatic'];
+  const highOop = PRESTON_TACTICS['pne-possession'].instructions.outOfPossession;
+  nextTactic.oopFormationName = '5-2-2-1 高位锁肋';
+  nextTactic.instructions.outOfPossession = {
+    ...highOop,
+    lineOfEngagement: 'high',
+    defensiveLine: 4,
+    triggerPress: 4,
+    defensiveTransition: 'counter-press',
+    defensiveLineBehaviour: 'balanced',
+    crossEngagement: 'stop',
+    pressingTrap: 'outside',
+    preventShortGk: true,
+  };
+  nextTactic.slots = nextTactic.slots.map((slot, idx) => ({
+    ...slot,
+    oopPosGroup: src.slots[idx].oopPosGroup,
+    oopPosLabel: src.slots[idx].oopPosLabel,
+    oopRole: src.slots[idx].oopRole,
+    oopPos: { ...src.slots[idx].oopPos },
+  }));
+}
+
 function syncOopForOpponentIp(
   nextTactic: TacticConfig,
   opponentIpId: OpponentFormationId,
@@ -491,8 +515,9 @@ function syncOopForOpponentIp(
     opponentIpId === '3-5-2' ||
     opponentIpId === '5-3-2'
   ) {
-    // Against all 3-midfield / diamond shapes, switch OOP from 5-2-3 (2v3 risk) to 5-2-2-1 midfield box!
-    copyOopFrom('pne-pragmatic');
+    // Keep proactive high press & initiative, only switch OOP shape to 5-2-2-1 to close 2v3 midfield gap!
+    // Users facing a much stronger side can manually click top-bar「务实抗强」to drop into mid-block regroup.
+    applyHighPress5221Oop(nextTactic);
   } else if (opponentIpId === '4-2-2-2') {
     copyOopFrom(blockHeight === 'high' ? 'pne-counter' : 'pne-pragmatic');
   } else if (opponentIpId === '5-2-3') {
@@ -638,17 +663,29 @@ export function resolveDynamicMatchupTactic(
       return finalize('pne-counter', nextTactic);
     }
 
-    // Against high-pressing 4-3-3, pragmatic 3-2-5 + OOP 5-2-2-1 defends front-3 transitions while double-10s hit single DM
+    // Against high-pressing 4-3-3, keep proactive initiative (积极进取 + 高位 5-2-2-1 反抢) while double-10s hit single DM.
+    // Users facing a much stronger 4-3-3 can manually click top-bar「务实抗强」to retreat to mid-block regroup.
     if (opponentId === '4-3-3') {
-      const nextTactic = cloneTactic(PRESTON_TACTICS['pne-pragmatic']);
+      const nextTactic = cloneTactic(PRESTON_TACTICS['pne-possession']);
       const ip = nextTactic.instructions.inPossession;
+      nextTactic.mentality = 5;
+      nextTactic.slots[1].ipRole = 'WCB';
+      nextTactic.slots[2].ipRole = 'BCB';
+      nextTactic.slots[3].ipRole = 'WCB';
+      nextTactic.slots[4].ipRole = 'DLP';
+      nextTactic.slots[5].ipRole = 'DM';
+      nextTactic.slots[6].ipRole = 'WB';
+      nextTactic.slots[7].ipRole = 'AP';
+      nextTactic.slots[8].ipRole = 'CHM';
+      nextTactic.slots[9].ipRole = 'WB';
+      nextTactic.slots[10].ipRole = 'CHF';
       ip.buildUpStrategy = 'play-through';
       ip.progressThrough = 'middle';
       ip.passingDirectness = 3;
       ip.attackingWidth = 4;
       ip.passReception = 'balanced';
       ip.tempo = 3;
-      return finalize('pne-pragmatic', nextTactic);
+      return finalize('pne-possession', nextTactic);
     }
 
     // All other high-press opponents: PURE 3-2-4-1 base (DLP + DM 5-man rest defence + BGK +1 buildup)
@@ -722,6 +759,29 @@ export function resolveDynamicMatchupTactic(
   }
 
   // ==================== CASE 3: MID BLOCK (中位封锁 → 对可控双中场放出 BBM 演化 3-1-5-1!) ====================
+  if (opponentId === '4-3-3') {
+    const nextTactic = cloneTactic(PRESTON_TACTICS['pne-possession']);
+    const ip = nextTactic.instructions.inPossession;
+    nextTactic.mentality = 5;
+    nextTactic.slots[1].ipRole = 'WCB';
+    nextTactic.slots[2].ipRole = 'BCB';
+    nextTactic.slots[3].ipRole = 'WCB';
+    nextTactic.slots[4].ipRole = 'DLP';
+    nextTactic.slots[5].ipRole = 'DM';
+    nextTactic.slots[6].ipRole = 'WB';
+    nextTactic.slots[7].ipRole = 'AP';
+    nextTactic.slots[8].ipRole = 'CHM';
+    nextTactic.slots[9].ipRole = 'WB';
+    nextTactic.slots[10].ipRole = 'CHF';
+    ip.buildUpStrategy = 'play-through';
+    ip.progressThrough = 'middle';
+    ip.passingDirectness = 3;
+    ip.attackingWidth = 4;
+    ip.passReception = 'balanced';
+    ip.tempo = 3;
+    return finalize('pne-possession', nextTactic);
+  }
+
   const adj = guide.quickAdjustments;
   const presetId: TacticPresetId =
     opponentId === '4-2-2-2'
@@ -874,7 +934,7 @@ export function buildDynamicMatchupBrief(
     const settledAttackDetail = is4222
       ? '对手弱点：双前锋双前腰全压在中路抢球，两条边线与四后卫身后空当极大；即使第一道线被越过，回防时肋部仍会暴露缝隙。\n我方改法：改用务实低位 5-4-1 + 「跳过逼抢 / 推进两翼 / 多传空当」，双腰 DLP+DM 稳守后场，ST 切 CHF 专打四后卫边肋身后。\n实机提醒：只改核心「绕开中路 + 快反」即可，不必在自家禁区前和对手四人疯抢圈硬拼脚下。'
       : is433
-        ? '对手弱点：4-3-3 中场三人站成三角，拖后单后腰左右两侧天然空虚，边卫前提后身后有肋部缝隙；回防落位后正面仍紧凑。\n我方改法：心态降半档至「攻守平衡」、直传改「标准」减少高压下失误；ST 切 CHF 斜插结合部（避开 DLF 回撤撞进中场口袋），左翼卫 AWB→WB 收稳，前腰配 AP + CHM 左右夹击孤立单后腰，双腰留 DLP+DM。\n实机提醒：变动表里 BCB/WCB 互换只是「务实抗强」预设习惯，打弱队 4-3-3 可直接点顶栏「美丽传控」压着打。'
+        ? '对手弱点：4-3-3 中场三人站成三角，拖后单后腰左右两侧天然空虚，边卫前提后身后有肋部缝隙；回防落位后正面仍紧凑。\n我方改法：保留「积极进取」主动权，直传改「标准」减少高压失误；ST 切 CHF 斜插结合部（避开 DLF 回撤撞进中场口袋），左翼卫 AWB→WB 收稳，前腰配 AP + CHM 左右夹击孤立单后腰，双腰留 DLP+DM。\n实机提醒：打水平相当的 4-3-3 不用交出主动权；若遇到强队/客场扛压，手动点顶栏「务实抗强」即可一键退回中位重整。'
         : is4141
           ? '对手弱点：4-1-4-1 是单后腰 + 四人平行中场（五中场），正面很密但单后腰左右两侧与边中卫结合部存在接球夹缝。\n我方改法：ST 禁用回撤型 DLF（以免撞进对手 SDM 怀里），改用 CHF 斜插钉深双中卫拉开纵深，释放 SS 与 AP 左右夹击单后腰；双后腰留 DLP+DM 稳守转换。\n实机提醒：高位逼抢下不提前抽右腰上 BBM，对手一旦退回中圈再切「中位封锁」解锁 3-1-5-1。'
           : is523
@@ -889,18 +949,18 @@ export function buildDynamicMatchupBrief(
 
     const defBasePoint = baseGuide.keyPoints.find((k) => k.tag === '防守要点');
     const settledDefTitle = is433
-      ? '无球由 5-2-3 改 5-2-2-1：中路 4 人盒子补齐 2v3 少人硬伤'
+      ? '无球切高位 5-2-2-1：不交主动权，用 4 人盒子补齐 2v3 硬伤'
       : isNarrow
-        ? `无球由 5-2-3 改 5-2-2-1：补齐对 ${opp.label} 三中场 2v3 少人硬伤`
+        ? `无球切高位 5-2-2-1：不交主动权，补齐对 ${opp.label} 三中场 2v3 硬伤`
         : is4222
           ? '无球切 5-4-1 压缩纵深，让四人疯抢无球可抢'
           : is523
             ? '双 CWCB + 双 HFB 扎紧两翼，扼杀三叉戟叠瓦快反'
             : defBasePoint?.title ?? '扎紧五后卫防线，严防对手二次转换反击';
     const settledDefDetail = is433
-      ? '对手威胁：5-2-3 只有 2 名后腰直面 4-3-3 三中场（天然 2v3 少人，稳固度仅 5.4），一旦第一道线被过，弧顶直接漏人且双边锋反击极快。\n防守改法：无球由 5-2-3 切至 5-2-2-1，正是「变动 23 项」里改角色最多的原因——左前腰改 TAM 内收 + 左腰 WCDM/右腰 SDM 合成中路 4 人盒子包住三中场；双翼卫全收 HWB + 两侧 CWCB 锁死边锋，留右前腰 COAM 反击。\n指令联动：高位→中位、立刻反抢→重整阵型、防线收缩更多、阻止传中（稳固度升至 8.7 极稳）。'
+      ? '对手威胁：5-2-3 只有 2 名后腰直面 4-3-3 三中场（天然 2v3 少人，稳固度仅 5.4），一旦第一道线被过，弧顶直接漏人且双边锋反击极快。\n防守改法：只把无球阵型从 5-2-3 切到 5-2-2-1（左前腰 TAM 内收 + 左腰 WCDM/右腰 SDM 合成中路 4 人盒子，双翼卫收 HWB + CWCB 兜底），但不退回中位重整。\n指令联动：保留高位遭遇线 + 压上防线(4) + 立刻反抢 + 干扰门将短传 + 阻止传中（稳固度升至 8.3 稳固）。打强队扛压再手动点顶栏「务实抗强」退回中位。'
       : isNarrow
-        ? `对手威胁：5-2-3 只有 2 名后腰直面 ${opp.label} 三中场（天然 2v3 少人），弧顶与中路直塞压力极大。\n防守改法：无球自动切至 5-2-2-1，用左前腰 TAM 内收 + WCDM/SDM 组成中路 4 人盒子封锁中路传导与直塞；双翼卫收 HWB + 两侧 CWCB 兜底。\n指令联动：中位遭遇线 + 重整阵型 + 阻止传中，防线稳固度显著提升。`
+        ? `对手威胁：5-2-3 只有 2 名后腰直面 ${opp.label} 三中场（天然 2v3 少人），弧顶与中路直塞压力极大。\n防守改法：只把无球阵型切至 5-2-2-1（TAM + WCDM/SDM 组成中路 4 人盒子，双翼卫收 HWB + CWCB 兜底），保持主动压迫。\n指令联动：保留高位遭遇线 + 压上防线(4) + 立刻反抢 + 干扰门将短传 + 阻止传中；打强队再手动点顶栏「务实抗强」。`
         : is4222
           ? '对手威胁：红牛系四人前压极擅就地二次反抢，丢球瞬间中后场一旦脱节立刻被直塞打穿。\n防守改法：无球直接收缩至 5-4-1 双层低位墙（CB+CCB+CB + 双 HFB + TWM/WOWM），前场单留 COCF 抓反击。\n指令联动：低位遭遇线 + 更加靠后防线 + 重整阵型 + 放任边路传中，保护禁区正面空间。'
           : is523
@@ -1075,14 +1135,12 @@ export function buildDynamicMatchupBrief(
       },
       {
         tag: '防守要点',
-        title:
-          midIsThreeMid && opponentId !== '4-3-3'
-            ? `无球自动切 5-2-2-1：中路 4 人盒子补齐对 ${opp.label} 三中场 2v3 硬伤`
-            : midFirstDefend?.title ?? '平衡余防与两翼保护，遏制对手中位反击',
-        detail:
-          midIsThreeMid && opponentId !== '4-3-3'
-            ? `对手威胁：5-2-3 双腰直面 ${opp.label} 三中场存在天然 2v3 少人风险，断球反击直塞极危险。\n防守改法：无球自动切至 5-2-2-1（TAM + WCDM/SDM 组成中路 4 人盒子，双翼卫收 HWB + CWCB 兜底）。\n指令联动：中位遭遇线 + 重整阵型 + 阻止传中，优先封死中路渗透。`
-            : `对手威胁：中位封锁球队擅长断球后直接打我方翼卫身后或中路直塞反击。\n防守改法：${midFirstDefend?.detail ?? '确保转换瞬间五后卫及时回位，封堵中路直塞与边路起球。'}`,
+        title: midIsThreeMid
+          ? `无球切高位 5-2-2-1：不交主动权，4 人盒子补齐对 ${opp.label} 2v3 硬伤`
+          : midFirstDefend?.title ?? '平衡余防与两翼保护，遏制对手中位反击',
+        detail: midIsThreeMid
+          ? `对手威胁：5-2-3 双腰直面 ${opp.label} 三中场存在天然 2v3 少人风险，断球反击直塞极危险。\n防守改法：无球自动切至 5-2-2-1（TAM + WCDM/SDM 组成中路 4 人盒子，双翼卫收 HWB + CWCB 兜底），同时保留主动反抢权。\n指令联动：保留高位遭遇线 + 压上防线(4) + 立刻反抢 + 干扰门将短传 + 阻止传中；打强队再手动点顶栏「务实抗强」。`
+          : `对手威胁：中位封锁球队擅长断球后直接打我方翼卫身后或中路直塞反击。\n防守改法：${midFirstDefend?.detail ?? '确保转换瞬间五后卫及时回位，封堵中路直塞与边路起球。'}`,
       },
     ],
     prestonTip: baseGuide.prestonTip,
