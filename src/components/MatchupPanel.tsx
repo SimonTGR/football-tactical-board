@@ -532,21 +532,7 @@ export const MatchupPanel: React.FC = () => {
               })}
             </section>
 
-            {/* FM26 Client Replication Notes */}
-            <section className="pt-2.5 border-t border-[#c8c2b4] space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#142029]">
-                <Lightbulb className="w-3.5 h-3.5 text-[#047857] shrink-0" aria-hidden="true" />
-                <span>FM26 实机复刻要点</span>
-              </div>
-              <p className="text-[13px] font-medium text-[#1f2c36] leading-[1.65]">
-                {brief.fm26ReplicateNote}
-              </p>
-              <p className="text-[13px] font-medium text-[#2d3b47] leading-[1.65]">
-                {brief.prestonTip}
-              </p>
-            </section>
-
-            {/* Bottom Positional-Defense Solidity Audit + One-Click Our High-Press Drill */}
+            {/* Positional-Defense Solidity Audit — Directly Under 03 · 防守要点 */}
             <section className="rounded-xl bg-[#f3f6fa] border border-[#c3d3e3] p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#1e3a5f]">
@@ -578,6 +564,20 @@ export const MatchupPanel: React.FC = () => {
                 <span>观看我方 {oopSolidity.formationCode} 高压逼抢 {opp.label} 演练</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
+            </section>
+
+            {/* FM26 Client Replication Notes */}
+            <section className="pt-2.5 border-t border-[#c8c2b4] space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#142029]">
+                <Lightbulb className="w-3.5 h-3.5 text-[#047857] shrink-0" aria-hidden="true" />
+                <span>FM26 实机复刻要点</span>
+              </div>
+              <p className="text-[13px] font-medium text-[#1f2c36] leading-[1.65]">
+                {brief.fm26ReplicateNote}
+              </p>
+              <p className="text-[13px] font-medium text-[#2d3b47] leading-[1.65]">
+                {brief.prestonTip}
+              </p>
             </section>
           </div>
         ) : rightTab === 'pi' ? (
