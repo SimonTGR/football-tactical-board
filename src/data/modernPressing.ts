@@ -948,6 +948,201 @@ export function resolveStyleMatchupTactic(
 }
 
 /**
+ * Builds crisp, FM26-accurate「02 · 阵地破局」copy for ALL 12 formations × 3 block heights
+ * using the exact three-part formula:
+ *   对手弱点（数字算账：几人堵哪、哪条线薄）
+ *   我方改法（因果拆解：怎么拉散/转移、为何选此角色与指令）
+ *   实机提醒（临场切换/人员微调）
+ */
+function buildSettledAttackCopy(
+  opponentId: OpponentFormationId,
+  blockHeight: OpponentBlockHeight,
+  backLineLabel: string,
+  weaknessLabel: string
+): { title: string; detail: string } {
+  const mode = getLowBlockAttackMode(opponentId);
+
+  if (opponentId === '5-2-2-1') {
+    if (blockHeight === 'high') {
+      return {
+        title: '绕开中路 4+3 铁盒：走两翼拉散七人墙，再打结合部',
+        detail:
+          '对手弱点：双前腰 AM + 双后腰 SDM/PDM 组成 4 人中场盒，身后紧贴 3 中卫——总共 7 人堵死中路（硬走中路只是 3v7 / 4v7 撞墙）；但每条边线只有 1 名翼卫独守，没有边锋兜底。\n我方改法：启用「大幅拉开 + 推进：两翼 + 低平球传中」绕开中路 7 人墙。AWB/WB 贴边逼迫对方 WCB 或后腰横移协防，把中路铁盒扯裂；强侧吸引后经 DLP 快速横转弱侧打 1v1，CHF 斜插被拉散的 WCB–SCB 结合部，SS/AP 正面迎倒三角终结。\n实机提醒：走两翼不是为了盲目高空起球，而是把中路 7 人墙拉散再从边肋打回去；双腰保持 DLP+DM 稳防双前腰反击。',
+      };
+    }
+    return {
+      title: '2-2-5-1 压扁单翼卫：OCB 套边 2v1 扯裂中路七人墙',
+      detail:
+        '对手弱点：双前腰 + 双后腰 + 三中卫共 7 人缩在中路，强行直塞几乎没有转身空间；但前场只留 1 名前锋，边路每侧仅 1 名翼卫独守。\n我方改法：切 2-2-5-1（2 中卫防 1 锋够用），右中卫 OCB 套边直接与对手翼卫打 2v1、左路 AWB 撑满边线，IWB 内收配合 DLP+DM 控二点；对手中路一横移补位，CHF 立刻斜插结合部接低平球。\n实机提醒：宽度务必保持「大幅拉开」+「推进：两翼」，别一头扎进对方中路四人盒。',
+    };
+  }
+
+  if (opponentId === '4-4-2-diamond') {
+    return {
+      title: '避开中路 6 人窄菱形：双 AWB 连续换边打爆单边后卫',
+      detail:
+        `对手弱点：4 人窄菱形中场 + 双前锋在中路堆了 6 个人，硬走中路就是送进绞肉机；但完全没有边前卫保护，整条边线全靠 1 名边后卫独守。\n我方改法：双翼卫全升 AWB、启用「大幅拉开 + 推进：两翼 + 两侧套边」，彻底绕开中路 6 人区。强侧吸引窄菱形横移后，由 DLP 连续大范围转移打弱侧单边卫；CHF 斜插拉扯中卫，低平球横扫禁区由 SS 抢点。\n实机提醒：${blockHeight === 'low' ? '双锋反击不能抽中卫变 2 中卫，保持 3-2-5（3+2 余防）靠双 AWB 扯开防线。' : '无论对方压得多凶，绝不在中路短传撞墙，两翼换边就是最解渴的杀招。'}`,
+    };
+  }
+
+  if (opponentId === '3-5-2' || opponentId === '5-3-2') {
+    const is352 = opponentId === '3-5-2';
+    return {
+      title: `绕开中路 3+3 六人墙：双 AWB 拉满边线强吃弱侧单翼卫`,
+      detail:
+        `对手弱点：三中场 + 三中卫在中路与禁区正面堆了 6 个人，正面渗透只有 3v6 / 4v6；但每条边线只有 1 名翼卫覆盖整条走廊${is352 ? '（且前提较猛，身后空当更大）' : ''}。\n我方改法：双翼卫全升 AWB、宽度拉满「大幅拉开 + 推进：两翼 + 两侧套边」，把对手单翼卫钉死在底线，逼三中场或 WCB 横移补位撕开肋部；DLP 迅速强弱侧转移制造 1v1，CHF 斜插被拉散的 WCB–SCB 结合部迎球推射。\n实机提醒：对手前场常留双锋抓反击，${blockHeight === 'low' ? '绝不抽中卫变 2-2-5-1，保持 3-2-5（3 中卫 + DLP/DM）' : '高位/中位均保持 DLP+DM 双腰'}稳住 3+2 余防。`,
+    };
+  }
+
+  if (opponentId === '5-4-1') {
+    if (blockHeight === 'high') {
+      return {
+        title: '拉宽九人双层人墙：逼防线横移后再打边肋与结合部',
+        detail:
+          '对手弱点：五后卫 + 四中场共 9 人堵在自家半场，正面与肋部几乎零转身空间；但前场仅 1 名前锋，两翼传中与转移空间相对充裕。\n我方改法：保持 DLP+DM 控二点，CHF 斜插牵扯三中卫结合部避免站死，依靠两翼持续横移把对手 9 人人墙拉扯出横向间距，再找边路起球或低平球回做机会。\n实机提醒：若对手彻底退死 30 米铁桶，手动切到「低位收缩」启用 2-2-5-1 + TF 高空轰炸。',
+      };
+    }
+    return {
+      title: '2-2-5-1 + 站桩 TF + 弧线传中：立体轰炸九人水泥墙',
+      detail:
+        '对手弱点：九人缩在禁区前两堵人墙，地面渗透几乎没有转身缝隙；但只留 1 名前锋毫无压迫，两翼边路起球几乎无人干扰。\n我方改法：切 2-2-5-1（2 中卫守 1 锋够用），起用站桩中锋 TF 配合「弧线传中 + 标准耐心」（关闭做入禁区），由左 AWB 与右 OCB 轮番砸向 TF 头顶争顶摆渡，IWB 内收配合 DLP+DM 稳控二点。\n实机提醒：可按 PI 建议给 AWB/OCB 设「传中策略：找站桩中锋」，最大化禁区高空压制。',
+    };
+  }
+
+  if (opponentId === '4-1-4-1') {
+    if (blockHeight === 'high') {
+      return {
+        title: '对手落位 4-1-4-1 后：CHF 钉深防线，双 10 号夹击单后腰两侧',
+        detail:
+          '对手弱点：单后腰 SDM + 四名平行中场组成 5 人中场墙，硬撞正面只有 3v5；真正空隙在单后腰 SDM 左右两侧夹缝与边中卫结合部。\n我方改法：ST 禁用回撤型 DLF（以免撞进 SDM 怀里），改 CHF 斜插钉退双中卫把 SDM 与防线拉开纵深；两翼 AWB/WB 牵制边前卫不让内收，释放 SS 与 AP 占据单后腰两侧接直塞转身；双腰留 DLP+DM 稳守转换。\n实机提醒：高位逼抢下不提前放 BBM，对手一旦退回中圈再切「中位封锁」解锁 3-1-5-1。',
+      };
+    }
+    if (blockHeight === 'mid') {
+      return {
+        title: '3-1-5-1 稳守单锋解放 BBM：CHF 钉深防线撕开五中场',
+        detail:
+          '对手弱点：4-1-4-1 中位仍只留 1 名前锋，防线与中场虽密但单后腰 SDM 左右两侧怕后排纵深插上。\n我方改法：保留三中卫 + DLP（4v1 余防极稳），无需抽中卫变 2-2-5-1；将右腰升级 BBM 从后腰线冲入右肋撕开平行四中场，CHF 钉退双中卫避免与 AP/BBM 在弧顶扎堆，两翼撑开牵制边前卫。\n实机提醒：若对手完全退死 30 米铁桶，切至「低位收缩」会自动把 CHF 换为抢点前锋 P。',
+      };
+    }
+    return {
+      title: '低位 3-1-5-1：抢点 P 钉死四后卫，BBM + SS 交替冲禁区',
+      detail:
+        '对手弱点：单箭头四后卫铁桶反击兵力极弱，禁区前空间狭窄，但后排无球插上最难盯防。\n我方改法：保持三中卫 + DLP（4v1 守单锋），抢点中锋 P 死死钉在四后卫线上，释放 BBM 配合 SS 从不同通道交替冲进禁区抢点，配「做入禁区 + 低平球传中」连续围攻。\n实机提醒：相比强行抽中卫套边，3-1-5-1 的中路后插上人数直接打在禁区最痛处。',
+    };
+  }
+
+  if (opponentId === '4-3-3') {
+    if (blockHeight === 'low') {
+      return {
+        title: '低位 3-1-5-1：CHF 扯开边中卫结合部，BBM 冲击单腰两侧',
+        detail:
+          '对手弱点：四后卫单后腰退守后中路保护尚可，但单箭头反击兵力少、边卫与中卫结合部依然惧怕斜插与后排冲禁区。\n我方改法：保留三中卫 + DLP（4v1 守单锋），右腰放 BBM 配合 SS/AP 冲击单腰两侧盲区，前锋用 CHF 拉扯边中卫缝隙，两翼拉开送低平球倒三角。\n实机提醒：若对方有球反击锋线极快，留意无球 5-2-3 的防线保护，必要时切「务实抗强」。',
+      };
+    }
+    return {
+      title: '对手落位 4-3-3 后：CHF 钉深防线，AP + CHM 左右夹击单后腰',
+      detail:
+        '对手弱点：4-3-3 中场三人站成三角，拖后单后腰 DM 左右两侧各有一片天然盲区，边卫前提后身后还留有肋部缝隙；若派前锋回撤只会撞进对方三人中场口袋。\n我方改法：保留「积极进取」主动权，直传改「标准」降失误；ST 切 CHF 钉退双中卫拉大纵深，AP 与 CHM 分站单后腰左右两侧制造二选一死局（中卫出来补就漏 CHF、单腰横移就漏另一侧 10 号）；双腰留 DLP+DM 防三叉戟快反。\n实机提醒：水平相当不用交出主动权（无球自动切高位 5-2-2-1 补齐 2v3）；打强队/客场扛压再手动点顶栏「务实抗强」退回中位。',
+    };
+  }
+
+  if (opponentId === '4-2-3-1') {
+    if (blockHeight === 'high') {
+      return {
+        title: '对手回落 4-2-3-1 后：DLF 拖出中卫，SS 直插双后腰夹缝',
+        detail:
+          '对手弱点：双后腰 + 双中卫构成 4 人中路核心，但前腰 AM 前压后回防常慢半拍，只留 2 名后腰横向覆盖整片宽度，与防线之间存在明显接球夹缝。\n我方改法：双腰稳留 DLP+DM 保转换余防；利用 DLF 回撤背身吸出一名中卫（在中路打 3v2），SS 立刻直插被抽空的中卫身侧，AP 与双翼卫交替送出低平球打透线间。\n实机提醒：高位逼抢下先别放 BBM，等对手退守中圈再切「中位封锁」解锁 3-1-5-1。',
+      };
+    }
+    if (blockHeight === 'mid') {
+      return {
+        title: '3-1-5-1 撕裂双后腰：BBM 前插超载，CHF 钉深双中卫',
+        detail:
+          '对手弱点：中位退守时对方前腰已少人回压，双后腰（2 人）直面我方前场 5 线压迫容易左右顾此失彼，最怕后排带速度插上。\n我方改法：右腰释放为 BBM 纵深杀入右肋（DLP 单枢轴兜底），前锋从 DLF 切为 CHF 钉退双中卫——彻底拉开纵深，把整片弧顶空间留给 AP 发牌、SS 斜插与 BBM 冲击。\n实机提醒：若对手前腰与边锋反击极凶，也可手动把 BBM 收回 DM 保 3-2-4-1。',
+      };
+    }
+    return {
+      title: '低位 3-1-5-1：抢点 P 钉死防线，BBM + SS 压垮双后腰',
+      detail:
+        '对手弱点：单箭头退守四后卫时禁区前空间压缩，但双后腰身后与肋部最惧怕多点后插上。\n我方改法：保持三中卫 + DLP（4v1 守单锋），抢点 P 钉退双中卫，BBM 与 SS 交替冲禁区接 AP/边翼卫低平球倒三角终结。\n实机提醒：无球保持 5-2-3 高位反抢，第一时间吃下解围二点。',
+    };
+  }
+
+  if (opponentId === '4-4-2') {
+    if (blockHeight === 'high') {
+      return {
+        title: '对手回落 4-4-2 后：DLF 拉出 3v2，撕开无后腰的平行双中场',
+        detail:
+          '对手弱点：4-4-2 没有专职单后腰扫荡，中路仅 2 名平行 CM 横防整片宽阔区域，两条平行 4 人线之间空隙明显。\n我方改法：AWB/WB 贴边钉住对方边前卫 WM 使其无法内收协防；DLF 回撤在中路打出 3v2 并拖出一名中卫，让另一名中卫独自面对 SS 冲击；配合「尽量短传 + 中路推进 + 低平球传中」持续打透线间。\n实机提醒：高位双锋直塞威胁大，先留 DLP+DM（5v2 余防），退回中位后再放 BBM 提速。',
+      };
+    }
+    if (blockHeight === 'mid') {
+      return {
+        title: '3-1-5-1 压垮平行双中场：BBM 后插上 5v4，CHF 拉长两道线',
+        detail:
+          '对手弱点：平行双 CM（2 人）中路极薄且无扫荡腰，一旦有人钉退双中卫拉开两条 4 人线间距，中场与禁区前沿就会完全脱节。\n我方改法：3 中卫 + DLP 仍保持 4v2 余防面对双锋，放心释放右腰 BBM 面向球门带速度冲刺（CM 跟他就漏 AP，不跟就直冲禁区），同时 ST 切 CHF 钉退双中卫腾空弧顶，形成 CHF + SS + BBM 三点抢点。\n实机提醒：没体能好的 BBM 或想求稳防双锋反击时，也可手动切回 DM + DLF（3-2-4-1）。',
+      };
+    }
+    return {
+      title: '低位 3-2-5：保 3+2 余防盯双锋，双 AWB 拉宽低平球倒三角',
+      detail:
+        '对手弱点：低位 4-4-2 两道 4 人线站得很紧凑，但前场常留双锋抓长传偷鸡，硬抽中卫变两中卫很危险。\n我方改法：保持 3-2-5（3 中卫 + DLP/DM 双腰）防反底座，双 AWB 压到底线起低平球倒三角调动对方横移，抢点 P 牵制双中卫由 AP/SS 后插终结。\n实机提醒：无球保持 5-2-3 高位反抢，第一时间封锁解围长传。',
+    };
+  }
+
+  if (opponentId === '4-2-2-2') {
+    if (blockHeight === 'high') {
+      return {
+        title: '避开四人疯抢圈：跳过逼抢直击四后卫边肋身后',
+        detail:
+          '对手弱点：双锋 + 双前腰共 4 人全压在前场疯抢，身后只剩双后腰 + 四后卫覆盖巨大纵深，两条边线与边卫身后空当极大。\n我方改法：切务实 5-4-1 防反壳 +「跳过逼抢 / 推进两翼 / 多传空当」，不跟四人圈在禁区前拼脚下；直接把球送到对方半场，CHF 趁对手四人未回追到位时直插四后卫边肋结合部。\n实机提醒：核心原则就是「越过第一道四人绞杀圈」，降低自家禁区前失误送礼。',
+      };
+    }
+    if (blockHeight === 'mid') {
+      return {
+        title: '3-2-5 稳防四人反抢：CHF 扯开四后卫，双 10 号冲击双腰',
+        detail:
+          '对手弱点：退回中位后四后卫身后仍有纵深，双前腰一旦未及时回撤，双后腰两侧就会暴露大片肋部空间。\n我方改法：保持 DLP+DM 双腰稳控出球与防反，CHF 牵制双中卫拉开纵深，AP 与 CHM 占据双腰两侧接直塞转身。\n实机提醒：面对反击转换极快的红牛系，宁稳勿躁，不要盲目把右腰提成 BBM。',
+      };
+    }
+    return {
+      title: '低位 3-2-5：保 3+2 底座防双锋，双 AWB 横移撕开双线',
+      detail:
+        '对手弱点：双锋与双前腰反击起速很快，但缩回低位后边线防守厚度不足。\n我方改法：保留 3 中卫 + DLP/DM（3+2 余防），双 AWB 压到底线低平球倒三角反复调动，抢点 P 牵制双中卫由 AP/SS 抢点。\n实机提醒：无球 5-2-3 立刻反抢压制对方出球节奏。',
+    };
+  }
+
+  if (opponentId === '5-2-3') {
+    return {
+      title: '撕裂偏薄双后腰：拉宽两翼 + CHF 斜插三中卫结合部',
+      detail:
+        `对手弱点：5-2-3 中路只有 2 名后腰直面我方前场三人，加上三叉戟回防时常与翼卫脱节，边中卫 WCB 与翼卫之间的结合部非常宽大；若用 DLF 回撤反而会让三中卫站死不乱。\n我方改法：禁用 DLF，强制切 CHF 斜插 WCB–SCB 结合部；双翼卫${blockHeight === 'low' ? '全升双 AWB' : '拉开宽度'}钉住对方翼卫，AP/SS 错位接应消耗双后腰，双腰稳守 DLP+DM 防止被三叉戟反击偷袭。\n实机提醒：即使对手反击威胁不高，也优先靠两翼拉扯与 CHF 跑位撕开结合部，避免单腰硬扛 front-3 转换。`,
+    };
+  }
+
+  if (opponentId === '3-4-2-1') {
+    if (blockHeight === 'mid') {
+      return {
+        title: '中位 3-1-5-1 打破镜像兑子：BBM 后插上打乱 1v1 盯人链',
+        detail:
+          '对手弱点：同阵型退守中圈依然处处 1v1 对位，靠静态站位很难多出自由人；最怕后排无球前插迫使对手中场与中卫换防出错。\n我方改法：右腰释放为 BBM 冲入右肋制造局部人数优势（3 CB + DLP 仍稳守单锋），CHF 不断斜插拉扯三中卫间距，配 AP/SS 换位接应打乱对手盯人链。\n实机提醒：对手退回中位时 3-1-5-1 极有杀伤力；若对方突然前压反扑，立刻切回「高位逼抢」模式保双腰。',
+      };
+    }
+    return {
+      title: '镜像 1v1 破局：盘带 + 提速 + CHF 跑位打乱盯人链条',
+      detail:
+        `对手弱点：同阵型处处 10v10 镜像对位（每名外场球员都有直接盯防者），单纯横倒传控很难制造空当，必须制造换防失误。\n我方改法：保持 DLP+DM 双腰稳防，ST 切 CHF 持续斜插拉扯三中卫，配合「${blockHeight === 'high' ? '鼓励盘带 + 加快节奏 + 多传空当' : '双 AWB 拉宽 + 低平球倒三角'}」靠 1v1 突破与纵深错位撕开缺口——只要一人过掉对位者，整条盯人链条就会连锁崩塌。\n实机提醒：镜像局拼的就是突破手与前锋无球跑动，盯人松动的瞬间果断直塞打身后。`,
+    };
+  }
+
+  // Fallback (unreachable with exhaustive OpponentFormationId)
+  return {
+    title: `针对「${weaknessLabel}」展开阵地攻坚`,
+    detail: `对手弱点：${backLineLabel}阵型弱点集中在「${weaknessLabel}」。\n我方改法：按 ${mode} 保持余防并围绕薄弱走廊反复拉扯终结。\n实机提醒：结合临场对手逼抢变化灵活调整宽窄与节奏。`,
+  };
+}
+
+/**
  * Generates an honest, positional-play-first tactical breakdown synthesized from
  * (opponentIpId × opponentOopId × blockHeight):
  *   - 01 破逼抢 & 02 阵地破局 read opponentOopId (the press/defense we attack)
@@ -1020,39 +1215,15 @@ export function buildDynamicMatchupBrief(
     const is523 = opponentId === '5-2-3';
     const isNarrow =
       opponentId === '4-4-2-diamond' || opponentId === '3-5-2' || opponentId === '5-3-2';
-    const is3421 = opponentId === '3-4-2-1';
 
-    const settledAttackTitle = is4222
-      ? '先避疯抢推进过半场，阵地再打四后卫边肋身后'
-      : is433
-        ? '对手落位 4-3-3 后：双 10 号左右夹击孤立单后腰'
-        : is4141
-          ? '对手落位 4-1-4-1 后：CHF 钉深防线，双 10 号夹击单后腰两侧'
-          : is523
-            ? '对手回落五后卫后：打破镜像对位，撕开双腰两侧与结合部'
-            : isNarrow
-              ? '对手落位后中路仍厚：双 AWB 拉满宽度打爆单边卫/翼卫'
-              : is3421
-                ? '镜像 1v1 落位阵地战：靠盘带、CHF 斜插与换位破兑子'
-                : isBack5
-                  ? '对手落位五后卫后：拉宽两翼 + CHF 斜插三中卫结合部'
-                  : '对手回落阵地后：利用 DLF 牵制双中卫 + SS 攻击线间';
-
-    const settledAttackDetail = is4222
-      ? '对手弱点：双前锋双前腰全压在中路抢球，两条边线与四后卫身后空当极大；即使第一道线被越过，回防时肋部仍会暴露缝隙。\n我方改法：改用务实低位 5-4-1 + 「跳过逼抢 / 推进两翼 / 多传空当」，双腰 DLP+DM 稳守后场，ST 切 CHF 专打四后卫边肋身后。\n实机提醒：只改核心「绕开中路 + 快反」即可，不必在自家禁区前和对手四人疯抢圈硬拼脚下。'
-      : is433
-        ? '对手弱点：4-3-3 中场三人站成三角，拖后单后腰左右两侧天然空虚，边卫前提后身后有肋部缝隙；回防落位后正面仍紧凑。\n我方改法：保留「积极进取」主动权，直传改「标准」减少高压失误；ST 切 CHF 斜插结合部（避开 DLF 回撤撞进中场口袋），左翼卫 AWB→WB 收稳，前腰配 AP + CHM 左右夹击孤立单后腰，双腰留 DLP+DM。\n实机提醒：打水平相当的 4-3-3 不用交出主动权；若遇到强队/客场扛压，手动点顶栏「务实抗强」即可一键退回中位重整。'
-        : is4141
-          ? '对手弱点：4-1-4-1 是单后腰 + 四人平行中场（五中场），正面很密但单后腰左右两侧与边中卫结合部存在接球夹缝。\n我方改法：ST 禁用回撤型 DLF（以免撞进对手 SDM 怀里），改用 CHF 斜插钉深双中卫拉开纵深，释放 SS 与 AP 左右夹击单后腰；双后腰留 DLP+DM 稳守转换。\n实机提醒：高位逼抢下不提前抽右腰上 BBM，对手一旦退回中圈再切「中位封锁」解锁 3-1-5-1。'
-          : is523
-          ? '对手弱点：5-2-3 中场只有双后腰（人数偏少），且边中卫与翼卫结合部宽大；但破线后双翼卫回防极快，往往很快落回 5-2-3/5-4-1 阵地壳。\n我方改法：ST 禁用回撤型 DLF，强制切 CHF 斜插三中卫结合部；前场 AP/SS 错位接应消耗双腰，双后腰稳守 DLP+DM 防止被三叉戟偷袭。\n实机提醒：若对手反击威胁不大，临场也可手动将右腰 DM 提为 BBM 演化 3-1-5-1 施压双腰。'
-          : isNarrow
-            ? '对手弱点：三中场/窄菱形退防后中路极其厚实，但每条边路仅有一名防守人覆盖，横向转移拉扯极限很大。\n我方改法：双翼卫升级双 AWB、宽度拉到「大幅拉开」、推进切「两翼」并开启「两侧套边」；ST 用 CHF 拉扯防线，靠 DLP 连续强弱侧换边强吃弱侧单边卫。\n实机提醒：绝不在中路硬碰硬，两翼拉开与大范围转移是最核心改动。'
-            : is3421
-              ? '对手弱点：同阵型回防后依然处处 1v1 盯人，必须靠个人突破与跑位错位才能打破对称平衡。\n我方改法：高位下保持 DLP+DM 稳住余防，ST 切 CHF 拉扯三中卫缝隙，并开启「鼓励盘带 + 加快节奏 + 多传空当」制造换防错位。\n实机提醒：若觉得对手并不强势且退守中圈，切到「中位封锁」可再放 BBM 破僵。'
-              : isBack5
-                ? `对手弱点：${backLineLabel}坐底保护禁区中路，回撤型前锋极易被吃掉纵深，真正薄弱处在边中卫与翼卫结合部。\n我方改法：禁用 DLF 回撤挤占弧顶！改用 CHF 斜插拉开三中卫横向间距，宽度拉满配合两翼转移撕开防线结合部。\n实机提醒：保持 DLP+DM 双腰稳控二点球，耐心倒向弱侧。`
-                : `对手弱点：${backLineLabel}配双中场时，中场线与后防线之间以及中卫身侧存在明显接球夹缝。\n我方改法：保留 DLF 回撤吸出一名中卫，让另一名中卫单独面对 SS 冲击；配合「尽量短传 + 中路推进 + 低平球传中」持续打透线间。\n实机提醒：高位逼抢下不提前抽右腰上 BBM，先保 DLP+DM 双腰底座，对手退入中圈后再考虑提速。`;
+    const settledAttack = buildSettledAttackCopy(
+      opponentId,
+      'high',
+      backLineLabel,
+      weaknessLabel
+    );
+    const settledAttackTitle = settledAttack.title;
+    const settledAttackDetail = settledAttack.detail;
 
     const defBasePoint = baseGuide.keyPoints.find((k) => k.tag === '防守要点');
     const settledDefTitle = is433
@@ -1120,8 +1291,12 @@ export function buildDynamicMatchupBrief(
   if (blockHeight === 'low') {
     const mode = getLowBlockAttackMode(opponentId);
     const is541 = opponentId === '5-4-1';
-    const isWideFocus =
-      opponentId === '5-2-2-1' || opponentId === '4-4-2-diamond' || opponentId === '3-5-2';
+    const lowAttack = buildSettledAttackCopy(
+      opponentId,
+      'low',
+      backLineLabel,
+      weaknessLabel
+    );
     const buildupTitle =
       mode === '2-2-5-1'
         ? '零压推进切 2-2-5-1：OCB 套边 + IWB 内收稳控二点'
@@ -1171,20 +1346,8 @@ export function buildDynamicMatchupBrief(
         },
         {
           tag: '阵地破局',
-          title: is541
-            ? '站桩中锋 TF + 弧线传中 + 标准耐心，立体破水泥墙'
-            : isWideFocus
-              ? '肋部前锋 CHF + 大幅拉开两翼转移，撕扯密集防线横向间距'
-              : mode === '3-1-5-1'
-                ? '抢点中锋 P 钉死四后卫，BBM 与 SS 交替后插上冲击禁区'
-                : '双 AWB 压到底线起低平球，避开密集正面硬碰硬',
-          detail: is541
-            ? '对手弱点：九人缩壳两堵人墙，地面渗透几乎没有转身缝隙，但边路起球空间相对充裕。\n我方改法：起用站桩中锋 TF 配合「弧线传中 + 标准耐心」（关闭做入禁区），由左路 AWB 与右路 OCB 持续轰炸禁区并抢夺摆渡二点。\n实机提醒：传中策略可结合 PI 建议设「找站桩中锋」。'
-            : isWideFocus
-              ? '对手弱点：中路与肋部人手极厚，强行中路撞墙效率很低，但持续横移时弱侧边路间距会被拉大。\n我方改法：避开拥挤中路，由 DLP 反复调动弱侧边翼卫/套边中卫横扫门前，ST 用 CHF 扯开中卫与边卫缝隙让 SS 迎球推射。\n实机提醒：宽度务必保持「大幅拉开」+「推进：两翼」。'
-              : mode === '3-1-5-1'
-                ? '对手弱点：单箭头四后卫铁桶反击兵力有限，禁区前空间狭窄但后排插上极难盯防。\n我方改法：抢点前锋 P 死钉四后卫防线，释放右后腰 BBM 从后腰线纵深冲禁区配合 SS 交替抢点，比强行抽中卫套边更直接。\n实机提醒：保留三中卫 + DLP（3+1 余防）即可稳守单锋。'
-                : `对手弱点：这类低位反击阵型前场常留双锋或三叉戟，贸然抽中卫变两中卫容易被长传偷鸡。\n我方改法：保持 ${mode}（三中卫 + DLP/DM 双腰）防反底座，靠双 AWB 压到底线起低平球倒三角，反复调动对手横移后由 AP/SS 终结。\n实机提醒：无球保持 5-2-3 高位反抢，第一时间吃下解围二点。`,
+          title: lowAttack.title,
+          detail: lowAttack.detail,
         },
         {
           tag: '防守要点',
@@ -1205,7 +1368,12 @@ export function buildDynamicMatchupBrief(
 
   // Mid Block: formation-specific positional breakdown is primary!
   const midFirstDefend = baseGuide.keyPoints.find((k) => k.tag === '防守要点');
-  const midFirstAttack = baseGuide.keyPoints.find((k) => k.tag === '进攻破局');
+  const midAttack = buildSettledAttackCopy(
+    opponentId,
+    'mid',
+    backLineLabel,
+    weaknessLabel
+  );
   const unlocksBbm =
     opponentId === '4-2-3-1' ||
     opponentId === '4-4-2' ||
@@ -1237,8 +1405,8 @@ export function buildDynamicMatchupBrief(
       },
       {
         tag: '阵地破局',
-        title: midFirstAttack?.title ?? `针对「${weaknessLabel}」展开阵地攻坚`,
-        detail: `对手弱点：${weaknessLabel}，中位退守时更容易露出线间或弱侧空间。\n我方改法：${midFirstAttack?.detail ?? baseGuide.headline}`,
+        title: midAttack.title,
+        detail: midAttack.detail,
       },
       {
         tag: '防守要点',
