@@ -677,7 +677,7 @@ export function resolveDynamicMatchupTactic(
     nextTactic.mentality = 5;
     nextTactic.slots[4].ipRole = 'DLP';
     nextTactic.slots[5].ipRole = 'DM'; // Keep double pivot against High Press!
-    nextTactic.slots[10].ipRole = isBack5 ? 'CHF' : 'DLF'; // Back-line rule!
+    nextTactic.slots[10].ipRole = isBack5 || opponentId === '4-1-4-1' ? 'CHF' : 'DLF';
     ip.buildUpStrategy = 'play-through';
 
     if (opponentId === '4-4-2-diamond' || opponentId === '3-5-2' || opponentId === '5-3-2') {
@@ -866,6 +866,7 @@ export function buildDynamicMatchupBrief(
     const profile = FM26_HIGH_PRESS_PROFILES[opponentId];
     const is4222 = opponentId === '4-2-2-2';
     const is433 = opponentId === '4-3-3';
+    const is4141 = opponentId === '4-1-4-1';
     const is523 = opponentId === '5-2-3';
     const isNarrow =
       opponentId === '4-4-2-diamond' || opponentId === '3-5-2' || opponentId === '5-3-2';
@@ -875,21 +876,25 @@ export function buildDynamicMatchupBrief(
       ? '先避疯抢推进过半场，阵地再打四后卫边肋身后'
       : is433
         ? '对手落位 4-3-3 后：双 10 号左右夹击孤立单后腰'
-        : is523
-          ? '对手回落五后卫后：打破镜像对位，撕开双腰两侧与结合部'
-          : isNarrow
-            ? '对手落位后中路仍厚：双 AWB 拉满宽度打爆单边卫/翼卫'
-            : is3421
-              ? '镜像 1v1 落位阵地战：靠盘带、CHF 斜插与换位破兑子'
-              : isBack5
-                ? '对手落位五后卫后：拉宽两翼 + CHF 斜插三中卫结合部'
-                : '对手回落阵地后：利用 DLF 牵制双中卫 + SS 攻击线间';
+        : is4141
+          ? '对手落位 4-1-4-1 后：CHF 钉深防线，双 10 号夹击单后腰两侧'
+          : is523
+            ? '对手回落五后卫后：打破镜像对位，撕开双腰两侧与结合部'
+            : isNarrow
+              ? '对手落位后中路仍厚：双 AWB 拉满宽度打爆单边卫/翼卫'
+              : is3421
+                ? '镜像 1v1 落位阵地战：靠盘带、CHF 斜插与换位破兑子'
+                : isBack5
+                  ? '对手落位五后卫后：拉宽两翼 + CHF 斜插三中卫结合部'
+                  : '对手回落阵地后：利用 DLF 牵制双中卫 + SS 攻击线间';
 
     const settledAttackDetail = is4222
       ? '对手弱点：双前锋双前腰全压在中路抢球，两条边线与四后卫身后空当极大；即使第一道线被越过，回防时肋部仍会暴露缝隙。\n我方改法：改用务实低位 5-4-1 + 「跳过逼抢 / 推进两翼 / 多传空当」，双腰 DLP+DM 稳守后场，ST 切 CHF 专打四后卫边肋身后。\n实机提醒：只改核心「绕开中路 + 快反」即可，不必在自家禁区前和对手四人疯抢圈硬拼脚下。'
       : is433
         ? '对手弱点：4-3-3 中场三人站成三角，拖后单后腰左右两侧天然空虚，边卫前提后身后有肋部缝隙；回防落位后正面仍紧凑。\n我方改法：心态降半档至「攻守平衡」、直传改「标准」减少高压下失误；ST 切 CHF 斜插结合部（避开 DLF 回撤撞进中场口袋），左翼卫 AWB→WB 收稳，前腰配 AP + CHM 左右夹击孤立单后腰，双腰留 DLP+DM。\n实机提醒：变动表里 BCB/WCB 互换只是「务实抗强」预设习惯，打弱队 4-3-3 可直接点顶栏「美丽传控」压着打。'
-        : is523
+        : is4141
+          ? '对手弱点：4-1-4-1 是单后腰 + 四人平行中场（五中场），正面很密但单后腰左右两侧与边中卫结合部存在接球夹缝。\n我方改法：ST 禁用回撤型 DLF（以免撞进对手 SDM 怀里），改用 CHF 斜插钉深双中卫拉开纵深，释放 SS 与 AP 左右夹击单后腰；双后腰留 DLP+DM 稳守转换。\n实机提醒：高位逼抢下不提前抽右腰上 BBM，对手一旦退回中圈再切「中位封锁」解锁 3-1-5-1。'
+          : is523
           ? '对手弱点：5-2-3 中场只有双后腰（人数偏少），且边中卫与翼卫结合部宽大；但破线后双翼卫回防极快，往往很快落回 5-2-3/5-4-1 阵地壳。\n我方改法：ST 禁用回撤型 DLF，强制切 CHF 斜插三中卫结合部；前场 AP/SS 错位接应消耗双腰，双后腰稳守 DLP+DM 防止被三叉戟偷袭。\n实机提醒：若对手反击威胁不大，临场也可手动将右腰 DM 提为 BBM 演化 3-1-5-1 施压双腰。'
           : isNarrow
             ? '对手弱点：三中场/窄菱形退防后中路极其厚实，但每条边路仅有一名防守人覆盖，横向转移拉扯极限很大。\n我方改法：双翼卫升级双 AWB、宽度拉到「大幅拉开」、推进切「两翼」并开启「两侧套边」；ST 用 CHF 拉扯防线，靠 DLP 连续强弱侧换边强吃弱侧单边卫。\n实机提醒：绝不在中路硬碰硬，两翼拉开与大范围转移是最核心改动。'
@@ -923,7 +928,9 @@ export function buildDynamicMatchupBrief(
           : is523
             ? `对阵 ${opp.label} 高位：BGK 破镜像人盯人脱困，阵地战 CHF 扯动五后卫结合部`
             : `对阵 ${opp.label} 高位：3-2-4-1 稳健脱困 → 阵地战直指「${weaknessLabel}」`,
-      midfieldBattle: baseGuide.midfieldBattle.replace('3-1-5-1', '3-2-4-1'),
+      midfieldBattle: is4141
+        ? '3-2-4-1 夹击单后腰两侧'
+        : baseGuide.midfieldBattle.replace('3-1-5-1', '3-2-4-1'),
       buildupBattle: profile.buildupTag,
       flankRisk: baseGuide.flankRisk,
       counterThreat: is523 || is433 || is4222 || opponentId === '4-4-2-diamond' ? '高' : '中',
