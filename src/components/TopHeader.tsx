@@ -14,6 +14,7 @@ import {
 import { DefenseLineIcon, FootballIcon } from './TacticPhaseIcons';
 import { OPPONENT_FORMATIONS, OPPONENT_LIST } from '../data/opponents';
 import { TACTIC_PRESET_LIST } from '../data/prestonTactics';
+import { describeDynamicAttackShape } from '../engine/simulator';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import type { BoardMode, OpponentFormation, OpponentFormationId } from '../types/fm26';
 
@@ -133,7 +134,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   }, [opponentId]);
 
   const activeOpp = OPPONENT_FORMATIONS[opponentId];
-  const ipCode = tactic.ipFormationName.split(' ')[0];
+  const attackCode = useMemo(
+    () => describeDynamicAttackShape(tactic).attackShape.split(' ')[0],
+    [tactic]
+  );
   const oopCode = tactic.oopFormationName.split(' ')[0];
 
   return (
@@ -254,7 +258,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   {m.icon}
                   <span>
                     {m.id === 'ip'
-                      ? `持球 ${ipCode}`
+                      ? `持球 ${attackCode}`
                       : m.id === 'oop'
                         ? `无球 ${oopCode}`
                         : m.label}

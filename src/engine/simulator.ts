@@ -311,6 +311,42 @@ export function getAdjustedHomeOopPositions(tactic: TacticConfig): Point[] {
 }
 
 /**
+ * Live settled-attack in-possession shape for the 「持球 IP」 pitch view,
+ * genuinely showing 3-2-4-1 / 3-1-5-1 / 3-2-5 / 2-2-5-1 based on actual selected roles.
+ */
+export function getSettledIpPositions(tactic: TacticConfig): Point[] {
+  return synthesizeInPossessionShape(tactic, 'prog-1', 0).map((p, i) =>
+    i === 0
+      ? p
+      : { x: clamp01(p.x, 0.08, 0.92), y: clamp01(p.y * 0.96, 0.10, 0.78) }
+  );
+}
+
+/**
+ * Maps any opponent formation smoothly into an authentic settled attacking shape
+ * pushing into Preston's half for the 「无球 OOP」 pitch view (e.g. 4-3-3 attacking vs 5-2-2-1).
+ */
+export function getOpponentAttackingPositions(
+  opponentId: OpponentFormationId,
+  homeOopPts: Point[]
+): Point[] {
+  const opp = OPPONENT_FORMATIONS[opponentId];
+  const outfieldYs = opp.players.filter((p) => p.slotIndex !== 0).map((p) => p.basePos.y);
+  const minY = Math.min(...outfieldYs);
+  const maxY = Math.max(...outfieldYs);
+  const span = Math.max(0.18, maxY - minY);
+
+  const raw = opp.players.map((p) => {
+    if (p.slotIndex === 0) return { x: 0.5, y: 0.91 };
+    const norm = (p.basePos.y - minY) / span; // 0 = front-most attacker, 1 = deepest CB
+    const targetY = 0.27 + norm * 0.41; // spread attackers ~0.27..0.38, mids ~0.43..0.54, backline ~0.62..0.68
+    return { x: clamp01(p.basePos.x, 0.10, 0.90), y: clamp01(targetY, 0.24, 0.74) };
+  });
+
+  return separateAwayFromHome(raw, homeOopPts, 0.068);
+}
+
+/**
  * True FM26 Role-Driven Phase Shape Synthesizer:
  * Computes authentic 11-player coordinates for Build-up, Midfield Progression, and Final Third
  * dynamically from the ACTUAL selected FM26 roles — including teammate compensatory shifts

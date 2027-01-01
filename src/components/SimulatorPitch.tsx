@@ -19,8 +19,10 @@ import {
   getAdjustedHomeOopPositions,
   getFrameStartMsInScope,
   getLocalDurationMs,
+  getOpponentAttackingPositions,
   getPhaseFramesRange,
   getScopeRange,
+  getSettledIpPositions,
   sampleSimulationAt,
   separateAwayFromHome,
   SIM_PHASES,
@@ -137,6 +139,7 @@ export const SimulatorPitch: React.FC = () => {
   );
 
   const ipPositions = useMemo(() => getAdjustedHomeIpPositions(tactic), [tactic]);
+  const settledIpPositions = useMemo(() => getSettledIpPositions(tactic), [tactic]);
   const oopPositions = useMemo(() => getAdjustedHomeOopPositions(tactic), [tactic]);
 
   const isDisplayingOop =
@@ -147,20 +150,21 @@ export const SimulatorPitch: React.FC = () => {
       ? simSample.homePos
       : boardMode === 'oop'
         ? oopPositions
-        : ipPositions;
+        : boardMode === 'ip'
+          ? settledIpPositions
+          : ipPositions;
 
   const displayAwayNorm: Point[] = useMemo(() => {
     if (boardMode === 'simulate') return simSample.awayPos;
+    if (boardMode === 'oop') {
+      return getOpponentAttackingPositions(opponentId, oopPositions);
+    }
     const rawAway =
-      boardMode === 'oop'
-        ? opponent.players.map((p) => ({ x: p.basePos.x, y: Math.max(0.28, p.basePos.y - 0.16) }))
-        : opponentBlock === 'high'
-          ? opponent.players.map((p) => p.pressPos)
-          : opponentBlock === 'low'
-            ? opponent.players.map((p) => p.defendPos)
-            : opponent.players.map((p) => p.basePos);
+      opponentBlock === 'low'
+        ? opponent.players.map((p) => p.defendPos)
+        : opponent.players.map((p) => p.basePos);
     return separateAwayFromHome(rawAway, displayHomeNorm);
-  }, [boardMode, simSample.awayPos, opponent.players, opponentBlock, displayHomeNorm]);
+  }, [boardMode, simSample.awayPos, opponentId, oopPositions, opponent.players, opponentBlock, displayHomeNorm]);
 
   const displayBallSvg = normToSvg(
     boardMode === 'simulate'
@@ -207,6 +211,7 @@ export const SimulatorPitch: React.FC = () => {
       {/* Compact Live Tactical Shape & Step Explanation Header Above Pitch */}
       {(() => {
         const ipCode = tactic.ipFormationName.split(' ')[0];
+        const attackCode = shapeInfo.attackShape.split(' ')[0];
         const oopCode = tactic.oopFormationName.split(' ')[0];
         return (
           <div className="glass-dock rounded-xl px-3 py-1.5 mb-1.5 w-full max-w-[860px] shrink-0 flex items-center justify-between gap-2">
@@ -221,10 +226,10 @@ export const SimulatorPitch: React.FC = () => {
                 {boardMode === 'simulate'
                   ? simSample.frame.liveShapeBadge
                   : boardMode === 'ip'
-                    ? `持球 ${ipCode} vs ${opponent.label}`
+                    ? `阵地持球 ${attackCode} vs ${opponent.label} 防守`
                     : boardMode === 'oop'
-                      ? `无球 ${oopCode} vs ${opponent.label}`
-                      : `变形 ${ipCode} ↔ ${oopCode} vs ${opponent.label}`}
+                      ? `${opponent.label} 进攻 vs 我方 ${oopCode}`
+                      : `变形 ${ipCode} ↔ ${oopCode}`}
               </span>
               <p
                 title={boardMode === 'simulate' ? simSample.frame.commentary : undefined}
@@ -233,10 +238,10 @@ export const SimulatorPitch: React.FC = () => {
                 {boardMode === 'simulate'
                   ? simSample.frame.commentary
                   : boardMode === 'ip'
-                    ? `基础持球站位（${tactic.ipFormationName}）vs 对手 ${opponent.label} · 点击棋子自定义角色与指令`
+                    ? `${ipCode} 演化 ${shapeInfo.attackShape} 阵地进攻 vs 对手 ${opponent.label} 防守落位 · 点击棋子编辑`
                     : boardMode === 'oop'
-                      ? `基础无球站位（${tactic.oopFormationName}）vs 对手 ${opponent.label} · 点击棋子自定义角色与指令`
-                      : `象牙白实心 = 持球 ${ipCode} · 深色虚线 = 无球 ${oopCode}`}
+                      ? `对手 ${opponent.label} 攻入我方半场 vs 我方 ${tactic.oopFormationName} 防守落位 · 点击棋子编辑`
+                      : `象牙白实心 = 基础持球 ${ipCode} · 深色虚线 = 无球 ${oopCode}`}
               </p>
             </div>
 
@@ -244,7 +249,7 @@ export const SimulatorPitch: React.FC = () => {
               {boardMode === 'simulate'
                 ? simSample.frame.restDefenceNote
                 : boardMode === 'ip'
-                  ? `推进态 ${shapeInfo.attackShape}`
+                  ? shapeInfo.restDefence
                   : boardMode === 'oop'
                     ? tactic.oopFormationName
                     : shapeInfo.restDefence}
