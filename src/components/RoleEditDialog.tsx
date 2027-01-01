@@ -318,7 +318,7 @@ export const RoleEditDialog: React.FC = () => {
             {activeRoleDef && (
               <div className="p-4 rounded-2xl bg-[#eae6dd] border border-[#d4cec1] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#dad4c7]">
-                  <div className="flex items-center gap-2 text-[13px] font-bold text-[#1c252c]">
+                  <div className="flex flex-wrap items-center gap-2 text-[13px] font-bold text-[#1c252c]">
                     <span
                       className={`w-6 h-6 rounded-lg flex items-center justify-center ${
                         phaseTab === 'ip'
@@ -331,6 +331,16 @@ export const RoleEditDialog: React.FC = () => {
                     <span>
                       个人指令 · {activeRoleDef.code}（{activeRoleDef.nameZh}）
                     </span>
+                    <div className="flex items-center gap-1.5 text-[10.5px] font-semibold">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#f5e3ba] text-[#8a4b08]">
+                        <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                        角色锁定
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#dad6ce] text-[#4b5563]">
+                        <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                        不可改动
+                      </span>
+                    </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1">
                     <span className="text-xs text-[#586472] mr-1">关键属性</span>
@@ -348,11 +358,15 @@ export const RoleEditDialog: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {piCatalog.map((item) => {
                     const locked = activeRoleDef.lockedPIs.find((p) => p.key === item.key);
+                    const disabled = !locked && (activeRoleDef.disabledPIs?.includes(item.key) ?? false);
                     const preset = activeRoleDef.presetPIs?.find((p) => p.key === item.key);
-                    const defaultOpt = item.options.includes('标准') ? '标准' : item.options[0];
+                    const defaultOpt = item.options[0];
                     const currentVal =
-                      locked?.value ?? activeCustomPIs[item.key] ?? preset?.value ?? defaultOpt;
-                    const isCustomized = !locked && currentVal !== defaultOpt;
+                      locked?.value ??
+                      (disabled ? defaultOpt : activeCustomPIs[item.key] ?? preset?.value ?? defaultOpt);
+                    const isPresetActive =
+                      !locked && !disabled && Boolean(preset) && currentVal === preset?.value && !activeCustomPIs[item.key];
+                    const isCustomized = !locked && !disabled && !isPresetActive && currentVal !== defaultOpt;
 
                     return (
                       <div
@@ -360,21 +374,42 @@ export const RoleEditDialog: React.FC = () => {
                         className={`p-3 rounded-xl border transition-colors space-y-2 ${
                           locked
                             ? 'bg-[#fbf4e4] border-[#e7cf9e]'
-                            : isCustomized
-                              ? phaseTab === 'ip'
-                                ? 'bg-[#f2faf6] border-[#9fd4bc]'
-                                : 'bg-[#f2f7fe] border-[#a5c5f2]'
-                              : 'bg-[#fbf9f5] border-[#d7d1c5]'
+                            : disabled
+                              ? 'bg-[#e4e1da] border-[#c8c3b8]'
+                              : isCustomized || isPresetActive
+                                ? phaseTab === 'ip'
+                                  ? 'bg-[#f2faf6] border-[#9fd4bc]'
+                                  : 'bg-[#f2f7fe] border-[#a5c5f2]'
+                                : 'bg-[#fbf9f5] border-[#d7d1c5]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[13px] font-bold text-[#1c252c]">
+                          <span
+                            className={`text-[13px] font-bold ${
+                              disabled ? 'text-[#4b5563]' : 'text-[#1c252c]'
+                            }`}
+                          >
                             {item.label}
                           </span>
                           {locked ? (
                             <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold px-2 py-0.5 rounded-full bg-[#f5e3ba] text-[#8a4b08]">
                               <Lock className="w-3 h-3" aria-hidden="true" />
                               角色锁定
+                            </span>
+                          ) : disabled ? (
+                            <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold px-2 py-0.5 rounded-full bg-[#d6d2c9] text-[#4b5563]">
+                              <Lock className="w-3 h-3" aria-hidden="true" />
+                              不可改动
+                            </span>
+                          ) : isPresetActive ? (
+                            <span
+                              className={`text-[11.5px] font-semibold px-2 py-0.5 rounded-full ${
+                                phaseTab === 'ip'
+                                  ? 'bg-[#e2f4eb] text-[#046c4e]'
+                                  : 'bg-[#e5eefc] text-[#1e40af]'
+                              }`}
+                            >
+                              预设可调
                             </span>
                           ) : isCustomized ? (
                             <span
@@ -395,6 +430,14 @@ export const RoleEditDialog: React.FC = () => {
                           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#f3e1b7] border border-[#e3c685] text-xs font-semibold text-[#753e06]">
                             <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                             <span>{locked.value}</span>
+                          </div>
+                        ) : disabled ? (
+                          <div
+                            title="FM26 该位置/角色下默认锁定，不可调整"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#d9d5cc] border border-[#c3beb2] text-xs font-semibold text-[#4b5563]"
+                          >
+                            <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>{defaultOpt}</span>
                           </div>
                         ) : (
                           <div className="flex flex-wrap gap-1 p-1 rounded-lg bg-[#ece7dd] border border-[#ded8cb]">
@@ -429,6 +472,11 @@ export const RoleEditDialog: React.FC = () => {
                     );
                   })}
                 </div>
+                {phaseTab === 'oop' && activeRoleDef.lockedPIs.some((p) => p.key === 'defendChannels') && (
+                  <p className="text-[11.5px] font-semibold text-[#1e40af] bg-[#e5eefc] border border-[#bfd3f0] rounded-lg px-3 py-1.5">
+                    内置机制：该角色在引擎中自动执行「保护两翼与肋部（Defend Channels）」，无额外菜单锁定项。
+                  </p>
+                )}
               </div>
             )}
           </div>

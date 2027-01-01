@@ -58,7 +58,11 @@ export interface RoleDefinition {
   groups: SlotPositionGroup[];
   conditionNote?: string;
   traits: string[];
+  /** Non-default role-inherent instructions locked by the role (rendered amber/orange). */
   lockedPIs: RoleInstructionBinding[];
+  /** Default-value instructions locked/unavailable for this position or role (rendered muted grey with lock). */
+  disabledPIs?: string[];
+  /** Editable preset defaults pre-selected by the role. */
   presetPIs?: RoleInstructionBinding[];
   summary: string;
   keyAttrs: string[];

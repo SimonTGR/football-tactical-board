@@ -338,14 +338,19 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
         ...s.tactic,
         slots: s.tactic.slots.map((slot) => {
           if (slot.slotIndex !== slotIndex) return slot;
+          const isDefaultReset =
+            value === '标准' ||
+            value === '正常' ||
+            value === '遵循战术位置' ||
+            value === '否';
           if (phase === 'ip') {
             const next = { ...(slot.ipCustomPIs ?? {}) };
-            if (value === '标准') delete next[key];
+            if (isDefaultReset) delete next[key];
             else next[key] = value;
             return { ...slot, ipCustomPIs: next };
           } else {
             const next = { ...(slot.oopCustomPIs ?? {}) };
-            if (value === '标准') delete next[key];
+            if (isDefaultReset) delete next[key];
             else next[key] = value;
             return { ...slot, oopCustomPIs: next };
           }
