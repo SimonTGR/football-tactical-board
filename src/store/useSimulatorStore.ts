@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import {
   BLOCK_HEIGHT_META,
-  getDefaultBlockForOpponent,
   resolveDynamicMatchupTactic,
 } from '../data/modernPressing';
 import { cloneTactic, PRESTON_TACTICS } from '../data/prestonTactics';
@@ -218,120 +217,114 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
 
   setOpponentId: (opponentId) => {
     const s = get();
-    const nextBlock = getDefaultBlockForOpponent(opponentId);
+    const block = s.opponentBlock; // Always preserve user's manually chosen block height!
     if (s.autoAdaptOpponent) {
       const prevSnap = cloneTactic(s.tactic);
       const prevOpp = s.opponentId;
       const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(
         opponentId,
-        nextBlock,
+        block,
         opponentId
       );
       set({
         opponentId,
         opponentOopId: opponentId,
         opponentOopLinked: true,
-        opponentBlock: nextBlock,
         activePresetId: nextPresetId,
         tactic: nextTactic,
         previousTactic: prevSnap,
         previousOpponentId: prevOpp,
-        lastAutoAdaptedKey: buildMatchupKey(opponentId, nextBlock, opponentId),
+        lastAutoAdaptedKey: buildMatchupKey(opponentId, block, opponentId),
         selectedSlotIndex: null,
         editingSlotIndex: null,
       });
-      const blockLabel = BLOCK_HEIGHT_META[nextBlock].label;
-      get().notify(`对手 → ${opponentId} · ${blockLabel}：已按逼抢强度×后防线×阵型弱点联动调整`);
+      const blockLabel = BLOCK_HEIGHT_META[block].label;
+      get().notify(`对手 → ${opponentId}（保持「${blockLabel}」）：已联动调整克制战术`);
     } else {
       set({
         opponentId,
         opponentOopId: opponentId,
         opponentOopLinked: true,
-        opponentBlock: nextBlock,
         lastAutoAdaptedKey: null,
       });
-      get().notify(`已切换对手阵型：${opponentId}（保持当前手动角色配置）`);
+      get().notify(`已切换对手阵型：${opponentId}（保持当前逼抢高度与手动角色配置）`);
     }
   },
 
   setOpponentOopId: (opponentOopId) => {
     const s = get();
-    const nextBlock = getDefaultBlockForOpponent(opponentOopId);
+    const block = s.opponentBlock; // Always preserve user's manually chosen block height!
     const linked = opponentOopId === s.opponentId;
     if (s.autoAdaptOpponent) {
       const prevSnap = cloneTactic(s.tactic);
       const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(
         s.opponentId,
-        nextBlock,
+        block,
         opponentOopId
       );
       set({
         opponentOopId,
         opponentOopLinked: linked,
-        opponentBlock: nextBlock,
         activePresetId: nextPresetId,
         tactic: nextTactic,
         previousTactic: prevSnap,
         previousOpponentId: s.opponentId,
-        lastAutoAdaptedKey: buildMatchupKey(s.opponentId, nextBlock, opponentOopId),
+        lastAutoAdaptedKey: buildMatchupKey(s.opponentId, block, opponentOopId),
         selectedSlotIndex: null,
         editingSlotIndex: null,
       });
       get().notify(
         linked
-          ? `对手无球已同步同有球 ${opponentOopId}（${BLOCK_HEIGHT_META[nextBlock].short}）`
-          : `双轨对位：攻破对手无球 ${opponentOopId}（${BLOCK_HEIGHT_META[nextBlock].short}）· 防对手有球 ${s.opponentId}`
+          ? `对手无球已同步同有球 ${opponentOopId}（保持「${BLOCK_HEIGHT_META[block].short}」）`
+          : `双轨对位：攻破对手无球 ${opponentOopId}（保持「${BLOCK_HEIGHT_META[block].short}」）· 防对手有球 ${s.opponentId}`
       );
     } else {
       set({
         opponentOopId,
         opponentOopLinked: linked,
-        opponentBlock: nextBlock,
         lastAutoAdaptedKey: null,
       });
       get().notify(
         linked
           ? `对手无球已同步同有球 ${opponentOopId}`
-          : `已切换对手无球阵型：${opponentOopId}（保持当前手动角色配置）`
+          : `已切换对手无球阵型：${opponentOopId}（保持当前逼抢高度与手动角色配置）`
       );
     }
   },
 
   setOpponentDual: (ipId, oopId) => {
     const s = get();
-    const nextBlock = getDefaultBlockForOpponent(oopId);
+    const block = s.opponentBlock; // Always preserve user's manually chosen block height!
     const linked = ipId === oopId;
     if (s.autoAdaptOpponent) {
       const prevSnap = cloneTactic(s.tactic);
       const prevOpp = s.opponentId;
-      const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(ipId, nextBlock, oopId);
+      const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(ipId, block, oopId);
       set({
         opponentId: ipId,
         opponentOopId: oopId,
         opponentOopLinked: linked,
-        opponentBlock: nextBlock,
         activePresetId: nextPresetId,
         tactic: nextTactic,
         previousTactic: prevSnap,
         previousOpponentId: prevOpp,
-        lastAutoAdaptedKey: buildMatchupKey(ipId, nextBlock, oopId),
+        lastAutoAdaptedKey: buildMatchupKey(ipId, block, oopId),
         selectedSlotIndex: null,
         editingSlotIndex: null,
       });
       get().notify(
         linked
-          ? `对手已切回单阵型 ${ipId}（${BLOCK_HEIGHT_META[nextBlock].short}）`
-          : `已切换双轨对手：攻 ${ipId} / 防 ${oopId}（${BLOCK_HEIGHT_META[nextBlock].short}）`
+          ? `对手已切回单阵型 ${ipId}（保持「${BLOCK_HEIGHT_META[block].short}」）`
+          : `已切换双轨对手：攻 ${ipId} / 防 ${oopId}（保持「${BLOCK_HEIGHT_META[block].short}」）`
       );
     } else {
       set({
         opponentId: ipId,
         opponentOopId: oopId,
         opponentOopLinked: linked,
-        opponentBlock: nextBlock,
         lastAutoAdaptedKey: null,
       });
-      get().notify(`已切换对手：攻 ${ipId} / 防 ${oopId}（保持当前手动角色配置）`);
+      get().notify(`已切换对手：攻 ${ipId} / 防 ${oopId}（保持当前逼抢高度与手动角色配置）`);
     }
   },
 

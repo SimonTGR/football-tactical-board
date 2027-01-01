@@ -283,7 +283,8 @@ export const MatchupPanel: React.FC = () => {
           <div className="pt-1 space-y-1.5">
             <div
               role="group"
-              aria-label="对手防守逼抢高度"
+              aria-label="手动设置对手逼抢高度"
+              title="纯手动设置：切换对手阵型不会自动改变此逼抢高度"
               className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-[#e2ddd2] border border-[#d1cabd]"
             >
               {BLOCK_HEIGHTS.map((bh) => {

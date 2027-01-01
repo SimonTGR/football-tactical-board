@@ -199,26 +199,6 @@ export function getOpponentWeaknessTag(id: OpponentFormationId): string {
   }
 }
 
-export function getDefaultBlockForOpponent(id: OpponentFormationId): OpponentBlockHeight {
-  switch (id) {
-    case '4-2-3-1':
-    case '4-3-3':
-    case '4-4-2':
-    case '4-2-2-2':
-    case '3-4-2-1':
-    case '5-2-3':
-    case '4-4-2-diamond':
-      return 'high';
-    case '3-5-2':
-    case '5-2-2-1':
-      return 'mid';
-    case '4-1-4-1':
-    case '5-3-2':
-    case '5-4-1':
-      return 'low';
-  }
-}
-
 export const BLOCK_HEIGHT_META: Record<
   OpponentBlockHeight,
   { label: string; short: string; desc: string }
