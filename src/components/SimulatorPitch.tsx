@@ -205,39 +205,53 @@ export const SimulatorPitch: React.FC = () => {
   return (
     <section className="stage-backdrop relative flex flex-col h-full min-h-0 flex-1 items-center justify-between px-3 py-2 overflow-hidden">
       {/* Compact Live Tactical Shape & Step Explanation Header Above Pitch */}
-      <div className="glass-dock rounded-xl px-3 py-1.5 mb-1.5 w-full max-w-[860px] shrink-0 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            className={`px-2 py-0.5 rounded-md text-[10.5px] font-extrabold whitespace-nowrap shrink-0 ${
-              isDisplayingOop
-                ? 'bg-[#1d4ed8] text-white'
-                : 'bg-[#047857] text-white'
-            }`}
-          >
-            {boardMode === 'simulate'
-              ? simSample.frame.liveShapeBadge
-              : boardMode === 'ip'
-                ? `基础站位 ${tactic.ipFormationName} · 推进态 ${shapeInfo.attackShape}`
-                : boardMode === 'oop'
-                  ? `无球站位 · ${tactic.oopFormationName}`
-                  : `双阶段透视 · ${tactic.ipFormationName} ↔ ${tactic.oopFormationName.split(' ')[0]}`}
-          </span>
-          <p
-            title={boardMode === 'simulate' ? simSample.frame.commentary : undefined}
-            className="text-[11.5px] font-bold text-[#14243e] truncate"
-          >
-            {boardMode === 'simulate'
-              ? simSample.frame.commentary
-              : boardMode === 'morph'
-                ? `象牙白实心 = 持球 ${tactic.ipFormationName} · 深色虚线 = 无球 ${tactic.oopFormationName}`
-                : `点击球场上任意棋子，即可自定义 FM26 持球/无球角色与个人指令`}
-          </p>
-        </div>
+      {(() => {
+        const ipCode = tactic.ipFormationName.split(' ')[0];
+        const oopCode = tactic.oopFormationName.split(' ')[0];
+        return (
+          <div className="glass-dock rounded-xl px-3 py-1.5 mb-1.5 w-full max-w-[860px] shrink-0 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={`px-2 py-0.5 rounded-md text-[10.5px] font-extrabold whitespace-nowrap shrink-0 ${
+                  isDisplayingOop
+                    ? 'bg-[#1d4ed8] text-white'
+                    : 'bg-[#047857] text-white'
+                }`}
+              >
+                {boardMode === 'simulate'
+                  ? simSample.frame.liveShapeBadge
+                  : boardMode === 'ip'
+                    ? `持球 ${ipCode} vs ${opponent.label}`
+                    : boardMode === 'oop'
+                      ? `无球 ${oopCode} vs ${opponent.label}`
+                      : `变形 ${ipCode} ↔ ${oopCode} vs ${opponent.label}`}
+              </span>
+              <p
+                title={boardMode === 'simulate' ? simSample.frame.commentary : undefined}
+                className="text-[11.5px] font-bold text-[#14243e] truncate"
+              >
+                {boardMode === 'simulate'
+                  ? simSample.frame.commentary
+                  : boardMode === 'ip'
+                    ? `基础持球站位（${tactic.ipFormationName}）vs 对手 ${opponent.label} · 点击棋子自定义角色与指令`
+                    : boardMode === 'oop'
+                      ? `基础无球站位（${tactic.oopFormationName}）vs 对手 ${opponent.label} · 点击棋子自定义角色与指令`
+                      : `象牙白实心 = 持球 ${ipCode} · 深色虚线 = 无球 ${oopCode}`}
+              </p>
+            </div>
 
-        <span className="hidden xl:inline-flex text-[10.5px] font-extrabold text-[#14243e] bg-[#e5e1d8] border border-[#cfc9be] px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
-          {boardMode === 'simulate' ? simSample.frame.restDefenceNote : shapeInfo.restDefence}
-        </span>
-      </div>
+            <span className="hidden xl:inline-flex text-[10.5px] font-extrabold text-[#14243e] bg-[#e5e1d8] border border-[#cfc9be] px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+              {boardMode === 'simulate'
+                ? simSample.frame.restDefenceNote
+                : boardMode === 'ip'
+                  ? `推进态 ${shapeInfo.attackShape}`
+                  : boardMode === 'oop'
+                    ? tactic.oopFormationName
+                    : shapeInfo.restDefence}
+            </span>
+          </div>
+        );
+      })()}
 
       {/* Main Oversized Vivid Fresh-Green Vertical Pitch */}
       <div className="relative flex-1 min-h-0 w-full flex items-center justify-center">

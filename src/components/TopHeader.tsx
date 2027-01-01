@@ -89,6 +89,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const setAppMode = useSimulatorStore((s) => s.setAppMode);
 
   const activePresetId = useSimulatorStore((s) => s.activePresetId);
+  const tactic = useSimulatorStore((s) => s.tactic);
   const opponentId = useSimulatorStore((s) => s.opponentId);
   const autoAdaptOpponent = useSimulatorStore((s) => s.autoAdaptOpponent);
   const boardMode = useSimulatorStore((s) => s.boardMode);
@@ -132,6 +133,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   }, [opponentId]);
 
   const activeOpp = OPPONENT_FORMATIONS[opponentId];
+  const ipCode = tactic.ipFormationName.split(' ')[0];
+  const oopCode = tactic.oopFormationName.split(' ')[0];
 
   return (
     <header className="shrink-0 h-12 w-full bg-[#f3efe7] text-[#1c252c] border-b border-[#d2ccc0] px-2.5 flex items-center justify-between gap-1.5 z-40 shadow-[0_1px_8px_rgba(32,36,42,0.05)]">
@@ -249,7 +252,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   }`}
                 >
                   {m.icon}
-                  <span>{m.label}</span>
+                  <span>
+                    {m.id === 'ip'
+                      ? `持球 ${ipCode}`
+                      : m.id === 'oop'
+                        ? `无球 ${oopCode}`
+                        : m.label}
+                  </span>
                 </button>
               );
             })}
