@@ -34,7 +34,6 @@ export const SimulatorPitch: React.FC = () => {
   const tactic = useSimulatorStore((s) => s.tactic);
   const opponentId = useSimulatorStore((s) => s.opponentId);
   const opponentBlock = useSimulatorStore((s) => s.opponentBlock);
-  const highPressScheme = useSimulatorStore((s) => s.highPressScheme);
   const boardMode = useSimulatorStore((s) => s.boardMode);
   const showZones = useSimulatorStore((s) => s.showZones);
   const showOpponent = useSimulatorStore((s) => s.showOpponent);
@@ -63,8 +62,8 @@ export const SimulatorPitch: React.FC = () => {
   const opponent = OPPONENT_FORMATIONS[opponentId];
 
   const frames = useMemo(
-    () => buildSimulationFrames(tactic, opponentId, opponentBlock, highPressScheme),
-    [tactic, opponentId, opponentBlock, highPressScheme]
+    () => buildSimulationFrames(tactic, opponentId, opponentBlock),
+    [tactic, opponentId, opponentBlock]
   );
   const shapeInfo = useMemo(() => describeDynamicAttackShape(tactic), [tactic]);
   const scopeDurationMs = useMemo(
@@ -76,11 +75,11 @@ export const SimulatorPitch: React.FC = () => {
   const elapsedRef = useRef(0);
   const lastTsRef = useRef<number | null>(null);
 
-  // Reset to start of active chapter when switching opponent, block, pressing scheme, preset, or loop mode
+  // Reset to start of active chapter when switching opponent, block, preset, or loop mode
   useEffect(() => {
     elapsedRef.current = 0;
     setElapsedMs(0);
-  }, [opponentId, opponentBlock, highPressScheme, tactic.id, simLoopMode]);
+  }, [opponentId, opponentBlock, tactic.id, simLoopMode]);
 
   // Handle explicit chapter jumps across all 3 modes ('attack' | 'phase' | 'full')
   useEffect(() => {

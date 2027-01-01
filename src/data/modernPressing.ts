@@ -1,6 +1,6 @@
 import type {
   Fm26OppositionInstruction,
-  HighPressSchemeId,
+  HighPressModelId,
   InPossessionInstructions,
   OpponentBlockHeight,
   OpponentFormationId,
@@ -11,149 +11,160 @@ import type {
 import { MATCHUP_GUIDES, OPPONENT_FORMATIONS } from './opponents';
 import { cloneTactic, PRESTON_TACTICS } from './prestonTactics';
 
-export interface HighPressSchemeMeta {
-  id: HighPressSchemeId;
-  code: string;
+/**
+ * One canonical FM26-realistic high-press profile per opponent formation.
+ * In FM26's match engine, high pressing is driven by the opponent's OOP formation,
+ * OOP roles (PDM/PWB/SWCB/TCF) and OOP team instructions—not bespoke choreographed
+ * multi-scheme traps—so each formation maps to its single most common FM26 press.
+ */
+export interface Fm26HighPressProfile {
+  model: HighPressModelId;
   shortLabel: string;
-  name: string;
-  family: 'back4' | 'back5';
-  masters: string;
+  title: string;
   mechanism: string;
-  vulnerability: string;
-  prestonCounterTitle: string;
-  prestonCounterDetail: string;
+  escapePlan: string;
   buildupTag: string;
-  fm26ReplicateTip: string;
+  fm26Note: string;
 }
 
-export const HIGH_PRESS_SCHEMES: Record<HighPressSchemeId, HighPressSchemeMeta> = {
-  'box-shadow': {
-    id: 'box-shadow',
-    code: 'A',
-    shortLabel: 'AM扑中卫',
-    name: '逼法 A：中锋引流 + 前腰弧线压边中卫（影子遮挡 DLP）',
-    family: 'back4',
-    masters: '',
+export const FM26_HIGH_PRESS_PROFILES: Record<OpponentFormationId, Fm26HighPressProfile> = {
+  '4-2-3-1': {
+    model: 'box-shadow',
+    shortLabel: '前腰压中卫·双腰错位',
+    title: '4-2-3-1 常规前场逼抢（ST 引流 + AM 压边中卫 + 双腰一上一下）',
     mechanism:
-      '中锋斜压门将并封死一侧边中卫；球去另一侧边中卫（BCB）瞬间，前腰（AM）弧线冲抢 BCB 身前并用身体影子封死 DLP，边锋外锁翼卫。双后腰一上一下（强侧微提、弱侧稳守防线前护弧顶），绝不双双冲高。',
-    vulnerability:
-      '① 前腰扑出后其原本防区出现盲区，可越层直塞找回撤的 AP，再一脚回敲解套的 DLP（第三人配合）；② 全队向有球侧倾斜后弱侧无人盯防。',
-    prestonCounterTitle: '保 3-2-4-1 双腰底座：跳过影子找 AP → 回敲 DLP',
-    prestonCounterDetail:
-      '坚决保留 DLP + DM 双后腰不留单腰！球到 BCB 被 AM 弧线逼抢时，跳过被影子封死的 DLP 直塞回撤到盲区的 AP（第 3 步），再一脚回敲解套面向球门的 DLP（第 4 步），瞬间击穿第一道线。',
+      '中锋斜压门将并封死一侧边中卫；球去另一侧 BCB 时，AM 弧线扑上并遮挡 DLP，边锋盯边路出口；双后腰一上一下，弱侧 DM 守弧顶。',
+    escapePlan:
+      '保住 DLP+DM 双腰底座，不硬传被遮死的 DLP，而是直塞回撤到盲区的 AP 再一脚回做给解套的 DLP。破出第一道线后对方通常会快速回落 4-2-3-1/4-4-2 站位，随后转入阵地攻坚。',
     buildupTag: '直塞 AP → 回做 DLP',
-    fm26ReplicateTip:
-      'FM26 实机设「进攻启动：穿透压迫」+「球门球：短传找中后卫」+「接球：平衡」，让中卫与前腰/后腰稳定打出第三人配合。',
+    fm26Note: '进攻启动设「穿透压迫」+ 球门球「短传找中后卫」+ 接球「平衡」，稳定通过第一道线后再打阵地战。',
   },
-  'winger-press': {
-    id: 'winger-press',
-    code: 'B',
-    shortLabel: '边锋压中卫',
-    name: '逼法 B：边锋外向内弧线压边中卫 + 前腰盯 DLP',
-    family: 'back4',
-    masters: '',
+  '4-3-3': {
+    model: 'front-m2m',
+    shortLabel: '三叉戟对位紧逼',
+    title: '4-3-3 前场三叉戟高压 + 双中前卫前顶',
     mechanism:
-      '中锋压门将或中路中卫；球分边中卫（BCB）时，同侧边锋（RW）从 BCB 与翼卫之间外向内弧线扑抢 BCB，用影子切断向翼卫（AWB）的边路出口！前腰（AM）不扑中卫，专心盯死 DLP；双后腰一盯一守，弱侧 DM 深留弧顶防 DLF/SS。',
-    vulnerability:
-      '边锋与中锋全力压向强侧并封死边线，弱侧边锋必须大幅内收护中路——此时回敲自由门将 BGK 再顺足斜长传打弱侧边中卫/翼卫，一整片空旷走廊毫无防备！',
-    prestonCounterTitle: '不硬挤边线！回敲 BGK 顺足转移打弱侧空走廊',
-    prestonCounterDetail:
-      '球在 BCB 脚下遭到 RW 外向内封死 AWB 时，切忌盲目沿边线硬传！冷静回敲站在中路的自由门将 BGK（第 3 步），直接斜长传转移给弱侧无人盯防的 WCB/WB（第 4 步）彻底打穿倾轧。',
-    buildupTag: '回敲 BGK → 转移弱侧',
-    fm26ReplicateTip:
-      'FM26 实机保持「门将：出球门将 BGK」+「宽度：相对拉开」+「传球偏好：尽量短传/标准」，诱敌倾轧后靠大范围转移惩罚弱侧。',
+      '三叉戟 3v3 贴防我方三中卫，双中前卫顶防双后腰，单后腰拖后保护中卫身前——门将 BGK 是后场唯一自由人。',
+    escapePlan:
+      '不强行在腰位贴防圈里缠斗，由 BGK 与外扩边中卫拉宽吸住前场三人，分球安全通过第一道线。对方退回 4-3-3/4-5-1 落位后，重点转为利用双 10 号夹击孤立单后腰。',
+    buildupTag: 'BGK 脱困 → 找单腰两侧',
+    fm26Note: '保持双留守（DLP+DM）+ 务实 5-2-2-1 防三叉戟快反；破第一道线后看阵地如何夹击单腰。',
   },
-  'fb-jump': {
-    id: 'fb-jump',
-    code: 'C',
-    shortLabel: '边卫跳防',
-    name: '逼法 C：非对称边锋压边中卫 + 同侧边后卫长距跳防翼卫',
-    family: 'back4',
-    masters: '',
+  '4-4-2': {
+    model: 'front-m2m',
+    shortLabel: '双锋封线·边卫前顶',
+    title: '4-4-2 双锋前压 + 平行中场整体前提',
     mechanism:
-      '强侧边锋内收斜压边中卫（BCB），同侧边后卫（RB）果断弃位前冲 25–30 米顶死我方翼卫（AWB）！强侧 DM 稍微外移护 RB 身后肋部，弱侧 DM 稳守中路防转移，弱侧边锋大幅内收、其余三名后卫整体横移成临时三中卫。',
-    vulnerability:
-      '跳防边后卫离位 30 米后，其原本镇守的边肋走廊彻底真空！强侧边锋与边卫一旦同时被越过，防线将直接暴露在高速推进面前。',
-    prestonCounterTitle: 'AWB 钉住跳防边卫，SS 斜插边肋真空接直塞',
-    prestonCounterDetail:
-      '双腰留守 3-2 底座稳控；左翼卫 AWB 贴线把对手 RB 从四后卫防线拉出（第 2 步），左肋前腰 SS 瞬间反斜插 RB 离位后的边肋真空吃直塞（第 3 步），带球加速形成人造转换（第 4 步）。',
-    buildupTag: 'SS 反插跳防边卫身后',
-    fm26ReplicateTip:
-      'FM26 实机保持「宽度：相对拉开」把对方边后卫扯远，配「接球：多传空当」+「节奏：加快」，精准打击边卫离位空当。',
+      '双锋一压门将一盯中卫，边前卫顶压我方边翼卫，平行双中场紧跟双后腰，整体队形紧凑扁平。',
+    escapePlan:
+      '依靠 BGK 充当自由人与三中卫横向转移绕开双锋，把球稳稳送到中场线前。对方边前卫与双中场回撤很快，脱困后重点进入阵地战用人数优势打穿平行双中场。',
+    buildupTag: 'BGK 横导 → 绕开双锋',
+    fm26Note: '高位保双腰 DLP+DM 防双锋直塞反击；对手一旦退入中位即可考虑把右腰提为 BBM。',
   },
-  'm2m-6': {
-    id: 'm2m-6',
-    code: 'D',
-    shortLabel: '全员人盯人',
-    name: '逼法 D：全场 10v10 激进人盯人高压（双腰同步贴人）',
-    family: 'back4',
-    masters: '',
+  '4-4-2-diamond': {
+    model: 'front-m2m',
+    shortLabel: '窄菱形中路合围',
+    title: '4-4-2 菱形高位（中路重兵合围、两翼放空）',
     mechanism:
-      '最激进的高压模式：三线同步压进半场 30 米，前锋斜压门将封死一侧中卫、双边锋压双边中卫、双边卫顶双翼卫、双后腰同时上提 1v1 贴死我方 DLP 与 DM，后防线只留双中卫硬顶中锋与前腰，放弃余防保护。',
-    vulnerability:
-      '门将 BGK 是全场唯一无人盯防的 +1 自由人，且对手高位防线身后露出 40 米无补防大草皮！球只要越过第一道贴防线，前场就是无保护冲刺。',
-    prestonCounterTitle: 'BGK 充当唯一自由人，越过 10 人贴防直击 40m 身后',
-    prestonCounterDetail:
-      '拒绝在双腰被 1v1 贴死时强行脚下倒脚！保持门将 BGK 脚底控球诱压（第 2 步），前锋切 CHF 紧贴对方高位中卫肩膀反越位，BGK 直接长传越过人盯人圈找身后空当（第 3 步）。',
-    buildupTag: 'BGK 越过贴防打 40m 身后',
-    fm26ReplicateTip:
-      'FM26 实机一旦看到双腰拿球即被贴身抢断，立刻切「接球：多传空当」+「节奏：加快」+「前锋 CHF」，必要时进攻启动切「越过压迫」。',
+      '双锋加前腰三人死锁我方三中卫与双后腰，两名中前卫内收护肋；整条边线完全依赖边后卫独守。',
+    escapePlan:
+      '绝不在中路合围圈里短传冒险！门将与双 WCB 直接分边找空旷走廊里的 AWB 安全推过中线，进入阵地战持续打击对方弱侧单边后卫。',
+    buildupTag: 'BGK/WCB 分边绕开中路',
+    fm26Note: '直接切「大幅拉开 + 推进：两翼 + 双 AWB」，用宽度化解窄菱形高压与阵地防线。',
   },
-  'wb-jump': {
-    id: 'wb-jump',
-    code: 'P4',
-    shortLabel: '翼卫跳防',
-    name: '五后卫边翼卫弹簧跳防 + 三中卫集体侧滑',
-    family: 'back5',
-    masters: '阿莫林（葡体/曼联）/ 格拉斯纳（水晶宫）',
+  '4-1-4-1': {
+    model: 'box-shadow',
+    shortLabel: '单锋引流·两8号扑腰',
+    title: '4-1-4-1 单锋引流 + 五中场前提压迫',
     mechanism:
-      '前场三人先 3v3 锁死我方三中卫；一旦分球边路，对手同侧翼卫立刻跨线扑抢我方翼卫，身后三中卫集体侧滑（强侧边中卫拉去补边卫位、弱侧翼卫内收变临时四后卫）。',
-    vulnerability:
-      '① 强侧边中卫被迫拉边补位瞬间，其原本镇守的肋部出现撕裂口；② 连续横移侧滑下，弱侧边线极难兼顾。',
-    prestonCounterTitle: '破侧滑缝隙：CHF 斜插肋部裂口 + BGK 大范围换边',
-    prestonCounterDetail:
-      '保持 3-2-4-1 稳固双腰防止被五后卫反击三叉戟偷袭！诱导对方翼卫前扑与边中卫侧滑后，一脚斜塞直捅肋部裂口找 CHF，或经由 BGK/DLP 迅速大范围转移打弱侧无人盯防的边翼卫。',
-    buildupTag: '破翼卫跳防侧滑裂口',
-    fm26ReplicateTip:
-      'FM26 实机对五后卫高位切忌用 DLF 回撤挤中路！前锋必用 CHF 拉扯边中卫缝隙，双腰用 DLP + DM 保 3+2 余防。',
+      '单中锋左右移动封堵中路回传，两名 8 号前扑压迫双后腰，边前卫盯边翼卫，单后腰留守防线前。',
+    escapePlan:
+      '用三中卫三角横倒拉扯两 8 号，跳过被跟住的腰位找回撤的 AP 再弹回解套的 DLP，安全推过半场进入阵地战围攻五中场。',
+    buildupTag: '横倒拉扯 → 第三人脱困',
+    fm26Note: '切忌急躁长传瞎打，耐心用「穿透压迫 + 平衡接球」把球送到线间 AP 脚下。',
   },
-  'wcb-jump': {
-    id: 'wcb-jump',
-    code: 'P5',
-    shortLabel: '中卫跳防',
-    name: '外侧边中卫跨线紧跟跳防',
-    family: 'back5',
-    masters: '加斯佩里尼（亚特兰大）/ 尤里奇',
+  '4-2-2-2': {
+    model: 'front-m2m',
+    shortLabel: '四人前场疯抢',
+    title: '4-2-2-2 双锋双前腰高位疯抢（中路四人绞杀）',
     mechanism:
-      '比翼卫跳防更极端：只要我方 10 号位（AP）或中锋回撤要球，对手外侧边中卫（SWCB）直接跨过中线死跟贴防，全场用 1v1 身体对抗绞杀传控。',
-    vulnerability:
-      '一旦外侧边中卫被带过中线，对方五后卫的禁区肋部直接出现巨大门洞，且失去横向补防层次。',
-    prestonCounterTitle: '反向牵制诱出 SWCB，SS + CHF 直插空门走廊',
-    prestonCounterDetail:
-      '绝不在背身区域与对方肌肉中卫缠斗！让 AP 主动回撤中圈把对方 SWCB 诱离防线，瞬间由 SS 与 CHF 同步高速反插其留下的肋部真空，配「鼓励盘带」与「多传空当」惩罚人盯人！',
-    buildupTag: '诱 SWCB 离位打肋部空门',
-    fm26ReplicateTip:
-      'FM26 实机遇到贴身人盯人强队，开启「盘带：鼓励」+「接球：多传空当」+「节奏：加快」，靠 1v1 过人与无球反跑打穿兑子。',
+      '双锋压三中卫、双前腰封死双后腰与边肋出球线，双后腰紧随前压，压迫强度极高但边线与四后卫身后空当极大。',
+    escapePlan:
+      '不跟四人疯抢圈在禁区前硬拼脚下！直接「跳过逼抢」经由边翼卫或斜长传找前插 CHF 越过第一道线；即使对方回追落位，也已成功把战场推到对方半场。',
+    buildupTag: '跳过逼抢 → 长传/分边',
+    fm26Note: '对高位 4-2-2-2 切务实低位 5-4-1 + 「跳过逼抢 + 推进两翼 + 多传空当」，大幅降低后场丢球。',
   },
-  'inzaghi-rotate': {
-    id: 'inzaghi-rotate',
-    code: 'P6',
-    shortLabel: '中场轮转',
-    name: '5-3-2 双锋影子封腰 + 三中场区域轮转压迫',
-    family: 'back5',
-    masters: '小因扎吉（国际米兰）',
+  '5-2-3': {
+    model: 'mirror-m2m',
+    shortLabel: '10v10 镜像人盯人',
+    title: '5-2-3 镜像 10v10 人盯人高位逼抢（BGK 唯一自由人）',
     mechanism:
-      '双前锋站位卡死我方双后腰传球线，三中场中的强侧 8 号斜扑我方边中卫，拖后单腰横移护肋，同侧翼卫顶死我方翼卫，中路极厚且阵型极紧凑。',
-    vulnerability:
-      '三中场虽厚但横向覆盖有极限，一旦球权连续两次完成强弱侧大范围转移，对手弱侧单翼卫立刻陷入 1v2 绝境。',
-    prestonCounterTitle: '双 AWB 极限宽度 + 两翼大范围转移撕扯三中场',
-    prestonCounterDetail:
-      '绝不在中路和三中场硬碰硬！双翼卫全部升级 AWB、宽度拉到「大幅拉开」、推进切「两翼」；由 BGK + DLP + WCB 连续大范围换边拉爆对方三中场横移体能，强吃弱侧单翼卫！',
-    buildupTag: '绕开中路轮转转移两翼',
-    fm26ReplicateTip:
-      'FM26 实机切「宽度：大幅拉开」+「推进：两翼」+「双 AWB」+「两侧套边」，让 DLP 用斜长传把对方 5-3-2 扯成碎片。',
+      'FM26 里 5-2-3 对我方 3-4-2-1 天然是完全镜像对位：前场三叉戟 3v3 盯三中卫、双翼卫 2v2 顶双翼卫、双后腰 2v2 锁双腰、三中卫 3v3 看两前腰与中锋——全场只有门将 BGK 无人看防。',
+    escapePlan:
+      '不要在 1v1 贴死时强行短传中路！由自由门将 BGK 持球拉动三叉戟倾斜，安全分球给摆脱出来的边中卫/前插 CHF 越过第一道线。因为对方双翼卫回防极快，破线后通常会落入 5-2-3 阵地战，真正破局点在下半篇的阵地结构弱点。',
+    buildupTag: 'BGK +1 破镜像 → 转入阵地',
+    fm26Note: '面对高位 5-2-3 先稳守 DLP+DM 双腰抗三叉戟反击，前锋必切 CHF 拉扯三中卫结合部。',
+  },
+  '3-4-2-1': {
+    model: 'mirror-m2m',
+    shortLabel: '10v10 镜像人盯人',
+    title: '3-4-2-1 镜像 10v10 人盯人高位逼抢（BGK 唯一自由人）',
+    mechanism:
+      '同阵型完全对位兑子：每名外场球员都有直接对位者，差异只在于对方将无球角色设得更激进（SWCB/PDM/PWB）还是偏保守（CWCB/SDM/HWB）。',
+    escapePlan:
+      '唯一稳定多出的人数是门将 BGK。通过 BGK 控球诱压 + 前场 CHF 跑空当先安全度过第一道盯防线；进入中前场阵地战后，靠盘带突破、跑位换位与节奏变化打破 1v1 兑子。',
+    buildupTag: 'BGK +1 破镜像 → 跑位错位',
+    fm26Note: '启用「鼓励盘带 + 加快节奏 + CHF」制造 1v1 过人与纵深错位，打乱对手盯人链条。',
+  },
+  '5-2-2-1': {
+    model: 'box-shadow',
+    shortLabel: '双前腰封腰·翼卫前顶',
+    title: '5-2-2-1 单锋引流 + 双内收前腰封死双腰',
+    mechanism:
+      '单锋压迫门将或中路中卫，双内收前腰站死我方双后腰传球通道并伺机扑边中卫，双翼卫在边线就位准备顶防。',
+    escapePlan:
+      '用三中卫拉宽配合 BGK 横导绕开双前腰的中路阴影，或经由回撤接应的 AP 第三人回敲安全通过第一道线；随后进入阵地战拉扯五后卫两翼间距。',
+    buildupTag: '绕开双前腰 → 转入阵地',
+    fm26Note: '双翼卫/中卫把宽度拉开（大幅拉开 + 推进两翼），避免一头扎进对方双前腰+双腰中路口袋。',
+  },
+  '5-3-2': {
+    model: 'midfield-screen',
+    shortLabel: '双锋封腰·三中场挤压',
+    title: '5-3-2 双锋影子封腰 + 三中场区域挤压',
+    mechanism:
+      '双前锋站位遮挡我方双后腰接球线路，三中场向强侧整体倾斜施压，但弱侧边线仅有一名翼卫覆盖，横向面积很大。',
+    escapePlan:
+      '不与三中场在中路硬碰硬，由左路吸引倾斜后迅速回敲 DLP/BGK 换边到弱侧翼卫，安全推进进入阵地战持续强吃单翼卫。',
+    buildupTag: '经 DLP 换边 → 找弱侧',
+    fm26Note: '切「双 AWB + 大幅拉开 + 推进：两翼 + 两侧套边」，用大范围转移拉扯三中场。',
+  },
+  '3-5-2': {
+    model: 'midfield-screen',
+    shortLabel: '双锋封腰·三中场挤压',
+    title: '3-5-2 双锋封腰 + 三中场挤压（翼卫站位更靠前）',
+    mechanism:
+      '压迫逻辑与 5-3-2 相似，但双翼卫前提更猛，强侧压迫紧、弱侧边翼卫身后更容易露空。',
+    escapePlan:
+      '先稳控球权向左/强侧引动对方三中场横移，再由 DLP 顺足换边至弱侧边翼卫安全推进过半场，随后转入两翼阵地进攻。',
+    buildupTag: '经 DLP 换边 → 找弱侧',
+    fm26Note: '保持 DLP+DM 防双锋反击，配双 AWB + 大幅拉开 + 两翼推进击打单翼卫。',
+  },
+  '5-4-1': {
+    model: 'midfield-screen',
+    shortLabel: '单锋遮挡·两线快缩',
+    title: '5-4-1 单锋干扰出球 + 两道人墙随时回缩',
+    mechanism:
+      'FM26 里 5-4-1 极少全员疯抢，多由单锋象征性干扰门将和中卫，其余九人维持紧凑站位并随时准备退回本方半场。',
+    escapePlan:
+      '双边中卫从容横移带球压过中线即可轻松通过第一道干扰线，比赛绝大多数时间都会直接进入 30 米区阵地攻坚。',
+    buildupTag: '从容压上 → 半场阵地',
+    fm26Note: '把重心放在阵地攻坚破九人墙（两翼宽度、二点球控制与高空/传中手段）。',
   },
 };
+
+export function getHighPressProfile(id: OpponentFormationId): Fm26HighPressProfile {
+  return FM26_HIGH_PRESS_PROFILES[id];
+}
 
 export const BACK4_OPPONENTS = new Set<OpponentFormationId>([
   '4-2-3-1',
@@ -168,11 +179,25 @@ export function isBackFiveOpponent(id: OpponentFormationId): boolean {
   return !BACK4_OPPONENTS.has(id);
 }
 
-export function getSchemesForOpponent(id: OpponentFormationId): HighPressSchemeMeta[] {
-  const ids: HighPressSchemeId[] = isBackFiveOpponent(id)
-    ? ['wb-jump', 'wcb-jump', 'inzaghi-rotate']
-    : ['box-shadow', 'winger-press', 'fb-jump', 'm2m-6'];
-  return ids.map((k) => HIGH_PRESS_SCHEMES[k]);
+export function getBackLineLabel(id: OpponentFormationId): string {
+  return isBackFiveOpponent(id) ? '三/五后卫' : '四后卫';
+}
+
+export function getOpponentWeaknessTag(id: OpponentFormationId): string {
+  switch (id) {
+    case '4-2-3-1': return '双后腰线间可渗透';
+    case '4-3-3': return '单后腰两侧孤立';
+    case '4-4-2': return '平行双中场偏薄';
+    case '4-4-2-diamond': return '两翼绝对空虚';
+    case '4-1-4-1': return '五中场怕拉宽钉深';
+    case '4-2-2-2': return '中路疯抢身后空';
+    case '3-4-2-1': return '镜像 1v1 靠错位';
+    case '3-5-2': return '三中场厚·单翼卫弱';
+    case '5-2-3': return '双腰偏少·结合部宽';
+    case '5-2-2-1': return '中路拥挤·两翼可拉';
+    case '5-3-2': return '三中场厚·单翼卫弱';
+    case '5-4-1': return '九人缩壳怕高空';
+  }
 }
 
 export function getDefaultBlockForOpponent(id: OpponentFormationId): OpponentBlockHeight {
@@ -192,27 +217,6 @@ export function getDefaultBlockForOpponent(id: OpponentFormationId): OpponentBlo
     case '5-3-2':
     case '5-4-1':
       return 'low';
-  }
-}
-
-export function getDefaultSchemeForOpponent(id: OpponentFormationId): HighPressSchemeId {
-  switch (id) {
-    case '4-2-3-1':
-    case '4-1-4-1':
-      return 'box-shadow';
-    case '4-3-3':
-    case '4-4-2':
-    case '4-2-2-2':
-    case '4-4-2-diamond':
-      return 'm2m-6';
-    case '5-2-3':
-    case '3-4-2-1':
-    case '5-2-2-1':
-      return 'wb-jump';
-    case '5-3-2':
-    case '3-5-2':
-    case '5-4-1':
-      return 'inzaghi-rotate';
   }
 }
 
@@ -496,31 +500,24 @@ const BASE_OI_BY_FORMATION: Record<OpponentFormationId, Fm26OppositionInstructio
 
 export function getOppositionInstructions(
   opponentId: OpponentFormationId,
-  blockHeight: OpponentBlockHeight,
-  scheme: HighPressSchemeId
+  blockHeight: OpponentBlockHeight
 ): Fm26OppositionInstruction[] {
   const base = BASE_OI_BY_FORMATION[opponentId].map((item) => ({ ...item }));
   if (blockHeight === 'high') {
-    if (scheme === 'fb-jump' || scheme === 'wb-jump') {
-      base.push({
-        targetPos: isBackFiveOpponent(opponentId) ? 'D(CL/CR) 侧滑边中卫' : 'D(L/R) 跳防边后卫',
-        triggerPress: '始终',
-        showOntoFoot: '弱势脚',
-        reason: '一旦我方抢回球权立刻向刚压上的边卫施压，防止其快速落位',
-      });
-    } else if (scheme === 'm2m-6' || scheme === 'wcb-jump') {
+    const profile = FM26_HIGH_PRESS_PROFILES[opponentId];
+    if (profile.model === 'mirror-m2m' || opponentId === '4-3-3' || opponentId === '4-2-2-2') {
       base.push({
         targetPos: 'GK 对手门将',
         triggerPress: '始终',
         showOntoFoot: '弱势脚',
-        reason: '对高位人盯人球队同步压迫门将出球，逼其仓促开大脚送回球权',
+        reason: '面对高位紧逼球队同步压迫对方门将出球，逼其仓促长传交回球权',
       });
-    } else if (scheme === 'box-shadow' || scheme === 'winger-press') {
+    } else if (opponentId === '4-2-3-1') {
       base.push({
-        targetPos: scheme === 'box-shadow' ? 'AM(C) 弧线扑抢前腰' : 'AM(R/L) 弧线压迫边锋',
+        targetPos: 'AM(C) 前场压迫手',
         triggerPress: '始终',
         showOntoFoot: '弱势脚',
-        reason: '抢断后立刻压迫对方强侧扑抢点，防止其就地反抢切断出球节奏',
+        reason: '抢断转换瞬间立刻压迫对手前腰，阻止其就地反抢切断我方出球节奏',
       });
     }
   }
@@ -533,10 +530,16 @@ export interface DynamicMatchupBrief {
   buildupBattle: string;
   flankRisk: '低' | '中' | '高';
   counterThreat: '低' | '中' | '高';
+  adaptFactors: {
+    blockLabel: string;
+    backLineLabel: string;
+    weaknessLabel: string;
+    highPressLabel?: string;
+  };
   keyPoints: {
     title: string;
     detail: string;
-    tag: '进攻破局' | '防守要点' | '破逼抢';
+    tag: '破逼抢' | '阵地破局' | '防守要点';
   }[];
   prestonTip: string;
   fm26ReplicateNote: string;
@@ -544,18 +547,19 @@ export interface DynamicMatchupBrief {
 }
 
 /**
- * Resolves the exact zero-conflict FM26 TacticConfig for ANY combination of:
- *   12 opponent formations × 3 defensive block heights (high / mid / low) × 6 modern high-press schemes.
+ * Resolves the exact zero-conflict FM26 TacticConfig holistically from THREE axes:
+ *   1. Opponent defensive block / pressing intensity (high / mid / low)
+ *   2. Opponent back-line structure (back-4 dual CB vs back-3/5 triple CB)
+ *   3. Opponent formation structural weakness (midfield / flanks / single pivot / packed shell / mirror)
  */
 export function resolveDynamicMatchupTactic(
   opponentId: OpponentFormationId,
-  blockHeight: OpponentBlockHeight,
-  highPressScheme: HighPressSchemeId
+  blockHeight: OpponentBlockHeight
 ): { nextPresetId: TacticPresetId; nextTactic: TacticConfig } {
   const isBack5 = isBackFiveOpponent(opponentId);
   const guide = MATCHUP_GUIDES[opponentId];
 
-  // ==================== CASE 1: LOW BLOCK (铁桶大巴 → 统一升级破大巴 2-2-5-1 + 无球 5-2-3 高位反抢) ====================
+  // ==================== CASE 1: LOW BLOCK (低位收缩 → 2-2-5-1 围城 + 无球 5-2-3 高位反抢) ====================
   if (blockHeight === 'low') {
     const nextTactic = cloneTactic(PRESTON_TACTICS['pne-breaker']);
     const ip = nextTactic.instructions.inPossession;
@@ -589,7 +593,7 @@ export function resolveDynamicMatchupTactic(
       ip.crossingStyle = 'low';
       ip.passReception = 'balanced';
     } else {
-      // Standard low block (5-3-2, 4-1-4-1, low 4-4-2 / 4-2-3-1 / 5-2-3): Poacher pins CBs
+      // Standard low block (5-3-2, 4-1-4-1, low 4-4-2 / 4-2-3-1 / 5-2-3 / 3-4-2-1): Poacher pins CBs
       nextTactic.slots[10].ipRole = 'P';
       ip.patience = 'work-box';
       ip.crossingStyle = 'low';
@@ -605,9 +609,9 @@ export function resolveDynamicMatchupTactic(
     return { nextPresetId: 'pne-breaker', nextTactic };
   }
 
-  // ==================== CASE 2: HIGH PRESS (现代高压 → 坚守 3-2-4-1 / 3-2-5 双腰出球底座，绝不盲目留单腰!) ====================
+  // ==================== CASE 2: HIGH PRESS (高位逼抢 → 逼抢强度×后防线×阵型弱点综合适配) ====================
   if (blockHeight === 'high') {
-    // Against manic 4-2-2-2 red-bull press, pragmatic counter 5-4-1 bypass is optimal
+    // Against manic 4-2-2-2 front-4 press, pragmatic 5-4-1 bypass avoids gifting goals behind our own box
     if (opponentId === '4-2-2-2') {
       const nextTactic = cloneTactic(PRESTON_TACTICS['pne-counter']);
       nextTactic.slots[1].ipRole = 'WCB';
@@ -620,7 +624,7 @@ export function resolveDynamicMatchupTactic(
       return { nextPresetId: 'pne-counter', nextTactic };
     }
 
-    // Against strong high-pressing 4-3-3, pragmatic 5-2-2-1 OOP + 3-2-5 IP protects against front-3 transitions
+    // Against high-pressing 4-3-3, pragmatic 3-2-5 + OOP 5-2-2-1 defends front-3 transitions while double-10s hit single DM
     if (opponentId === '4-3-3') {
       const nextTactic = cloneTactic(PRESTON_TACTICS['pne-pragmatic']);
       const ip = nextTactic.instructions.inPossession;
@@ -628,108 +632,82 @@ export function resolveDynamicMatchupTactic(
       ip.progressThrough = 'middle';
       ip.passingDirectness = 3;
       ip.attackingWidth = 4;
-      if (highPressScheme === 'm2m-6' || highPressScheme === 'fb-jump') {
-        ip.passReception = 'space';
-        ip.tempo = 4;
-      } else {
-        ip.passReception = 'balanced';
-        ip.tempo = 3;
-      }
+      ip.passReception = 'balanced';
+      ip.tempo = 3;
       return { nextPresetId: 'pne-pragmatic', nextTactic };
     }
 
-    // All other high-press opponents: PURE 3-2-4-1 (DLP + DM 5-man rest defence + 6-man buildup with BGK!)
+    // All other high-press opponents: PURE 3-2-4-1 base (DLP + DM 5-man rest defence + BGK +1 buildup)
+    // Tuned strictly by back-line (dual CB -> DLF vs triple CB -> CHF) & formation weakness!
     const nextTactic = cloneTactic(PRESTON_TACTICS['pne-possession']);
     const ip = nextTactic.instructions.inPossession;
     const oop = nextTactic.instructions.outOfPossession;
 
     nextTactic.mentality = 5;
     nextTactic.slots[4].ipRole = 'DLP';
-    nextTactic.slots[5].ipRole = 'DM'; // CRITICAL: Always keep double pivot against High Press!
+    nextTactic.slots[5].ipRole = 'DM'; // Keep double pivot against High Press!
+    nextTactic.slots[10].ipRole = isBack5 ? 'CHF' : 'DLF'; // Back-line rule!
+    ip.buildUpStrategy = 'play-through';
 
-    if (opponentId === '5-2-3') {
+    if (opponentId === '4-4-2-diamond' || opponentId === '3-5-2' || opponentId === '5-3-2') {
+      // Narrow midfield / exposed single wing-back -> stretch both touchlines with dual AWB!
+      nextTactic.slots[1].ipRole = 'WCB';
+      nextTactic.slots[6].ipRole = 'AWB';
+      nextTactic.slots[9].ipRole = 'AWB';
+      nextTactic.slots[10].ipRole = 'CHF';
+      ip.attackingWidth = 5;
+      ip.progressThrough = 'flanks';
+      ip.supportingRuns = 'overlap-both';
+      ip.passingDirectness = 3;
+      ip.tempo = 3;
+      ip.passReception = 'balanced';
+      ip.crossingStyle = 'low';
+      oop.pressingTrap = 'outside';
+      if (isBack5) {
+        nextTactic.slots[9].oopRole = 'PFB';
+        oop.crossEngagement = 'stop';
+      }
+    } else if (opponentId === '5-2-3') {
+      // Mirror 10v10 + dangerous front-3 overlap counters -> CHF splits back-3 + HFB/CWCB lock flanks
       nextTactic.slots[9].oopRole = 'HFB';
       oop.crossEngagement = 'stop';
-    }
-
-    if (highPressScheme === 'box-shadow') {
-      // 逼法 A: Beat AM cover shadow via 3-2-4-1 third-man bounce (BCB -> AP -> DLP)
-      nextTactic.slots[10].ipRole = isBack5 ? 'CHF' : 'DLF';
       ip.passingDirectness = 2;
       ip.tempo = 3;
-      ip.passReception = 'balanced';
       ip.attackingWidth = 4;
       ip.progressThrough = 'middle';
-      ip.buildUpStrategy = 'play-through';
-    } else if (highPressScheme === 'winger-press') {
-      // 逼法 B: Beat RW outside-in press blocking AWB via bounce to BGK & switch to weak-side WCB/WB
-      nextTactic.slots[10].ipRole = isBack5 ? 'CHF' : 'DLF';
-      ip.passingDirectness = 2;
-      ip.tempo = 3;
       ip.passReception = 'balanced';
-      ip.attackingWidth = 4;
-      ip.progressThrough = 'balanced';
-      ip.buildUpStrategy = 'play-through';
-    } else if (highPressScheme === 'm2m-6') {
-      // P1: Punish 40m space behind 6-man man-to-man press
-      nextTactic.slots[10].ipRole = 'CHF';
-      ip.passingDirectness = 3;
-      ip.tempo = 4;
-      ip.passReception = 'space';
-      ip.attackingWidth = opponentId === '4-4-2-diamond' ? 5 : 4;
-      ip.progressThrough = opponentId === '4-4-2-diamond' ? 'flanks' : 'balanced';
-      if (opponentId === '4-4-2-diamond') {
-        nextTactic.slots[1].ipRole = 'WCB';
-        nextTactic.slots[9].ipRole = 'AWB';
-        ip.supportingRuns = 'overlap-both';
-      }
-      ip.buildUpStrategy = 'play-through';
-    } else if (highPressScheme === 'fb-jump') {
-      // P3: Exploit space behind jumping full-back
-      nextTactic.slots[10].ipRole = 'CHF';
-      ip.passingDirectness = 2;
-      ip.tempo = 4;
-      ip.passReception = 'space';
-      ip.attackingWidth = 4;
-      ip.progressThrough = 'balanced';
-      ip.buildUpStrategy = 'play-through';
-    } else if (highPressScheme === 'wb-jump') {
-      // P4: Back-5 wing-back jumping -> attack sliding half-space & weak-side switch
-      nextTactic.slots[10].ipRole = 'CHF';
-      ip.passingDirectness = 2;
-      ip.tempo = 3;
-      ip.passReception = 'space';
-      ip.attackingWidth = 4;
-      ip.progressThrough = 'middle';
-      ip.buildUpStrategy = 'play-through';
-    } else if (highPressScheme === 'wcb-jump') {
-      // P5: Gasperini WCB jumping -> dribble & spin behind jumping SWCB
+      ip.crossingStyle = 'low';
+    } else if (opponentId === '3-4-2-1') {
+      // Mirror 10v10 same formation -> CHF + dribble + tempo to break 1v1 marking in positional play
       nextTactic.slots[10].ipRole = 'CHF';
       ip.passingDirectness = 2;
       ip.tempo = 4;
       ip.dribbling = 'encourage';
       ip.passReception = 'space';
       ip.attackingWidth = 4;
-      ip.buildUpStrategy = 'play-through';
-    } else if (highPressScheme === 'inzaghi-rotate') {
-      // P6: Inzaghi 5-3-2 / 3-5-2 compact midfield -> stretch with Dual AWB + Flank switches
-      nextTactic.slots[1].ipRole = 'WCB';
-      nextTactic.slots[6].ipRole = 'AWB';
-      nextTactic.slots[9].ipRole = 'AWB';
-      nextTactic.slots[10].ipRole = 'CHF';
-      ip.passingDirectness = 3;
+      ip.progressThrough = 'middle';
+    } else if (opponentId === '5-2-2-1') {
+      // Packed middle with dual 10s -> CHF + wide flank switches
+      ip.passingDirectness = 2;
       ip.tempo = 3;
       ip.attackingWidth = 5;
       ip.progressThrough = 'flanks';
-      ip.supportingRuns = 'overlap-both';
+      ip.supportingRuns = 'overlap-l';
       ip.passReception = 'balanced';
-      oop.crossEngagement = 'stop';
+    } else {
+      // 4-2-3-1 / 4-4-2 / 4-1-4-1: attack between-the-lines through middle with balanced reception
+      ip.passingDirectness = 2;
+      ip.tempo = 3;
+      ip.attackingWidth = 4;
+      ip.progressThrough = 'middle';
+      ip.passReception = 'balanced';
+      ip.crossingStyle = 'low';
     }
 
     return { nextPresetId: 'pne-possession', nextTactic };
   }
 
-  // ==================== CASE 3: MID BLOCK (中位封锁 → 对双中场/双腰阵容放出 BBM 演化 3-1-5-1!) ====================
+  // ==================== CASE 3: MID BLOCK (中位封锁 → 对可控双中场放出 BBM 演化 3-1-5-1!) ====================
   const adj = guide.quickAdjustments;
   const presetId: TacticPresetId =
     opponentId === '4-2-2-2'
@@ -738,7 +716,6 @@ export function resolveDynamicMatchupTactic(
   const nextTactic = cloneTactic(PRESTON_TACTICS[presetId]);
 
   if (opponentId === '4-2-2-2') {
-    // Mid-block 4-2-2-2: pragmatic 3-2-5 without dropping into deep 5-4-1
     nextTactic.mentality = 4;
     nextTactic.slots[10].ipRole = 'CHF';
     return { nextPresetId: 'pne-pragmatic', nextTactic };
@@ -769,7 +746,7 @@ export function resolveDynamicMatchupTactic(
     };
   }
 
-  // Against mid-block 4-2-3-1 / 4-4-2 / 5-2-3 / 3-4-2-1, BBM is safe & devastating (3-1-5-1!)
+  // Against mid-block 4-2-3-1 / 4-4-2 / 5-2-3 / 3-4-2-1, BBM safely creates 3-1-5-1 midfield overload!
   if (
     opponentId === '4-2-3-1' ||
     opponentId === '4-4-2' ||
@@ -784,71 +761,99 @@ export function resolveDynamicMatchupTactic(
 }
 
 /**
- * Generates accurate, situation-specific tactical breakdown + FM26 Opposition Instructions
- * tailored to the live (opponentId × blockHeight × highPressScheme) state.
+ * Generates an honest, positional-play-first tactical breakdown + FM26 Opposition Instructions
+ * strictly synthesized from (opponentId × blockHeight) — never pretending every press break
+ * turns into an instant counterattack goal.
  */
 export function buildDynamicMatchupBrief(
   opponentId: OpponentFormationId,
-  blockHeight: OpponentBlockHeight,
-  highPressScheme: HighPressSchemeId
+  blockHeight: OpponentBlockHeight
 ): DynamicMatchupBrief {
   const opp = OPPONENT_FORMATIONS[opponentId];
   const baseGuide = MATCHUP_GUIDES[opponentId];
-  const oi = getOppositionInstructions(opponentId, blockHeight, highPressScheme);
+  const oi = getOppositionInstructions(opponentId, blockHeight);
+  const backLineLabel = getBackLineLabel(opponentId);
+  const weaknessLabel = getOpponentWeaknessTag(opponentId);
+  const isBack5 = isBackFiveOpponent(opponentId);
 
   if (blockHeight === 'high') {
-    const scheme = HIGH_PRESS_SCHEMES[highPressScheme];
+    const profile = FM26_HIGH_PRESS_PROFILES[opponentId];
     const is4222 = opponentId === '4-2-2-2';
     const is433 = opponentId === '4-3-3';
+    const is523 = opponentId === '5-2-3';
+    const isNarrow =
+      opponentId === '4-4-2-diamond' || opponentId === '3-5-2' || opponentId === '5-3-2';
+    const is3421 = opponentId === '3-4-2-1';
+
+    const settledAttackTitle = is4222
+      ? '先避疯抢推进过半场，阵地再打四后卫边肋身后'
+      : is433
+        ? '对手落位 4-3-3 后：双 10 号左右夹击孤立单后腰'
+        : is523
+          ? '对手回落五后卫后：打破镜像对位，撕开双腰两侧与结合部'
+          : isNarrow
+            ? '对手落位后中路仍厚：双 AWB 拉满宽度打爆单边卫/翼卫'
+            : is3421
+              ? '镜像 1v1 落位阵地战：靠盘带、CHF 斜插与换位破兑子'
+              : isBack5
+                ? '对手落位五后卫后：拉宽两翼 + CHF 斜插三中卫结合部'
+                : '对手回落阵地后：利用 DLF 牵制双中卫 + SS 攻击线间';
+
+    const settledAttackDetail = is4222
+      ? '4-2-2-2 即使第一道疯抢被越过，双后腰与双中卫仍会快速回追；把球稳稳送向边路或 CHF 身后，阵地战里优先拉开两边利用边翼卫与前锋连线寻找机会。'
+      : is433
+        ? '破开三叉戟第一道逼抢并不意味着直接单刀，4-3-3 边锋与中场回撤很快。真正决定阵地战的是利用 AP + CHM 持续占据单后腰两侧盲区，前锋 CHF 牵扯中卫-边卫结合部。'
+        : is523
+          ? '破出镜像第一道贴防后，对手双翼卫通常迅速落回五后卫形成 5-2-3/5-4-1 阵地壳。此时不要只盼反击，而是用 CHF 反复斜插边中卫与翼卫结合部、AP/SS 错位接应消耗双腰（若反击压力可控，也可手动将右腰 DM 提为 BBM 演化 3-1-5-1 施压双腰）。'
+          : isNarrow
+            ? '这类阵型即便被破第一道线，中路退防依然极其厚实。阵地战核心是保持「大幅拉开 + 推进两翼 + 双 AWB」，反复强弱侧大范围转移拉断对方横向补防链，强吃弱侧孤立的边路防守人。'
+            : is3421
+              ? '同阵型回防后依然处处 1v1 盯人。高位下先用 DLP+DM 稳住余防，阵地战开启「鼓励盘带 + 加快节奏 + CHF」用个人突破与斜向跑位制造换防错位。'
+              : isBack5
+                ? `面对${backLineLabel}回防落位，禁用 DLF 回撤挤占弧顶！改用 CHF 斜插拉开三中卫横向间距，再经由两翼转移撕开防线结合部。`
+                : `面对${backLineLabel}回防落位，DLF 回撤可吸出一名中卫、让另一名中卫单独面对 SS 冲击；配「中路推进 + 低平球传中」持续打透双中场与双中卫之间的线间空当。`;
+
     return {
       headline: is4222
-        ? `应对 ${opp.label} 极限高位疯抢：拒绝后场送礼，低位 5-4-1 + 边路快反直击 40 米身后`
+        ? `应对 ${opp.label} 四人疯抢：先「跳过逼抢」稳健脱困，再针对边肋打阵地`
         : is433
-          ? `化解 ${opp.label} 高位逼抢（${scheme.shortLabel}）：稳守 3-2-5 双腰底座，反打单后腰两侧与边卫身后`
-          : `破解 ${opp.label}「${scheme.shortLabel}」：${scheme.prestonCounterTitle}`,
-      midfieldBattle: is4222
-        ? '绕开中路 6 人绞杀'
-        : is433
-          ? '双 10 号夹击单后腰'
-          : scheme.id === 'inzaghi-rotate'
-            ? '双 AWB 强吃弱侧 1v2'
-            : '3-2-4-1 双腰稳控出球',
-      buildupBattle: is4222 ? '长传/边路跳过压迫' : scheme.buildupTag,
+          ? `对阵 ${opp.label} 高位：3-2-5 稳过第一道线，阵地战双 10 号围剿单后腰`
+          : is523
+            ? `对阵 ${opp.label} 高位：BGK 破镜像人盯人脱困，阵地战 CHF 扯动五后卫结合部`
+            : `对阵 ${opp.label} 高位：3-2-4-1 稳健脱困 → 阵地战直指「${weaknessLabel}」`,
+      midfieldBattle: baseGuide.midfieldBattle.replace('3-1-5-1', '3-2-4-1'),
+      buildupBattle: profile.buildupTag,
       flankRisk: baseGuide.flankRisk,
-      counterThreat: '高',
+      counterThreat: is523 || is433 || is4222 || opponentId === '4-4-2-diamond' ? '高' : '中',
+      adaptFactors: {
+        blockLabel: '高位逼抢',
+        backLineLabel,
+        weaknessLabel,
+        highPressLabel: profile.shortLabel,
+      },
       keyPoints: [
         {
           tag: '破逼抢',
-          title: scheme.name,
-          detail: `对手机制：${scheme.mechanism}\n破局核心：${scheme.prestonCounterDetail}`,
+          title: profile.title,
+          detail: `对手机制：${profile.mechanism}\n脱困要点：${profile.escapePlan}`,
         },
         {
-          tag: '进攻破局',
-          title: is4222
-            ? baseGuide.keyPoints[0].title
-            : scheme.id === 'box-shadow'
-              ? '保留 DLP + DM 双后腰不留单腰，第三人破压后无缝切五走廊'
-              : scheme.id === 'winger-press'
-                ? '不硬挤被封死的边线，回敲自由门将 BGK 打爆弱侧空走廊'
-                : '破除第一道压迫瞬间制造「人造转换」，高速攻击防线身后',
-          detail: is4222
-            ? baseGuide.keyPoints[0].detail
-            : scheme.id === 'box-shadow'
-              ? '面对高位逼抢绝不提前抽走右腰上 BBM！先用 3-2-4-1 双腰底座打出「BCB → AP → DLP」第三人配合击穿 AM 弧线压迫，随后 AWB + WB 压满宽度发起五走廊打击。'
-              : scheme.id === 'winger-press'
-                ? '当对手边锋外向内封死 AWB、前腰锁死 DLP 时，弱侧边锋已大幅内收！冷静回敲 BGK 顺足转移到右侧 WCB/WB，一脚让对手整个单侧倾轧失效。'
-                : `${scheme.vulnerability} 一旦球越过对手前场逼抢线，全队立刻提速，由前锋、SS 与双翼卫趁对方防线回追不及直接完成终结。`,
+          tag: '阵地破局',
+          title: settledAttackTitle,
+          detail: settledAttackDetail,
         },
         {
           tag: '防守要点',
-          title: baseGuide.keyPoints[2]?.title ?? '扎紧五后卫防线，严防就地二次反击',
+          title:
+            baseGuide.keyPoints.find((k) => k.tag === '防守要点')?.title ??
+            '扎紧五后卫防线，严防对手二次转换反击',
           detail:
-            baseGuide.keyPoints[2]?.detail ??
-            '高位逼抢对手极擅就地二次进攻，丢球后双翼卫迅速落回五后卫，两侧 CWCB 封死直塞通道。',
+            baseGuide.keyPoints.find((k) => k.tag === '防守要点')?.detail ??
+            '丢球后双翼卫迅速落回五后卫，两侧 CWCB 封死直塞通道，防对手高位抢断后的就地反击。',
         },
       ],
-      prestonTip: `当前对手处于「高位逼抢」姿态，系统已自动锁住双后腰（DLP+DM）确保出球安全；若比赛中发现对手退回中圈不再疯抢，切到上方「中位封锁」即可解锁 BBM（3-1-5-1）超载！`,
-      fm26ReplicateNote: scheme.fm26ReplicateTip,
+      prestonTip: `当前按「高位逼抢 × ${backLineLabel} × ${weaknessLabel}」自动锁住双后腰（DLP+DM）确保出球与余防；若比赛中发现对手不再压上而退守中圈，切到上方「中位封锁」即可评估解锁 BBM（3-1-5-1）。`,
+      fm26ReplicateNote: profile.fm26Note,
       oppositionInstructions: oi,
     };
   }
@@ -859,40 +864,45 @@ export function buildDynamicMatchupBrief(
       opponentId === '5-2-2-1' || opponentId === '4-4-2-diamond' || opponentId === '3-5-2';
     return {
       headline: is541
-        ? `攻坚 ${opp.label} 九人低位铁桶：OCB + IWB 错位围城 + TF 高空轰炸`
-        : `撬开 ${opp.label} 低位铁桶大巴：2-2-5-1 五走廊满编围城 + 无球 5-2-3 窒息反抢`,
-      midfieldBattle: is541 ? '全线压入 30 米立体轰炸' : '2-2-5-1 五走廊满编围攻',
-      buildupBattle: '双中卫+三腰牢控解围二点',
+        ? `攻坚 ${opp.label} 九人低位铁桶：OCB + IWB 围城 + TF 高空轰炸`
+        : `撬开 ${opp.label} 低位大巴：2-2-5-1 五走廊围攻 + 无球 5-2-3 高位反抢`,
+      midfieldBattle: is541 ? '30 米区高空立体轰炸' : '2-2-5-1 五走廊满编围攻',
+      buildupBattle: '零压推进·三腰控二点',
       flankRisk: '低',
       counterThreat: is541 ? '低' : '中',
+      adaptFactors: {
+        blockLabel: '低位收缩',
+        backLineLabel,
+        weaknessLabel,
+      },
       keyPoints: [
         {
-          tag: '进攻破局',
-          title: '右中卫 OCB 套边 + 右翼卫 IWB 内收，满编进攻且留足 5 人余防',
+          tag: '破逼抢',
+          title: '对手全员退守 30 米区：零压推进直接进入阵地围城',
           detail:
-            '对手全员退守 30 米区时中后卫毫无出球压力！右中卫 OCB 压过中线独占右边线制造 2v1，右翼卫改 IWB 内收后腰位协同 DLP + DM 控制每一脚解围二点球，防反滴水不漏。',
+            '对手几乎不施压第一道出球线，三中卫直接带球过中线！右中卫 OCB 压上独占右边线，右翼卫改 IWB 内收后腰位协同 DLP + DM 牢控解围二点球。',
         },
         {
-          tag: '进攻破局',
+          tag: '阵地破局',
           title: is541
-            ? '站桩中锋 TF + 弧线传中 + 标准耐心，高空立体破水泥墙'
+            ? '站桩中锋 TF + 弧线传中 + 标准耐心，立体破水泥墙'
             : isWideFocus
-              ? '肋部前锋 CHF + 大幅拉开两翼转移，撕扯低位防线横向间距'
-              : '抢点中锋 P 钉死低位中卫，AP 左肋发牌 + SS 右肋吃低平球倒三角',
+              ? '肋部前锋 CHF + 大幅拉开两翼转移，撕扯密集防线横向间距'
+              : '抢点中锋 P 钉死低位防线，AP 左肋发牌 + SS 吃低平球倒三角',
           detail: is541
             ? '九人缩壳防线地面穿透空间极窄，起用 TF 争顶摆渡配合「弧线传中」与「标准耐心」，让左路 AWB 与右路 OCB 持续轰炸禁区。'
             : isWideFocus
               ? '避开拥挤中路，由 DLP 反复调动弱侧 AWB/OCB 横扫门前，CHF 扯开中卫与边卫缝隙让 SS 迎球推射。'
-              : '低位大巴绝不再用回撤中锋挤占弧顶！抢点型前锋 P 把防线死死钉在小禁区线，为 AP 渗透直塞与 SS 后排插上清空禁区前沿。',
+              : `低位大巴绝不再用回撤中锋挤占弧顶！抢点型前锋 P 把${backLineLabel}死死钉在小禁区线，为 AP 渗透直塞与 SS 后排插上清空禁区前沿。`,
         },
         {
           tag: '防守要点',
-          title: '无球 5-2-3 高位反抢 + 干扰门将短传，把铁桶按死在半场',
+          title: '无球 5-2-3 高位反抢 + 干扰门将短传，把铁桶按死半场',
           detail:
-            '丢球瞬间前场 TW + TCF + W 三人一线直接封锁对手后卫与门将出球，居中 CCB 兜底看死对方唯一反击单锋，绝不给对手喘息机会。',
+            '丢球瞬间前场 TW + TCF + W 三人一线直接封锁对手后卫与门将出球，居中 CCB 兜底看死对方唯一反击单锋，不给对手喘息机会。',
         },
       ],
-      prestonTip: `面对低位死守的 ${opp.label}，耐心把球倒向弱侧拉动五后卫横移是关键；若 70 分钟仍未破门，可把右后腰 DM 手动提为 BBM 极限搏命。`,
+      prestonTip: `当前按「低位收缩 × ${backLineLabel} × ${weaknessLabel}」启用 2-2-5-1 围城态；若 70 分钟仍未破门，可手动把右腰 DM 提为 BBM 增加禁区抢点人数。`,
       fm26ReplicateNote: is541
         ? 'FM26 实机配 TF 时务必关闭「尝试把球做入禁区」，设为「耐心：标准」+「传中：弧线传中」+ 无球「干扰门将短传」。'
         : 'FM26 实机设「心态：进攻」+「大幅拉开」+「接球：平衡」+「做入禁区」+ 无球「5-2-3 高位反抢 + 干扰门将短传」。',
@@ -900,26 +910,47 @@ export function buildDynamicMatchupBrief(
     };
   }
 
-  // Mid Block: use formation-specific guide with updated FM26 replication summary
+  // Mid Block: formation-specific positional breakdown is primary!
+  const midFirstDefend = baseGuide.keyPoints.find((k) => k.tag === '防守要点');
+  const midFirstAttack = baseGuide.keyPoints.find((k) => k.tag === '进攻破局');
+  const unlocksBbm =
+    opponentId === '4-2-3-1' ||
+    opponentId === '4-4-2' ||
+    opponentId === '5-2-3' ||
+    opponentId === '3-4-2-1';
+
   return {
     headline: baseGuide.headline,
     midfieldBattle: baseGuide.midfieldBattle,
-    buildupBattle: baseGuide.buildupBattle,
+    buildupBattle: '中圈诱出 → 安全送至线间',
     flankRisk: baseGuide.flankRisk,
     counterThreat: baseGuide.counterThreat,
-    keyPoints: baseGuide.keyPoints.map((kp) => ({
-      title: kp.title,
-      detail: kp.detail,
-      tag: kp.tag === '角色微调' ? '破逼抢' : kp.tag,
-    })),
+    adaptFactors: {
+      blockLabel: '中位封锁',
+      backLineLabel,
+      weaknessLabel,
+    },
+    keyPoints: [
+      {
+        tag: '破逼抢',
+        title: `中位封锁脱困：不急于长传，诱出对方中场再送线间`,
+        detail: `对手退守中圈附近维持紧凑队形，三中卫稳步带球前推吸出第一道拦截线，再将球交给正面接应的 DLP 或回撤 AP，平稳把球推进到阵地战关键区域。`,
+      },
+      {
+        tag: '阵地破局',
+        title: midFirstAttack?.title ?? `针对「${weaknessLabel}」展开阵地攻坚`,
+        detail: midFirstAttack?.detail ?? baseGuide.headline,
+      },
+      {
+        tag: '防守要点',
+        title: midFirstDefend?.title ?? '平衡余防与两翼保护，遏制对手中位反击',
+        detail: midFirstDefend?.detail ?? '确保转换瞬间五后卫及时回位，封堵中路直塞与边路起球。',
+      },
+    ],
     prestonTip: baseGuide.prestonTip,
-    fm26ReplicateNote:
-      opponentId === '4-2-3-1' ||
-      opponentId === '4-4-2' ||
-      opponentId === '5-2-3' ||
-      opponentId === '3-4-2-1'
-        ? '对手中位封锁不留高位反击线，FM26 实机可将右后腰从基准 DM 切为 BBM 演化 3-1-5-1，制造中路 4v2 压制！'
-        : '对手中位防线紧凑且反击隐患犹存，FM26 实机保持 3-2 底座或错位翼卫架构，稳控转换后再加速渗透。',
+    fm26ReplicateNote: unlocksBbm
+      ? `当前按「中位封锁 × ${backLineLabel} × ${weaknessLabel}」已解锁右腰 BBM 演化 3-1-5-1，制造中路人数压制。`
+      : `当前按「中位封锁 × ${backLineLabel} × ${weaknessLabel}」保持 DLP+DM 双腰稳固余防，优先用宽度与角色错位攻破防线。`,
     oppositionInstructions: oi,
   };
 }

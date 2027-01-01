@@ -218,14 +218,16 @@ export interface MatchupAdvice {
 
 export type OpponentBlockHeight = 'high' | 'mid' | 'low';
 
-export type HighPressSchemeId =
-  | 'm2m-6'          // 逼法 D: 全员 10v10 激进人盯人高压（唯一双 DM 同步贴人）
-  | 'box-shadow'     // 逼法 A: 中锋引流 + 前腰弧线压边中卫 + 影子遮挡 DLP（一上一下双腰）
-  | 'winger-press'   // 逼法 B: 边锋外向内弧线压边中卫封边线 + 前腰盯 DLP（一上一下双腰）
-  | 'fb-jump'        // 逼法 C: 边锋内压边中卫 + 同侧边后卫长距跳防翼卫（强侧微补、弱侧留守）
-  | 'wb-jump'        // 五后卫 P4: 边翼卫弹簧跳防 + 三中卫集体侧滑
-  | 'wcb-jump'       // 五后卫 P5: 外侧边中卫跨线跳防
-  | 'inzaghi-rotate'; // 五后卫 P6: 双锋封腰 + 三中场区域轮转绞杀
+/**
+ * Canonical FM26 AI high-press geometry family used internally by the 2D simulator.
+ * Each opponent formation maps to ONE authentic default high-press behavior
+ * (no speculative multi-scheme selector clutter).
+ */
+export type HighPressModelId =
+  | 'mirror-m2m'      // 5-2-3 / 3-4-2-1 镜像 10v10 人盯人（唯一自由人是 BGK）
+  | 'box-shadow'      // 4-2-3-1 / 4-1-4-1 / 5-2-2-1 前场弧线压迫 + 第三人脱困
+  | 'front-m2m'       // 4-3-3 / 4-4-2 / 4-2-2-2 / 4-4-2 菱形 前场紧逼（BGK 自由人/绕边）
+  | 'midfield-screen'; // 5-3-2 / 3-5-2 / 5-4-1 双锋/单锋封腰 + 中场横向挤压
 
 export interface Fm26OppositionInstruction {
   targetPos: string; // e.g. 'AM(C) 前腰', 'AM(L/R) 双边锋'

@@ -23,8 +23,6 @@ import {
   BLOCK_HEIGHT_META,
   buildDynamicMatchupBrief,
   computeOopSolidity,
-  getSchemesForOpponent,
-  isBackFiveOpponent,
   OI_MECHANICS_GUIDE,
 } from '../data/modernPressing';
 import { OPPONENT_FORMATIONS } from '../data/opponents';
@@ -159,12 +157,10 @@ export const MatchupPanel: React.FC = () => {
   const tactic = useSimulatorStore((s) => s.tactic);
   const opponentId = useSimulatorStore((s) => s.opponentId);
   const opponentBlock = useSimulatorStore((s) => s.opponentBlock);
-  const highPressScheme = useSimulatorStore((s) => s.highPressScheme);
   const autoAdaptOpponent = useSimulatorStore((s) => s.autoAdaptOpponent);
   const lastAutoAdaptedKey = useSimulatorStore((s) => s.lastAutoAdaptedKey);
   const showOiOverlay = useSimulatorStore((s) => s.showOiOverlay);
   const setOpponentBlock = useSimulatorStore((s) => s.setOpponentBlock);
-  const setHighPressScheme = useSimulatorStore((s) => s.setHighPressScheme);
   const toggleOiOverlay = useSimulatorStore((s) => s.toggleOiOverlay);
   const jumpToPhase = useSimulatorStore((s) => s.jumpToPhase);
   const applyQuickMatchupCounter = useSimulatorStore((s) => s.applyQuickMatchupCounter);
@@ -172,10 +168,9 @@ export const MatchupPanel: React.FC = () => {
   const [rightTab, setRightTab] = useState<RightTab>('plan');
 
   const opp = OPPONENT_FORMATIONS[opponentId];
-  const schemes = useMemo(() => getSchemesForOpponent(opponentId), [opponentId]);
   const brief = useMemo(
-    () => buildDynamicMatchupBrief(opponentId, opponentBlock, highPressScheme),
-    [opponentId, opponentBlock, highPressScheme]
+    () => buildDynamicMatchupBrief(opponentId, opponentBlock),
+    [opponentId, opponentBlock]
   );
   const oopSolidity = useMemo(
     () => computeOopSolidity(tactic, opponentId),
@@ -183,7 +178,7 @@ export const MatchupPanel: React.FC = () => {
   );
   const shapeInfo = useMemo(() => describeDynamicAttackShape(tactic), [tactic]);
   const auditIssues = useMemo(() => auditTactic(tactic, opponentId), [tactic, opponentId]);
-  const currentKey = buildMatchupKey(opponentId, opponentBlock, highPressScheme);
+  const currentKey = buildMatchupKey(opponentId, opponentBlock);
   const isAdaptedNow = lastAutoAdaptedKey === currentKey;
 
   const diffRows = useMemo(
@@ -302,40 +297,19 @@ export const MatchupPanel: React.FC = () => {
               })}
             </div>
 
-            {/* Modern High-Press Scheme Selector (Contextual: 4-back P1-P3 vs 5-back P4-P6) */}
-            {opponentBlock === 'high' && (
-              <div className="space-y-1 animate-fade-slide">
-                <div className="flex items-center justify-between text-[10px] font-bold text-[#5a6672] px-0.5">
-                  <span>{isBackFiveOpponent(opponentId) ? '五后卫高压流派' : '四后卫高压流派'}</span>
-                  <span className="text-[#047857]">2D 实景演练联动</span>
-                </div>
-                <div
-                  role="group"
-                  aria-label="现代高位逼抢流派选择"
-                  className={`grid gap-1 ${schemes.length === 4 ? 'grid-cols-2' : 'grid-cols-3'}`}
-                >
-                  {schemes.map((sc) => {
-                    const active = highPressScheme === sc.id;
-                    return (
-                      <button
-                        key={sc.id}
-                        type="button"
-                        aria-pressed={active}
-                        title={sc.name}
-                        onClick={() => setHighPressScheme(sc.id)}
-                        className={`px-1.5 py-1 rounded-md text-[10.5px] font-bold truncate cursor-pointer border transition-all ${
-                          active
-                            ? 'bg-[#047857] text-white border-[#047857] shadow-2xs'
-                            : 'bg-[#fcfbf8] text-[#475569] border-[#cfc9bc] hover:border-[#9ca5af] hover:text-[#142029]'
-                        }`}
-                      >
-                        {sc.shortLabel}
-                      </button>
-                    );
-                  })}
-                </div>
+            {/* Canonical FM26 3-Axis Adaptation Summary (Block × Back-Line × Structural Weakness) */}
+            <div className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-[#f0ece3] border border-[#d6d0c3] text-[10.5px]">
+              <div className="flex items-center gap-1 min-w-0 font-bold text-[#3f4d5b]">
+                <span className="text-[#047857] shrink-0">{brief.adaptFactors.backLineLabel}</span>
+                <span className="text-[#b5afa2]">×</span>
+                <span className="truncate">{brief.adaptFactors.weaknessLabel}</span>
               </div>
-            )}
+              {brief.adaptFactors.highPressLabel && (
+                <span className="shrink-0 px-1.5 py-0.5 rounded bg-[#1e293b]/8 text-[#1e293b] font-extrabold text-[10px]">
+                  {brief.adaptFactors.highPressLabel}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -568,7 +542,11 @@ export const MatchupPanel: React.FC = () => {
                       {kp.detail.split('\n').map((para, pIdx) => {
                         const colonIdx = para.indexOf('：');
                         const hasLead =
-                          colonIdx > 0 && colonIdx <= 6 && (para.startsWith('对手机制') || para.startsWith('破局核心'));
+                          colonIdx > 0 &&
+                          colonIdx <= 6 &&
+                          (para.startsWith('对手机制') ||
+                            para.startsWith('脱困要点') ||
+                            para.startsWith('破局核心'));
                         return (
                           <p
                             key={pIdx}
@@ -841,7 +819,7 @@ export const MatchupPanel: React.FC = () => {
                   当前正使用正统 3-2-4-1 主战术基底
                 </div>
                 <p className="text-[12px] text-[#5a6672] leading-relaxed">
-                  这里只列出相对基准「美丽传控（DLP+DM）」实际发生改动的位置与指令。试着切换上方「中位封锁」「低位收缩」或其他逼抢流派，即可实时看到对应调整。
+                  这里只列出相对基准「美丽传控（DLP+DM）」实际发生改动的位置与指令。试着切换上方对手阵型或「高位逼抢 / 中位封锁 / 低位收缩」，即可实时看到综合调整。
                 </p>
               </div>
             )}
