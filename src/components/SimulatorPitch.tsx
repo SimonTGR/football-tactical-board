@@ -356,7 +356,7 @@ export const SimulatorPitch: React.FC = () => {
                 />
                 <rect
                   x={PITCH.FIELD_LEFT + 6}
-                  y={oopDefLineY - 26}
+                  y={oopDefLineY + 6}
                   width={104}
                   height={22}
                   rx={7}
@@ -364,7 +364,7 @@ export const SimulatorPitch: React.FC = () => {
                 />
                 <text
                   x={PITCH.FIELD_LEFT + 58}
-                  y={oopDefLineY - 14.5}
+                  y={oopDefLineY + 17.5}
                   textAnchor="middle"
                   dominantBaseline="central"
                   fill="#93C5FD"
@@ -943,27 +943,29 @@ export const SimulatorPitch: React.FC = () => {
               })}
             </g>
 
-            {/* Layer 8: Match Ball (compact proportional size) */}
-            <g transform={`translate(${displayBallSvg.x}, ${displayBallSvg.y})`} className="pointer-events-none">
-              {boardMode === 'simulate' && simSample.frame.isShot && (
-                <circle r={22} fill="rgba(251, 146, 60, 0.35)" stroke="#FDE047" strokeWidth={2.6} />
-              )}
-              <circle
-                r={10.5}
-                fill="#F4F6F2"
-                stroke="#15231C"
-                strokeWidth={1.8}
-                filter="url(#disc-shadow)"
-              />
-              <polygon points="0,-4.2 4,-1.3 2.5,3.5 -2.5,3.5 -4,-1.3" fill="#15231C" />
-              <g stroke="#15231C" strokeWidth={1.1}>
-                <line x1={0} y1={-4.2} x2={0} y2={-9.8} />
-                <line x1={4} y1={-1.3} x2={9.4} y2={-3} />
-                <line x1={2.5} y1={3.5} x2={5.9} y2={7.9} />
-                <line x1={-2.5} y1={3.5} x2={-5.9} y2={7.9} />
-                <line x1={-4} y1={-1.3} x2={-9.4} y2={-3} />
+            {/* Layer 8: Match Ball (hidden on static OOP/morph diagrams so it never covers striker tokens) */}
+            {(boardMode === 'simulate' || boardMode === 'ip') && (
+              <g transform={`translate(${displayBallSvg.x}, ${displayBallSvg.y})`} className="pointer-events-none">
+                {boardMode === 'simulate' && simSample.frame.isShot && (
+                  <circle r={22} fill="rgba(251, 146, 60, 0.35)" stroke="#FDE047" strokeWidth={2.6} />
+                )}
+                <circle
+                  r={10.5}
+                  fill="#F4F6F2"
+                  stroke="#15231C"
+                  strokeWidth={1.8}
+                  filter="url(#disc-shadow)"
+                />
+                <polygon points="0,-4.2 4,-1.3 2.5,3.5 -2.5,3.5 -4,-1.3" fill="#15231C" />
+                <g stroke="#15231C" strokeWidth={1.1}>
+                  <line x1={0} y1={-4.2} x2={0} y2={-9.8} />
+                  <line x1={4} y1={-1.3} x2={9.4} y2={-3} />
+                  <line x1={2.5} y1={3.5} x2={5.9} y2={7.9} />
+                  <line x1={-2.5} y1={3.5} x2={-5.9} y2={7.9} />
+                  <line x1={-4} y1={-1.3} x2={-9.4} y2={-3} />
+                </g>
               </g>
-            </g>
+            )}
           </svg>
         </div>
       </div>

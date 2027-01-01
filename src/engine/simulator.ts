@@ -247,34 +247,34 @@ export function getAdjustedHomeIpPositions(tactic: TacticConfig): Point[] {
 export function getAdjustedHomeOopPositions(tactic: TacticConfig): Point[] {
   const { defensiveLine, lineOfEngagement, defensiveLineBehaviour } =
     tactic.instructions.outOfPossession;
-  const defShift = (defensiveLine - 3) * 0.04;
-  const engShift = lineOfEngagement === 'high' ? 0.05 : lineOfEngagement === 'low' ? -0.055 : 0;
+  const defShift = (defensiveLine - 3) * 0.032;
+  const engShift = lineOfEngagement === 'high' ? 0.038 : lineOfEngagement === 'low' ? -0.042 : 0;
   const behShift =
-    defensiveLineBehaviour === 'step-up' ? 0.018 : defensiveLineBehaviour === 'drop-off' ? -0.022 : 0;
+    defensiveLineBehaviour === 'step-up' ? 0.015 : defensiveLineBehaviour === 'drop-off' ? -0.016 : 0;
 
   const raw = tactic.slots.map((slot) => {
     let cx = slot.oopPos.x;
     let dy = 0;
 
     if (slot.oopPosGroup === 'GK') {
-      dy = defShift * 0.35 + (slot.oopRole === 'SK' ? 0.022 : slot.oopRole === 'LGK' ? -0.018 : 0);
+      dy = defShift * 0.3 + (slot.oopRole === 'SK' ? 0.018 : slot.oopRole === 'LGK' ? -0.015 : 0);
     } else if (slot.oopPosGroup === 'DC' || slot.oopPosGroup === 'FB' || slot.oopPosGroup === 'WB') {
       dy = defShift + behShift;
       if (slot.oopRole === 'SCB' || slot.oopRole === 'SWCB' || slot.oopRole === 'PFB' || slot.oopRole === 'PWB') {
-        dy += 0.032;
+        dy += 0.012;
       } else if (
         slot.oopRole === 'CCB' ||
         slot.oopRole === 'CWCB' ||
         slot.oopRole === 'HFB' ||
         slot.oopRole === 'HWB'
       ) {
-        dy -= 0.02;
+        dy -= 0.01;
       }
     } else if (slot.oopPosGroup === 'DM') {
-      dy = (defShift + engShift) * 0.5;
-      if (slot.oopRole === 'DDM') dy -= 0.08;
-      else if (slot.oopRole === 'PDM') dy += 0.032;
-      else if (slot.oopRole === 'SDM') dy -= 0.02;
+      dy = (defShift + engShift) * 0.45;
+      if (slot.oopRole === 'DDM') dy -= 0.045;
+      else if (slot.oopRole === 'PDM') dy += 0.012;
+      else if (slot.oopRole === 'SDM') dy -= 0.008;
     } else {
       dy = engShift;
       if (
@@ -283,7 +283,7 @@ export function getAdjustedHomeOopPositions(tactic: TacticConfig): Point[] {
         slot.oopRole === 'TAM' ||
         slot.oopRole === 'TCF'
       ) {
-        dy -= 0.05;
+        dy -= 0.012;
       } else if (
         slot.oopRole === 'COCF' ||
         slot.oopRole === 'SOCF' ||
@@ -293,12 +293,12 @@ export function getAdjustedHomeOopPositions(tactic: TacticConfig): Point[] {
         slot.oopRole === 'WOW' ||
         slot.oopRole === 'WOWM'
       ) {
-        dy += 0.06;
+        dy += 0.018;
       }
     }
 
     if (slot.oopRole === 'WCDM' || slot.oopRole === 'WCM') {
-      cx += slot.oopPos.x < 0.5 ? -0.03 : 0.03;
+      cx += slot.oopPos.x < 0.5 ? -0.022 : 0.022;
     }
 
     return {
