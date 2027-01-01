@@ -426,11 +426,15 @@ export const PRESTON_TACTICS: Record<TacticPresetId, TacticConfig> = {
   },
 };
 
+/**
+ * Top-bar manual gameplan presets.
+ * Note: `pne-breaker` is kept internally in `PRESTON_TACTICS` as the low-block template
+ * automatically selected when switching an opponent to 「低位收缩」.
+ */
 export const TACTIC_PRESET_LIST: TacticConfig[] = [
   PRESTON_TACTICS['pne-possession'],
   PRESTON_TACTICS['pne-pragmatic'],
   PRESTON_TACTICS['pne-counter'],
-  PRESTON_TACTICS['pne-breaker'],
 ];
 
 export function cloneTactic(t: TacticConfig): TacticConfig {

@@ -377,16 +377,37 @@ export const MatchupPanel: React.FC = () => {
       {/* Scrollable Body */}
       <div className="flex-1 min-h-0 overflow-y-auto panel-scroll px-3.5 py-3.5 space-y-3.5">
         {!isAdaptedNow && (
-          <button
-            type="button"
-            onClick={applyQuickMatchupCounter}
-            className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white text-xs font-bold shadow-xs cursor-pointer transition-colors"
-          >
-            <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              一键套用克制 {opp.label}（{BLOCK_HEIGHT_META[opponentBlock].short}）方案
-            </span>
-          </button>
+          tactic.id === 'pne-pragmatic' || tactic.id === 'pne-counter' ? (
+            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#ede8de] border border-[#cfc9bc]">
+              <div className="min-w-0">
+                <div className="text-[11.5px] font-extrabold text-[#1e293b] truncate">
+                  保持「{tactic.shortName}」· {tactic.oopFormationName}
+                </div>
+                <div className="text-[10.5px] text-[#5a6672] leading-snug">
+                  手动方案不自动覆盖；以下对手弱点供参考
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={applyQuickMatchupCounter}
+                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#fcfbf8] hover:bg-[#e5dfd3] border border-[#c5bfb1] text-[11px] font-bold text-[#047857] cursor-pointer transition-colors"
+              >
+                <Zap className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>切回自动推荐</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={applyQuickMatchupCounter}
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white text-xs font-bold shadow-xs cursor-pointer transition-colors"
+            >
+              <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                按对手自动适配 {opp.label}（{BLOCK_HEIGHT_META[opponentBlock].short}）
+              </span>
+            </button>
+          )
         )}
 
         {/* Live Conflict Warnings */}
