@@ -145,6 +145,9 @@ export const SimulatorPitch: React.FC = () => {
   const isDisplayingOop =
     boardMode === 'oop' || (boardMode === 'simulate' && simSample.isOopPhase);
 
+  // Match red-token role labels strictly to whichever opponent phase supplies displayAwayNorm!
+  const activeOpponent = isDisplayingOop ? opponent : opponentOop;
+
   const displayHomeNorm: Point[] =
     boardMode === 'simulate'
       ? simSample.homePos
@@ -758,10 +761,10 @@ export const SimulatorPitch: React.FC = () => {
               </g>
             )}
 
-            {/* Layer 6: Opponent Tokens */}
+            {/* Layer 6: Opponent Tokens (labels always synced with active phase formation!) */}
             {showOpponent && (
               <g className="pointer-events-none">
-                {opponent.players.map((op, i) => {
+                {activeOpponent.players.map((op, i) => {
                   const pos = normToSvg(displayAwayNorm[i]);
                   const isGk = i === 0;
                   const roleLen = op.role.length;

@@ -867,7 +867,22 @@ function buildStaggeredGoalKickSetup(
 
   // Fallback (4-1-4-1, 5-2-2-1, 5-4-1 when manually switched to High Press)
   const fallback = separateAwayFromHome(awayPressFallback, triangleHome, 0.068);
-  const curverIdx = findClosestAwayIdx(fallback, 0.45, 0.34, [0]);
+  const isBoxShadowFallback = opponentId === '4-1-4-1' || opponentId === '5-2-2-1';
+  const curverIdx = isBoxShadowFallback ? 10 : findClosestAwayIdx(fallback, 0.45, 0.34, [0]);
+  if (isBoxShadowFallback) {
+    // Position lone CF curving BGK to seal right WCB(3), forcing buildup to left BCB(1)
+    // so the strong-side CM/AM presser jumps the exact ball-side CB (no opposite-flank mismatch).
+    fallback[10] = { x: 0.60, y: 0.135 };
+    return {
+      homeGk: triangleHome,
+      awayGk: separateAwayFromHome(fallback, triangleHome, 0.068),
+      curverIdx: 10,
+      shadowTargetIdx: 3,
+      targetSideCbIdx: 1,
+      steppedUpCentralCb: false,
+      startingNote: `${opponentId} 错位门球起始站位：单中锋斜压门将并影子封右中卫，诱导球走向左侧后再由强侧中场/前腰扑抢`,
+    };
+  }
   return {
     homeGk: triangleHome,
     awayGk: fallback,
@@ -1142,9 +1157,16 @@ export function buildSimulationFrames(
 
     const buildupFrames: SimFrame[] = [];
 
-    // Resolve exact role indices for 4-2-3-1 vs generic shapes
-    const presserCenterIdx = is4231 ? 10 : findClosestAwayIdx(awayPress, 0.50, 0.34, [0]);
-    const presserAmIdx = is4231 ? 8 : findClosestAwayIdx(awayPress, 0.48, 0.44, [0, curverIdx]);
+    // Resolve exact role indices for 4-2-3-1 vs 4-1-4-1 / 5-2-2-1 (never overwrite curverIdx!)
+    const pinLeftWideIdx =
+      opponentId === '4-1-4-1' ? 6 : opponentId === '5-2-2-1' ? 1 : 7;
+    const presserAmIdx = is4231
+      ? 8
+      : opponentId === '4-1-4-1'
+        ? 7
+        : opponentId === '5-2-2-1'
+          ? 8
+          : findClosestAwayIdx(awayPress, 0.48, 0.44, [0, curverIdx]);
     const presserLabel = is4231 ? '前腰 AM' : opponentId === '5-2-2-1' ? '强侧前腰' : '强侧 8 号';
 
     if (pressModel === 'box-shadow') {
@@ -1210,7 +1232,7 @@ export function buildSimulationFrames(
           : {
               [curverIdx]: { x: 0.52, y: 0.17 },
               [presserAmIdx]: { x: 0.30, y: 0.235 },
-              [presserCenterIdx]: { x: 0.13, y: 0.31 },
+              [pinLeftWideIdx]: { x: 0.13, y: 0.31 },
             }
       );
 
