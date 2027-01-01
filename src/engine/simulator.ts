@@ -866,23 +866,56 @@ function buildStaggeredGoalKickSetup(
   }
 
   // Fallback (4-1-4-1, 5-2-2-1, 5-4-1 when manually switched to High Press)
-  const fallback = separateAwayFromHome(awayPressFallback, triangleHome, 0.068);
-  const isBoxShadowFallback = opponentId === '4-1-4-1' || opponentId === '5-2-2-1';
-  const curverIdx = isBoxShadowFallback ? 10 : findClosestAwayIdx(fallback, 0.45, 0.34, [0]);
-  if (isBoxShadowFallback) {
-    // Position lone CF curving BGK to seal right WCB(3), forcing buildup to left BCB(1)
-    // so the strong-side CM/AM presser jumps the exact ball-side CB (no opposite-flank mismatch).
-    fallback[10] = { x: 0.60, y: 0.135 };
+  if (opponentId === '4-1-4-1') {
+    const away: Point[] = [
+      { x: 0.50, y: 0.91 },  // o0 GK
+      { x: 0.25, y: 0.60 },  // o1 RB tucks compact ball-side next to RCB
+      { x: 0.38, y: 0.63 },  // o2 RCB -> SS
+      { x: 0.50, y: 0.75 },  // o3 LCB -> ST
+      { x: 0.66, y: 0.63 },  // o4 LB -> AP
+      { x: 0.51, y: 0.48 },  // o5 SDM screens pocket between lines
+      { x: 0.14, y: 0.32 },  // o6 RM -> AWB(L)
+      { x: 0.40, y: 0.38 },  // o7 RCM -> poised to jump BCB shielding DLP
+      { x: 0.63, y: 0.40 },  // o8 LCM -> DM
+      { x: 0.85, y: 0.39 },  // o9 LM -> WB(R)
+      { x: 0.60, y: 0.135 }, // o10 CFD curves BGK sealing WCB
+    ];
     return {
       homeGk: triangleHome,
-      awayGk: separateAwayFromHome(fallback, triangleHome, 0.068),
+      awayGk: separateAwayFromHome(away, triangleHome, 0.068),
       curverIdx: 10,
       shadowTargetIdx: 3,
       targetSideCbIdx: 1,
       steppedUpCentralCb: false,
-      startingNote: `${opponentId} 错位门球起始站位：单中锋斜压门将并影子封右中卫，诱导球走向左侧后再由强侧中场/前腰扑抢`,
+      startingNote: '4-1-4-1 前压紧逼：单中锋斜压门将并影子封右中卫，诱导球发左侧后由强侧 8 号扑抢',
     };
   }
+  if (opponentId === '5-2-2-1') {
+    const away: Point[] = [
+      { x: 0.50, y: 0.91 },  // o0 SK
+      { x: 0.14, y: 0.38 },  // o1 RWB -> AWB(L)
+      { x: 0.36, y: 0.62 },  // o2 RCB -> SS
+      { x: 0.50, y: 0.75 },  // o3 CCB -> ST
+      { x: 0.65, y: 0.63 },  // o4 LCB -> AP
+      { x: 0.86, y: 0.39 },  // o5 LWB -> WB(R)
+      { x: 0.38, y: 0.41 },  // o6 RDM -> DLP
+      { x: 0.62, y: 0.41 },  // o7 LDM -> DM
+      { x: 0.35, y: 0.28 },  // o8 RAM -> poised to press BCB shielding DLP
+      { x: 0.65, y: 0.29 },  // o9 LAM -> covers central CB/WCB
+      { x: 0.60, y: 0.135 }, // o10 CFD curves BGK sealing WCB
+    ];
+    return {
+      homeGk: triangleHome,
+      awayGk: separateAwayFromHome(away, triangleHome, 0.068),
+      curverIdx: 10,
+      shadowTargetIdx: 3,
+      targetSideCbIdx: 1,
+      steppedUpCentralCb: false,
+      startingNote: '5-2-2-1 前场逼抢：双翼卫顶防边线、后场 3v3 贴防三前锋，双前腰伺机扑压边中卫并封死双腰',
+    };
+  }
+  const fallback = separateAwayFromHome(awayPressFallback, triangleHome, 0.068);
+  const curverIdx = findClosestAwayIdx(fallback, 0.45, 0.34, [0]);
   return {
     homeGk: triangleHome,
     awayGk: fallback,
@@ -1191,15 +1224,15 @@ export function buildSimulationFrames(
         ? separateAwayFromHome(
             [
               { x: 0.50, y: 0.91 },  // 0 GK
-              { x: 0.15, y: 0.53 },  // 1 RB (covers AWB side depth)
-              { x: 0.34, y: 0.67 },  // 2 RCB
-              { x: 0.50, y: 0.81 },  // 3 LCB (marks ST)
-              { x: 0.72, y: 0.70 },  // 4 LB (tucks inside toward AP)
-              { x: 0.42, y: 0.45 },  // 5 RDM (strong-side slightly up)
-              { x: 0.61, y: 0.585 }, // 6 LDM (weak-side HOLDS deep protecting box arc!)
-              { x: 0.15, y: 0.285 }, // 7 RW (pins AWB)
+              { x: 0.24, y: 0.61 },  // 1 RB (tucks compact ball-side beside RCB, no idle touchline gap!)
+              { x: 0.38, y: 0.665 }, // 2 RCB (marks SS)
+              { x: 0.50, y: 0.79 },  // 3 LCB (marks DLF)
+              { x: 0.66, y: 0.64 },  // 4 LB (tight on AP — no extra gap behind!)
+              { x: 0.42, y: 0.43 },  // 5 RDM (strong-side steps up near DLP/CB)
+              { x: 0.61, y: 0.49 },  // 6 LDM (weak-side staggered slightly deeper, NOT buried in back line!)
+              { x: 0.15, y: 0.295 }, // 7 RW (pins AWB)
               { x: 0.46, y: 0.305 }, // 8 AM (poised centrally between CB & DLP, ready to arc onto BCB!)
-              { x: 0.77, y: 0.39 },  // 9 LW (tucks slightly inside)
+              { x: 0.79, y: 0.40 },  // 9 LW (tucks slightly inside tracking WB lane)
               { x: 0.60, y: 0.125 }, // 10 CFD (curves onto BGK, shadow seals WCB)
             ],
             s1Home,
@@ -1222,12 +1255,13 @@ export function buildSimulationFrames(
           ? {
               10: { x: 0.52, y: 0.17 }, // CFD holds central pass lane
               8: { x: 0.30, y: 0.235 }, // AM ACTUALLY presses BCB (0.24,0.165), casting shadow straight through DLP (0.36,0.345)!
-              7: { x: 0.13, y: 0.295 }, // RW locks AWB wide lane
-              5: { x: 0.39, y: 0.445 }, // RDM checks CB/DLP space
-              6: { x: 0.62, y: 0.595 }, // LDM STILL holds deep in front of backline!
-              9: { x: 0.73, y: 0.415 }, // LW tucks inward leaving weak-side WB free
-              4: { x: 0.69, y: 0.70 },
-              2: { x: 0.33, y: 0.66 },
+              7: { x: 0.14, y: 0.30 },  // RW locks AWB wide lane
+              5: { x: 0.40, y: 0.43 },  // RDM checks CB/DLP space
+              6: { x: 0.62, y: 0.50 },  // LDM staggered just behind DM(5) protecting pocket!
+              9: { x: 0.77, y: 0.41 },  // LW tucks slightly inward ball-side
+              4: { x: 0.65, y: 0.61 },  // LB stays tight to AP!
+              2: { x: 0.37, y: 0.655 },
+              1: { x: 0.24, y: 0.605 },
             }
           : {
               [curverIdx]: { x: 0.52, y: 0.17 },
@@ -1254,10 +1288,11 @@ export function buildSimulationFrames(
         is4231
           ? {
               8: { x: 0.29, y: 0.225 },  // AM stays near BCB (NO teleport!)
-              5: { x: 0.44, y: 0.47 },   // RDM reacts slightly toward AP
-              6: { x: 0.63, y: 0.605 },  // LDM stays deep protecting box arc!
+              5: { x: 0.45, y: 0.45 },   // RDM reacts slightly toward AP
+              6: { x: 0.64, y: 0.52 },   // LDM staggered just behind dropping AP (caught slightly late!)
               10: { x: 0.50, y: 0.185 },
-              4: { x: 0.68, y: 0.695 },
+              4: { x: 0.64, y: 0.59 },   // LB tracks dropping AP cautiously
+              1: { x: 0.24, y: 0.605 },
             }
           : {
               [presserAmIdx]: { x: 0.29, y: 0.225 },
@@ -1282,9 +1317,11 @@ export function buildSimulationFrames(
         is4231
           ? {
               8: { x: 0.32, y: 0.275 },  // AM starts tracking back too late
-              5: { x: 0.46, y: 0.49 },   // RDM drawn toward AP
-              6: { x: 0.64, y: 0.615 },  // LDM holds deep
+              5: { x: 0.47, y: 0.475 },  // RDM drawn toward AP
+              6: { x: 0.65, y: 0.535 },  // LDM holds central arc
               10: { x: 0.49, y: 0.21 },
+              4: { x: 0.64, y: 0.60 },
+              1: { x: 0.24, y: 0.605 },
             }
           : {
               [presserAmIdx]: { x: 0.32, y: 0.275 },
