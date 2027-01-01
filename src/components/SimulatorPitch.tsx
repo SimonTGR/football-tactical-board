@@ -169,9 +169,9 @@ export const SimulatorPitch: React.FC = () => {
   const displayBallSvg = normToSvg(
     boardMode === 'simulate'
       ? simSample.ball
-      : boardMode === 'oop'
-        ? { x: 0.50, y: 0.54 }
-        : { x: 0.50, y: 0.45 }
+      : boardMode === 'ip'
+        ? { x: displayHomeNorm[4].x + 0.022, y: displayHomeNorm[4].y + 0.022 }
+        : { x: 0.50, y: 0.54 }
   );
 
   const oopDefLineY = useMemo(() => {
