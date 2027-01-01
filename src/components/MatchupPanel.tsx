@@ -19,7 +19,6 @@ import {
 import {
   BLOCK_HEIGHT_META,
   buildDynamicMatchupBrief,
-  COMMON_DUAL_PHASE_COMBOS,
   computeOopSolidity,
 } from '../data/modernPressing';
 import { OPPONENT_FORMATIONS, OPPONENT_LIST } from '../data/opponents';
@@ -158,7 +157,6 @@ export const MatchupPanel: React.FC = () => {
   const autoAdaptOpponent = useSimulatorStore((s) => s.autoAdaptOpponent);
   const lastAutoAdaptedKey = useSimulatorStore((s) => s.lastAutoAdaptedKey);
   const setOpponentOopId = useSimulatorStore((s) => s.setOpponentOopId);
-  const setOpponentDual = useSimulatorStore((s) => s.setOpponentDual);
   const setOpponentBlock = useSimulatorStore((s) => s.setOpponentBlock);
   const setEditingSlotIndex = useSimulatorStore((s) => s.setEditingSlotIndex);
   const jumpToPhase = useSimulatorStore((s) => s.jumpToPhase);
@@ -253,14 +251,25 @@ export const MatchupPanel: React.FC = () => {
           </div>
 
           {/* Opponent OOP Dual-Phase Selector (defaults to mirroring IP) */}
-          <div className="pt-1 space-y-1">
+          <div className="pt-1">
             <div className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-[#ebe7dc] border border-[#d4cec1]">
-              <label
-                htmlFor="opp-oop-select"
-                className="text-[10.5px] font-extrabold text-[#3f4d5b] whitespace-nowrap shrink-0"
-              >
-                对手无球 OOP
-              </label>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <label
+                  htmlFor="opp-oop-select"
+                  className="text-[10.5px] font-extrabold text-[#3f4d5b] whitespace-nowrap shrink-0"
+                >
+                  对手无球 OOP
+                </label>
+                {isSplitOpp && (
+                  <button
+                    type="button"
+                    onClick={() => setOpponentOopId(opponentId)}
+                    className="px-1 py-0.5 rounded text-[10px] font-bold text-[#047857] hover:bg-[#047857]/10 whitespace-nowrap cursor-pointer transition-colors"
+                  >
+                    恢复同阵
+                  </button>
+                )}
+              </div>
               <select
                 id="opp-oop-select"
                 value={opponentOopId}
@@ -277,36 +286,6 @@ export const MatchupPanel: React.FC = () => {
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="flex flex-wrap items-center gap-1">
-              {COMMON_DUAL_PHASE_COMBOS.map((combo) => {
-                const active = opponentId === combo.ip && opponentOopId === combo.oop;
-                return (
-                  <button
-                    key={combo.label}
-                    type="button"
-                    title={combo.desc}
-                    aria-pressed={active}
-                    onClick={() => setOpponentDual(combo.ip, combo.oop)}
-                    className={`font-display px-1.5 py-0.5 rounded text-[10px] font-bold border cursor-pointer transition-colors ${
-                      active
-                        ? 'bg-[#1e293b] text-[#faf8f4] border-[#1e293b]'
-                        : 'bg-[#f8f6f0] text-[#4e5b69] border-[#d3cdc0] hover:bg-[#e8e3d9] hover:text-[#142029]'
-                    }`}
-                  >
-                    {combo.label}
-                  </button>
-                );
-              })}
-              {isSplitOpp && (
-                <button
-                  type="button"
-                  onClick={() => setOpponentOopId(opponentId)}
-                  className="px-1.5 py-0.5 rounded text-[10px] font-bold text-[#047857] hover:bg-[#047857]/10 cursor-pointer transition-colors"
-                >
-                  恢复同阵
-                </button>
-              )}
             </div>
           </div>
 
