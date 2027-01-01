@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
-  GitCompareArrows,
   Hand,
   LayoutGrid,
   PanelLeft,
@@ -26,10 +25,9 @@ interface TopHeaderProps {
 }
 
 const MODES: { id: BoardMode; label: string; tip: string; icon: React.ReactNode }[] = [
+  { id: 'ip', label: '持球 IP', tip: '持球阶段（In Possession）：我方阵地战变阵形态 vs 对手防守阵型', icon: <FootballIcon className="w-3.5 h-3.5" /> },
+  { id: 'oop', label: '无球 OOP', tip: '无球阶段（Out of Possession）：对手攻入我方半场 vs 我方防守阵型', icon: <DefenseLineIcon className="w-3.5 h-3.5" /> },
   { id: 'simulate', label: '2D 演练', tip: '动态演示从后场出球、推进、破阵到丢球退防的全流程跑位', icon: <Play className="w-3.5 h-3.5" aria-hidden="true" /> },
-  { id: 'ip', label: '持球 IP', tip: '持球阶段（In Possession）：我方控球进攻时的阵型站位与角色', icon: <FootballIcon className="w-3.5 h-3.5" /> },
-  { id: 'oop', label: '无球 OOP', tip: '无球阶段（Out of Possession）：我方丢球防守时的退防阵型、防线与逼抢线', icon: <DefenseLineIcon className="w-3.5 h-3.5" /> },
-  { id: 'morph', label: '变形透视', tip: '同屏叠加持球实心位与无球虚线位，用箭头直观查看 11 人攻防转换跑动距离', icon: <GitCompareArrows className="w-3.5 h-3.5" aria-hidden="true" /> },
 ];
 
 /** Mini 40x52 SVG pitch dot thumbnail showing exact shape of each of the 12 opponent formations */

@@ -4,7 +4,7 @@ export type MentalityLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type Scale5 = 1 | 2 | 3 | 4 | 5;
 
-export type BoardMode = 'simulate' | 'ip' | 'oop' | 'morph';
+export type BoardMode = 'ip' | 'oop' | 'simulate';
 
 export type OpponentFormationId =
   | '4-2-3-1'

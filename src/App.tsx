@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { GitCompareArrows, Play, PlaySquare, Sliders, Swords } from 'lucide-react';
+import { Play, PlaySquare, Sliders, Swords } from 'lucide-react';
 import { MatchupPanel } from './components/MatchupPanel';
 import { RoleEditDialog } from './components/RoleEditDialog';
 import { SimulatorPitch } from './components/SimulatorPitch';
@@ -13,10 +13,9 @@ import type { BoardMode } from './types/fm26';
 type MobileTab = 'pitch' | 'tactics' | 'matchup';
 
 const MOBILE_MODES: { id: BoardMode; label: string; icon: React.ReactNode }[] = [
-  { id: 'simulate', label: '2D 演练', icon: <Play className="w-3 h-3" aria-hidden="true" /> },
   { id: 'ip', label: '持球 IP', icon: <FootballIcon className="w-3 h-3" /> },
   { id: 'oop', label: '无球 OOP', icon: <DefenseLineIcon className="w-3 h-3" /> },
-  { id: 'morph', label: '变形', icon: <GitCompareArrows className="w-3 h-3" aria-hidden="true" /> },
+  { id: 'simulate', label: '2D 演练', icon: <Play className="w-3 h-3" aria-hidden="true" /> },
 ];
 
 export const App: React.FC = () => {

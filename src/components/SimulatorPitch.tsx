@@ -15,7 +15,6 @@ import { computeArrowHead, normToSvg, PITCH } from '../engine/pitchCoords';
 import {
   buildSimulationFrames,
   describeDynamicAttackShape,
-  getAdjustedHomeIpPositions,
   getAdjustedHomeOopPositions,
   getFrameStartMsInScope,
   getLocalDurationMs,
@@ -138,7 +137,6 @@ export const SimulatorPitch: React.FC = () => {
     [frames, elapsedMs, simLoopMode, activeStudyPhase]
   );
 
-  const ipPositions = useMemo(() => getAdjustedHomeIpPositions(tactic), [tactic]);
   const settledIpPositions = useMemo(() => getSettledIpPositions(tactic), [tactic]);
   const oopPositions = useMemo(() => getAdjustedHomeOopPositions(tactic), [tactic]);
 
@@ -150,9 +148,7 @@ export const SimulatorPitch: React.FC = () => {
       ? simSample.homePos
       : boardMode === 'oop'
         ? oopPositions
-        : boardMode === 'ip'
-          ? settledIpPositions
-          : ipPositions;
+        : settledIpPositions;
 
   const displayAwayNorm: Point[] = useMemo(() => {
     if (boardMode === 'simulate') return simSample.awayPos;
@@ -227,9 +223,7 @@ export const SimulatorPitch: React.FC = () => {
                   ? simSample.frame.liveShapeBadge
                   : boardMode === 'ip'
                     ? `阵地持球 ${attackCode} vs ${opponent.label} 防守`
-                    : boardMode === 'oop'
-                      ? `${opponent.label} 进攻 vs 我方 ${oopCode}`
-                      : `变形 ${ipCode} ↔ ${oopCode}`}
+                    : `${opponent.label} 进攻 vs 我方 ${oopCode}`}
               </span>
               <p
                 title={boardMode === 'simulate' ? simSample.frame.commentary : undefined}
@@ -239,9 +233,7 @@ export const SimulatorPitch: React.FC = () => {
                   ? simSample.frame.commentary
                   : boardMode === 'ip'
                     ? `${ipCode} 演化 ${shapeInfo.attackShape} 阵地进攻 vs 对手 ${opponent.label} 防守落位 · 点击棋子编辑`
-                    : boardMode === 'oop'
-                      ? `对手 ${opponent.label} 攻入我方半场 vs 我方 ${tactic.oopFormationName} 防守落位 · 点击棋子编辑`
-                      : `象牙白实心 = 基础持球 ${ipCode} · 深色虚线 = 无球 ${oopCode}`}
+                    : `对手 ${opponent.label} 攻入我方半场 vs 我方 ${tactic.oopFormationName} 防守落位 · 点击棋子编辑`}
               </p>
             </div>
 
@@ -250,9 +242,7 @@ export const SimulatorPitch: React.FC = () => {
                 ? simSample.frame.restDefenceNote
                 : boardMode === 'ip'
                   ? shapeInfo.restDefence
-                  : boardMode === 'oop'
-                    ? tactic.oopFormationName
-                    : shapeInfo.restDefence}
+                  : tactic.oopFormationName}
             </span>
           </div>
         );
@@ -421,65 +411,6 @@ export const SimulatorPitch: React.FC = () => {
                 strokeDasharray="8 6"
                 className="pointer-events-none"
               />
-            )}
-
-            {/* Layer 4: IP <-> OOP Morph Ghost Tokens & Transition Arrows */}
-            {boardMode === 'morph' && (
-              <g>
-                {tactic.slots.map((slot, i) => {
-                  const pIp = normToSvg(ipPositions[i]);
-                  const pOop = normToSvg(oopPositions[i]);
-                  const distPx = Math.hypot(pOop.x - pIp.x, pOop.y - pIp.y);
-                  const isFocus = selectedSlotIndex === i;
-
-                  return (
-                    <g key={`morph-${slot.id}`} opacity={selectedSlotIndex !== null && !isFocus ? 0.3 : 1}>
-                      {distPx > 16 && (() => {
-                        const head = computeArrowHead(pIp.x, pIp.y, pOop.x, pOop.y, 13);
-                        return (
-                          <>
-                            <line
-                              x1={pIp.x}
-                              y1={pIp.y}
-                              x2={head.shaftEndX}
-                              y2={head.shaftEndY}
-                              stroke={isFocus ? '#FDE047' : '#0F172A'}
-                              strokeWidth={isFocus ? 3.8 : 2.8}
-                              strokeDasharray="7 5"
-                              strokeLinecap="round"
-                            />
-                            <polygon
-                              points={head.polygon}
-                              fill={isFocus ? '#FDE047' : '#0F172A'}
-                            />
-                          </>
-                        );
-                      })()}
-
-                      <g transform={`translate(${pOop.x}, ${pOop.y})`} className="pointer-events-none">
-                        <circle
-                          r={19.5}
-                          fill="rgba(15, 23, 42, 0.78)"
-                          stroke="#FDE047"
-                          strokeWidth={2.2}
-                          strokeDasharray="5 3"
-                        />
-                        <text
-                          y={0.8}
-                          textAnchor="middle"
-                          dominantBaseline="central"
-                          fill="#FEF08A"
-                          fontSize={slot.oopRole.length >= 4 ? 10.5 : 12.5}
-                          fontWeight={800}
-                          className="font-display"
-                        >
-                          {slot.oopRole}
-                        </text>
-                      </g>
-                    </g>
-                  );
-                })}
-              </g>
             )}
 
             {/* Layer 5: Modern Pressing Overlays (Cover Shadows, Space Zones, Jump Vectors) + Dynamic Pass & Run Arrows */}
@@ -837,7 +768,6 @@ export const SimulatorPitch: React.FC = () => {
                     <g
                       key={op.id}
                       transform={`translate(${pos.x}, ${pos.y})`}
-                      opacity={boardMode === 'morph' ? 0.42 : 1}
                     >
                       <circle
                         r={21.5}
@@ -960,7 +890,7 @@ export const SimulatorPitch: React.FC = () => {
               })}
             </g>
 
-            {/* Layer 8: Match Ball (hidden on static OOP/morph diagrams so it never covers striker tokens) */}
+            {/* Layer 8: Match Ball (hidden on static OOP diagram so it never covers striker tokens) */}
             {(boardMode === 'simulate' || boardMode === 'ip') && (
               <g transform={`translate(${displayBallSvg.x}, ${displayBallSvg.y})`} className="pointer-events-none">
                 {boardMode === 'simulate' && simSample.frame.isShot && (

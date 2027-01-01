@@ -142,7 +142,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   opponentBlock: 'high',
   autoAdaptOpponent: true,
   lastAutoAdaptedKey: buildMatchupKey('4-2-3-1', 'high'),
-  boardMode: 'simulate',
+  boardMode: 'ip',
 
   showZones: true,
   showOpponent: true,
@@ -372,7 +372,6 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       previousOpponentId: prevOpp,
       autoAdaptOpponent: true,
       lastAutoAdaptedKey: buildMatchupKey(s.opponentId, s.opponentBlock),
-      boardMode: 'simulate',
       isPlaying: false,
     });
     get().notify(
