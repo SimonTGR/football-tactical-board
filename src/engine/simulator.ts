@@ -739,46 +739,49 @@ function buildStaggeredGoalKickSetup(
   if (opponentId === '4-4-2' || opponentId === '4-2-2-2' || opponentId === '4-4-2-diamond') {
     // Authentic 10v10 press vs Amorim staggered 2+1:
     // RB jumps AWB(L), RCB marks SS, LCB marks ST, LB tucks inside onto AP (no idle LB / unmarked SS!)
+    // In 4-4-2 / 4-2-2-2, RM/RAM already pins BCB(1), so RST curves BGK sealing stepped-up CB(2)
+    // and LST locks right WCB(3) directly — zero wasted double-up on BCB!
+    const isDiamond = opponentId === '4-4-2-diamond';
     const away: Point[] = [
       { x: 0.50, y: 0.91 },  // o0 GK
       { x: 0.14, y: 0.415 }, // o1 RB -> jumps AWB(L)
       { x: 0.33, y: 0.665 }, // o2 RCB -> marks SS
       { x: 0.49, y: 0.82 },  // o3 LCB -> marks ST
       { x: 0.68, y: 0.725 }, // o4 LB -> tucks inside onto AP
-      { x: 0.21, y: 0.255 }, // o5 RM -> presses BCB
+      { x: 0.21, y: 0.255 }, // o5 RM -> presses BCB(1)
       { x: 0.37, y: 0.405 }, // o6 RCM -> DLP
       { x: 0.61, y: 0.465 }, // o7 LCM -> DM/BBM
       { x: 0.85, y: 0.425 }, // o8 LM -> WB(R)
-      { x: 0.39, y: 0.135 }, // o9 RST -> curves BGK, shadow BCB
-      { x: 0.64, y: 0.265 }, // o10 LST -> faces stepped-up CB / WCB
+      { x: 0.51, y: 0.155 }, // o9 RST -> curves BGK, shadow seals stepped-up CB(2)!
+      { x: 0.71, y: 0.265 }, // o10 LST -> marks WCB(3) directly!
     ];
     if (opponentId === '4-2-2-2') {
       away[5] = { x: 0.36, y: 0.42 }; // o5 RDM -> DLP
       away[6] = { x: 0.62, y: 0.46 }; // o6 LDM -> DM
-      away[7] = { x: 0.22, y: 0.26 }; // o7 RAM -> jumps BCB
+      away[7] = { x: 0.22, y: 0.26 }; // o7 RAM -> jumps BCB(1)
       away[8] = { x: 0.85, y: 0.41 }; // o8 LAM -> jumps WB(R)
-    } else if (opponentId === '4-4-2-diamond') {
+    } else if (isDiamond) {
       // Narrow diamond packs the middle and leaves both wing-backs wide open!
+      // AM marks CB(2) and LST marks WCB(3), so RST seals unpressured BCB(1).
       away[1] = { x: 0.18, y: 0.56 }; // o1 RB stays deeper inside
       away[4] = { x: 0.82, y: 0.56 }; // o4 LB stays deeper inside
       away[5] = { x: 0.50, y: 0.56 }; // o5 DM screens pocket
       away[6] = { x: 0.36, y: 0.41 }; // o6 RCM -> DLP
       away[7] = { x: 0.63, y: 0.46 }; // o7 LCM -> DM
-      away[8] = { x: 0.53, y: 0.34 }; // o8 AM -> stepped-up CB
-      away[9] = { x: 0.39, y: 0.14 }; // o9 RST -> curves BGK, shadow BCB
-      away[10] = { x: 0.69, y: 0.26 }; // o10 LST -> WCB
+      away[8] = { x: 0.53, y: 0.34 }; // o8 AM -> stepped-up CB(2)
+      away[9] = { x: 0.39, y: 0.14 }; // o9 RST -> curves BGK, shadow BCB(1)
+      away[10] = { x: 0.69, y: 0.26 }; // o10 LST -> WCB(3)
     }
     return {
       homeGk: stepUpHome,
       awayGk: separateAwayFromHome(away, stepUpHome, 0.068),
       curverIdx: 9,
-      shadowTargetIdx: 1,
+      shadowTargetIdx: isDiamond ? 1 : 2,
       targetSideCbIdx: 3,
       steppedUpCentralCb: true,
-      startingNote:
-        opponentId === '4-4-2-diamond'
-          ? '4-4-2 菱形中路合围：双锋加前腰锁死中路出球，两条边线完全放空无人盯防'
-          : `${opponentId} 完整对位高压：左后卫内收盯防前腰 AP、右中卫盯 SS、边前卫压翼卫，无多余空漏人`,
+      startingNote: isDiamond
+        ? '4-4-2 菱形中路合围：双锋加前腰锁死中路出球，两条边线完全放空无人盯防'
+        : `${opponentId} 10v10 对位高压：边前卫/右前腰顶住 BCB，右前锋压门将影子封死中路 CB，左前锋直盯 WCB`,
     };
   }
 
