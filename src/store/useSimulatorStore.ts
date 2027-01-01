@@ -187,21 +187,18 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   selectPreset: (id) => {
     const prev = cloneTactic(get().tactic);
     const next = cloneTactic(PRESTON_TACTICS[id]);
-    const isFixedManualPreset = id === 'pne-pragmatic' || id === 'pne-counter';
     set({
       activePresetId: id,
       tactic: next,
       previousTactic: prev,
       previousOpponentId: get().opponentId,
-      autoAdaptOpponent: !isFixedManualPreset,
+      autoAdaptOpponent: false,
       lastAutoAdaptedKey: null,
       selectedSlotIndex: null,
       editingSlotIndex: null,
     });
     get().notify(
-      isFixedManualPreset
-        ? `已切换「${next.shortName}」· 已暂停自动覆盖（切对手或高/中/低位将保持此方案）`
-        : `已切换普雷斯顿方案：${next.name}（自动适配已开启）`
+      `已切换「${next.shortName}」· 已暂停自动适配（切对手或高/中/低位将保持此方案）`
     );
   },
 

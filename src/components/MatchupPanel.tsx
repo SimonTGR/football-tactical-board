@@ -377,7 +377,10 @@ export const MatchupPanel: React.FC = () => {
       {/* Scrollable Body */}
       <div className="flex-1 min-h-0 overflow-y-auto panel-scroll px-3.5 py-3.5 space-y-3.5">
         {!isAdaptedNow && (
-          tactic.id === 'pne-pragmatic' || tactic.id === 'pne-counter' ? (
+          !autoAdaptOpponent &&
+          (tactic.id === 'pne-possession' ||
+            tactic.id === 'pne-pragmatic' ||
+            tactic.id === 'pne-counter') ? (
             <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#ede8de] border border-[#cfc9bc]">
               <div className="min-w-0">
                 <div className="text-[11.5px] font-extrabold text-[#1e293b] truncate">
