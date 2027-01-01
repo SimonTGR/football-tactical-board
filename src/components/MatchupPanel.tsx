@@ -29,7 +29,7 @@ import { buildMatchupKey, useSimulatorStore } from '../store/useSimulatorStore';
 import type { OpponentBlockHeight, TacticConfig } from '../types/fm26';
 import { DefenseLineIcon, FootballIcon } from './TacticPhaseIcons';
 
-type RightTab = 'plan' | 'diff';
+type RightTab = 'plan' | 'pi' | 'diff';
 
 interface ExactDiffRow {
   key: string;
@@ -308,11 +308,11 @@ export const MatchupPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* Flush 2-Column Underline Tabs */}
+        {/* Flush 3-Column Underline Tabs (Symmetric with Left Sidebar's 3 Tabs) */}
         <div
           role="tablist"
           aria-label="对位分析视图"
-          className="relative grid grid-cols-2 px-2 bg-[#ebe7dd]/80 border-t border-[#dad4c7]"
+          className="relative grid grid-cols-3 px-2 bg-[#ebe7dd]/80 border-t border-[#dad4c7]"
         >
           <button
             type="button"
@@ -326,6 +326,28 @@ export const MatchupPanel: React.FC = () => {
             }`}
           >
             破局思路
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={rightTab === 'pi'}
+            onClick={() => setRightTab('pi')}
+            className={`inline-flex items-center justify-center gap-1 py-2 text-[11.5px] font-extrabold border-b-[2.5px] cursor-pointer transition-colors ${
+              rightTab === 'pi'
+                ? 'border-[#2b5b84] text-[#2b5b84]'
+                : 'border-transparent text-[#586573] hover:text-[#142029]'
+            }`}
+          >
+            <span>PI建议</span>
+            <span
+              className={`font-display text-[10.5px] font-extrabold px-1.5 rounded-full leading-4 ${
+                rightTab === 'pi'
+                  ? 'bg-[#2b5b84] text-white'
+                  : 'bg-[#cdc7ba] text-[#454f59]'
+              }`}
+            >
+              {brief.suggestedPIs.length}
+            </span>
           </button>
           <button
             type="button"
@@ -436,40 +458,6 @@ export const MatchupPanel: React.FC = () => {
                   </div>
                 </div>
               </div>
-
-              {/* Honest Positional-Defense Solidity Audit + One-Click Our 5-2-3 High-Press Drill */}
-              <div className="rounded-xl bg-[#f3f6fa] border border-[#c3d3e3] p-3 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#1e3a5f]">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
-                    <span>阵地防守稳固度 · OOP {oopSolidity.formationCode}</span>
-                  </span>
-                  <span
-                    className={`font-display px-1.5 py-0.5 rounded text-[11px] font-extrabold text-white whitespace-nowrap ${
-                      oopSolidity.level === '极稳'
-                        ? 'bg-[#047857]'
-                        : oopSolidity.level === '稳固'
-                          ? 'bg-[#1d4ed8]'
-                          : 'bg-[#b45309]'
-                    }`}
-                  >
-                    {oopSolidity.score10.toFixed(1)} · {oopSolidity.level}
-                  </span>
-                </div>
-                <p className="text-[12.5px] font-medium text-[#1f2c36] leading-[1.6]">
-                  <strong className="font-extrabold text-[#1e3a5f]">短板提醒：</strong>
-                  {oopSolidity.weakSpot}
-                </p>
-                <p className="text-[12px] text-[#4b5865] leading-[1.55]">{oopSolidity.upgradeTip}</p>
-                <button
-                  type="button"
-                  onClick={() => jumpToPhase('our-high-press')}
-                  className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[11.5px] font-bold cursor-pointer transition-colors"
-                >
-                  <span>观看我方 {oopSolidity.formationCode} 高压逼抢 {opp.label} 演练</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              </div>
             </section>
 
             {/* 3 Elevated Breakdown Cards */}
@@ -544,44 +532,6 @@ export const MatchupPanel: React.FC = () => {
               })}
             </section>
 
-            {/* Optional High-Leverage Personal Instruction (PI) Tips — User-Opt-In Only */}
-            {brief.suggestedPIs.length > 0 && (
-              <section className="rounded-xl bg-[#fcfbf8] border border-[#cdc7ba] shadow-[0_1px_3px_rgba(24,32,40,0.05)] overflow-hidden">
-                <div className="px-3 py-2 bg-[#f3efe7] border-b border-[#e5e0d6] flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#142029]">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
-                    <span>可选个人指令 PI 建议</span>
-                  </span>
-                  <span className="text-[10px] font-bold text-[#64707d]">按球员能力选勾</span>
-                </div>
-                <div className="divide-y divide-[#ebe7de]">
-                  {brief.suggestedPIs.map((tip, idx) => (
-                    <button
-                      key={`${tip.slotIndex}-${tip.instruction}-${idx}`}
-                      type="button"
-                      onClick={() => setEditingSlotIndex(tip.slotIndex, tip.phase)}
-                      className="w-full px-3 py-2.5 text-left hover:bg-[#f6f3ec] cursor-pointer transition-colors space-y-1"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-[12px] font-extrabold text-[#142029] min-w-0">
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold text-white shrink-0 ${
-                              tip.phase === 'oop' ? 'bg-[#1d4ed8]' : 'bg-[#047857]'
-                            }`}
-                          >
-                            {tip.targetLabel}
-                          </span>
-                          <span className="truncate">{tip.instruction}</span>
-                        </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#8a949e] shrink-0" aria-hidden="true" />
-                      </div>
-                      <p className="text-[11.5px] text-[#4b5865] leading-snug">{tip.reason}</p>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-
             {/* FM26 Client Replication Notes */}
             <section className="pt-2.5 border-t border-[#c8c2b4] space-y-1.5">
               <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#142029]">
@@ -595,9 +545,92 @@ export const MatchupPanel: React.FC = () => {
                 {brief.prestonTip}
               </p>
             </section>
+
+            {/* Bottom Positional-Defense Solidity Audit + One-Click Our High-Press Drill */}
+            <section className="rounded-xl bg-[#f3f6fa] border border-[#c3d3e3] p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#1e3a5f]">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
+                  <span>阵地防守稳固度 · OOP {oopSolidity.formationCode}</span>
+                </span>
+                <span
+                  className={`font-display px-1.5 py-0.5 rounded text-[11px] font-extrabold text-white whitespace-nowrap ${
+                    oopSolidity.level === '极稳'
+                      ? 'bg-[#047857]'
+                      : oopSolidity.level === '稳固'
+                        ? 'bg-[#1d4ed8]'
+                        : 'bg-[#b45309]'
+                  }`}
+                >
+                  {oopSolidity.score10.toFixed(1)} · {oopSolidity.level}
+                </span>
+              </div>
+              <p className="text-[12.5px] font-medium text-[#1f2c36] leading-[1.6]">
+                <strong className="font-extrabold text-[#1e3a5f]">短板提醒：</strong>
+                {oopSolidity.weakSpot}
+              </p>
+              <p className="text-[12px] text-[#4b5865] leading-[1.55]">{oopSolidity.upgradeTip}</p>
+              <button
+                type="button"
+                onClick={() => jumpToPhase('our-high-press')}
+                className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[11.5px] font-bold cursor-pointer transition-colors"
+              >
+                <span>观看我方 {oopSolidity.formationCode} 高压逼抢 {opp.label} 演练</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </section>
+          </div>
+        ) : rightTab === 'pi' ? (
+          /* TAB 2: OPTIONAL HIGH-LEVERAGE PERSONAL INSTRUCTION (PI) SUGGESTIONS */
+          <div className="space-y-3 animate-fade-slide">
+            <div className="pl-3 border-l-[3px] border-[#2b5b84] space-y-1">
+              <div className="text-[11px] font-extrabold text-[#2b5b84] tracking-wide">
+                可选个人指令 PI 建议 · 对阵 {opp.label}（{BLOCK_HEIGHT_META[opponentBlock].short}）
+              </div>
+              <p className="text-[12px] text-[#4b5865] leading-relaxed">
+                系统不强制自动改写球员 PI；以下仅列出 2–3 条高价值体系级微调，请结合存档球员属性、习惯与临场黄牌按需勾选。点击任意条目直达对应球员弹窗。
+              </p>
+            </div>
+
+            {brief.suggestedPIs.length > 0 && (
+              <section className="rounded-xl bg-[#fcfbf8] border border-[#cdc7ba] shadow-[0_1px_3px_rgba(24,32,40,0.05)] overflow-hidden">
+                <div className="px-3 py-2 bg-[#f3efe7] border-b border-[#e5e0d6] flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#142029]">
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+                    <span>推荐检查位置</span>
+                  </span>
+                  <span className="text-[10px] font-bold text-[#64707d]">共 {brief.suggestedPIs.length} 项</span>
+                </div>
+                <div className="divide-y divide-[#ebe7de]">
+                  {brief.suggestedPIs.map((tip, idx) => (
+                    <button
+                      key={`${tip.slotIndex}-${tip.instruction}-${idx}`}
+                      type="button"
+                      onClick={() => setEditingSlotIndex(tip.slotIndex, tip.phase)}
+                      className="w-full px-3 py-3 text-left hover:bg-[#f6f3ec] cursor-pointer transition-colors space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#142029] min-w-0">
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10.5px] font-bold text-white shrink-0 ${
+                              tip.phase === 'oop' ? 'bg-[#1d4ed8]' : 'bg-[#047857]'
+                            }`}
+                          >
+                            {tip.targetLabel}
+                          </span>
+                          <span className="truncate">{tip.instruction}</span>
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 text-[#8a949e] shrink-0" aria-hidden="true" />
+                      </div>
+                      <p className="text-[12px] text-[#4b5865] leading-relaxed">{tip.reason}</p>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         ) : (
-          /* TAB 2: STRICT DIFF ONLY vs 1st Base Formation (正统 3-2-4-1 美丽传控) */
+          /* TAB 3: STRICT DIFF ONLY vs 1st Base Formation (正统 3-2-4-1 美丽传控) */
           <div className="space-y-3 animate-fade-slide">
             <div className="flex items-center justify-between pb-2 border-b border-[#c8c2b4] text-[11.5px] font-bold text-[#1e293b]">
               <span>对比基准：3-2-4-1「美丽传控」</span>
