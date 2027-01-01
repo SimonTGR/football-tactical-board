@@ -5,9 +5,6 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Compass,
-  Crosshair,
-  Eye,
-  EyeOff,
   Lightbulb,
   ShieldCheck,
   SlidersHorizontal,
@@ -23,7 +20,6 @@ import {
   BLOCK_HEIGHT_META,
   buildDynamicMatchupBrief,
   computeOopSolidity,
-  OI_MECHANICS_GUIDE,
 } from '../data/modernPressing';
 import { OPPONENT_FORMATIONS } from '../data/opponents';
 import { PRESTON_TACTICS } from '../data/prestonTactics';
@@ -33,7 +29,7 @@ import { buildMatchupKey, useSimulatorStore } from '../store/useSimulatorStore';
 import type { OpponentBlockHeight, TacticConfig } from '../types/fm26';
 import { DefenseLineIcon, FootballIcon } from './TacticPhaseIcons';
 
-type RightTab = 'plan' | 'oi' | 'diff';
+type RightTab = 'plan' | 'diff';
 
 interface ExactDiffRow {
   key: string;
@@ -159,9 +155,8 @@ export const MatchupPanel: React.FC = () => {
   const opponentBlock = useSimulatorStore((s) => s.opponentBlock);
   const autoAdaptOpponent = useSimulatorStore((s) => s.autoAdaptOpponent);
   const lastAutoAdaptedKey = useSimulatorStore((s) => s.lastAutoAdaptedKey);
-  const showOiOverlay = useSimulatorStore((s) => s.showOiOverlay);
   const setOpponentBlock = useSimulatorStore((s) => s.setOpponentBlock);
-  const toggleOiOverlay = useSimulatorStore((s) => s.toggleOiOverlay);
+  const setEditingSlotIndex = useSimulatorStore((s) => s.setEditingSlotIndex);
   const jumpToPhase = useSimulatorStore((s) => s.jumpToPhase);
   const applyQuickMatchupCounter = useSimulatorStore((s) => s.applyQuickMatchupCounter);
 
@@ -313,11 +308,11 @@ export const MatchupPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* Flush 3-Column Underline Tabs (Symmetric with Left Sidebar's 3 Tabs!) */}
+        {/* Flush 2-Column Underline Tabs */}
         <div
           role="tablist"
           aria-label="对位分析视图"
-          className="relative grid grid-cols-3 px-2 bg-[#ebe7dd]/80 border-t border-[#dad4c7]"
+          className="relative grid grid-cols-2 px-2 bg-[#ebe7dd]/80 border-t border-[#dad4c7]"
         >
           <button
             type="button"
@@ -331,28 +326,6 @@ export const MatchupPanel: React.FC = () => {
             }`}
           >
             破局思路
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={rightTab === 'oi'}
-            onClick={() => setRightTab('oi')}
-            className={`inline-flex items-center justify-center gap-1 py-2 text-[11.5px] font-extrabold border-b-[2.5px] cursor-pointer transition-colors ${
-              rightTab === 'oi'
-                ? 'border-[#2b5b84] text-[#2b5b84]'
-                : 'border-transparent text-[#586573] hover:text-[#142029]'
-            }`}
-          >
-            <span>针对性OI</span>
-            <span
-              className={`font-display text-[10.5px] font-extrabold px-1.5 rounded-full leading-4 ${
-                rightTab === 'oi'
-                  ? 'bg-[#2b5b84] text-white'
-                  : 'bg-[#cdc7ba] text-[#454f59]'
-              }`}
-            >
-              {brief.oppositionInstructions.length}
-            </span>
           </button>
           <button
             type="button"
@@ -571,171 +544,60 @@ export const MatchupPanel: React.FC = () => {
               })}
             </section>
 
-            {/* FM26 Client Replication & Quick Jump to OI */}
-            <section className="pt-2.5 border-t border-[#c8c2b4] space-y-2">
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#142029]">
-                  <Lightbulb className="w-3.5 h-3.5 text-[#047857] shrink-0" aria-hidden="true" />
-                  <span>FM26 实机复刻要点</span>
+            {/* Optional High-Leverage Personal Instruction (PI) Tips — User-Opt-In Only */}
+            {brief.suggestedPIs.length > 0 && (
+              <section className="rounded-xl bg-[#fcfbf8] border border-[#cdc7ba] shadow-[0_1px_3px_rgba(24,32,40,0.05)] overflow-hidden">
+                <div className="px-3 py-2 bg-[#f3efe7] border-b border-[#e5e0d6] flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#142029]">
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+                    <span>可选个人指令 PI 建议</span>
+                  </span>
+                  <span className="text-[10px] font-bold text-[#64707d]">按球员能力选勾</span>
                 </div>
-                <p className="text-[13px] font-medium text-[#1f2c36] leading-[1.65]">
-                  {brief.fm26ReplicateNote}
-                </p>
-                <p className="text-[13px] font-medium text-[#2d3b47] leading-[1.65]">
-                  {brief.prestonTip}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setRightTab('oi')}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#ede8de] hover:bg-[#e3ddd1] border border-[#cfc9bc] text-xs font-bold text-[#142029] cursor-pointer transition-colors"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Crosshair className="w-3.5 h-3.5 text-[#2b5b84]" aria-hidden="true" />
-                  <span>查看 FM26 针对性指令（{brief.oppositionInstructions.length} 项）</span>
-                </span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#5a6672]" aria-hidden="true" />
-              </button>
-            </section>
-          </div>
-        ) : rightTab === 'oi' ? (
-          /* TAB 2: DETAILED FM26 OPPOSITION INSTRUCTIONS (针对性指令 — 贴身/紧逼/铲抢/弱势脚) */
-          <div className="space-y-3 animate-fade-slide">
-            <div className="pl-3 border-l-[3px] border-[#2b5b84] space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-extrabold text-[#2b5b84] tracking-wide">
-                  FM26 赛前针对性指令（OI）· 按位置设置
-                </span>
-                <button
-                  type="button"
-                  aria-pressed={showOiOverlay}
-                  onClick={toggleOiOverlay}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold border cursor-pointer transition-colors ${
-                    showOiOverlay
-                      ? 'bg-[#1d4ed8] text-white border-[#1d4ed8]'
-                      : 'bg-[#f6f3ec] text-[#4b5865] border-[#cfc9bc] hover:text-[#142029]'
-                  }`}
-                >
-                  {showOiOverlay ? (
-                    <Eye className="w-3 h-3" aria-hidden="true" />
-                  ) : (
-                    <EyeOff className="w-3 h-3" aria-hidden="true" />
-                  )}
-                  <span>球场标记</span>
-                </button>
-              </div>
-              <p className="text-[11.5px] text-[#4b5865] leading-snug">
-                在游戏「阵容选择 → 针对性指令 → 位置」页直接对照勾选以下四项；切到「⑤ 高压」或「无球 OOP」即可在球场对手脚下看到实时生效标签。
-              </p>
-            </div>
-
-            {/* Compact 2x2 Engine Mechanism Guide Explaining What Each OI Actually Does */}
-            <div className="grid grid-cols-2 gap-1.5">
-              {OI_MECHANICS_GUIDE.map((entry) => (
-                <div
-                  key={entry.key}
-                  className="p-2 rounded-lg bg-[#f3f6fa] border border-[#cad7e5] space-y-0.5"
-                >
-                  <div className="text-[11px] font-extrabold text-[#1e3a5f]">{entry.label}</div>
-                  <p className="text-[10.5px] text-[#334155] leading-snug">{entry.effect}</p>
-                  <p className="text-[10px] text-[#92400e] leading-snug">注意：{entry.caution}</p>
+                <div className="divide-y divide-[#ebe7de]">
+                  {brief.suggestedPIs.map((tip, idx) => (
+                    <button
+                      key={`${tip.slotIndex}-${tip.instruction}-${idx}`}
+                      type="button"
+                      onClick={() => setEditingSlotIndex(tip.slotIndex, tip.phase)}
+                      className="w-full px-3 py-2.5 text-left hover:bg-[#f6f3ec] cursor-pointer transition-colors space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[12px] font-extrabold text-[#142029] min-w-0">
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold text-white shrink-0 ${
+                              tip.phase === 'oop' ? 'bg-[#1d4ed8]' : 'bg-[#047857]'
+                            }`}
+                          >
+                            {tip.targetLabel}
+                          </span>
+                          <span className="truncate">{tip.instruction}</span>
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 text-[#8a949e] shrink-0" aria-hidden="true" />
+                      </div>
+                      <p className="text-[11.5px] text-[#4b5865] leading-snug">{tip.reason}</p>
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </section>
+            )}
 
-            <div className="space-y-2.5">
-              {brief.oppositionInstructions.map((item, idx) => (
-                <article
-                  key={`${item.targetPos}-${idx}`}
-                  className="rounded-xl bg-[#fcfbf8] border border-[#cdc7ba] shadow-[0_1px_3px_rgba(24,32,40,0.05)] overflow-hidden"
-                >
-                  <div className="px-3 py-2 bg-[#f3efe7] border-b border-[#e5e0d6] flex items-center justify-between gap-2">
-                    <span className="text-[12.5px] font-extrabold text-[#142029]">
-                      {item.targetPos}
-                    </span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#e2ddd2] text-[#4b5865]">
-                      按位置生效
-                    </span>
-                  </div>
-
-                  {/* Exact FM26 4-Column OI Grid */}
-                  <div className="px-3 py-2.5 grid grid-cols-2 gap-1.5 text-[11px]">
-                    <div className="flex items-center justify-between px-2 py-1 rounded-md bg-[#f6f3ec] border border-[#e5e0d6]">
-                      <span className="text-[#64707d] font-semibold">贴身防守</span>
-                      <span
-                        className={`font-extrabold ${
-                          item.tightMarking === '始终'
-                            ? 'text-[#047857]'
-                            : item.tightMarking === '从不'
-                              ? 'text-[#92400e]'
-                              : 'text-[#8a949e]'
-                        }`}
-                      >
-                        {item.tightMarking ?? '—'}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between px-2 py-1 rounded-md bg-[#f6f3ec] border border-[#e5e0d6]">
-                      <span className="text-[#64707d] font-semibold">触发紧逼</span>
-                      <span
-                        className={`font-extrabold ${
-                          item.triggerPress === '始终'
-                            ? 'text-[#047857]'
-                            : item.triggerPress === '从不'
-                              ? 'text-[#92400e]'
-                              : 'text-[#8a949e]'
-                        }`}
-                      >
-                        {item.triggerPress ?? '—'}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between px-2 py-1 rounded-md bg-[#f6f3ec] border border-[#e5e0d6]">
-                      <span className="text-[#64707d] font-semibold">铲抢强度</span>
-                      <span
-                        className={`font-extrabold ${
-                          item.tackling === '凶狠'
-                            ? 'text-[#1e293b]'
-                            : 'text-[#8a949e]'
-                        }`}
-                      >
-                        {item.tackling ?? '—'}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between px-2 py-1 rounded-md bg-[#f6f3ec] border border-[#e5e0d6]">
-                      <span className="text-[#64707d] font-semibold">迫使使用</span>
-                      <span
-                        className={`font-extrabold ${
-                          item.showOntoFoot ? 'text-[#2b5b84]' : 'text-[#8a949e]'
-                        }`}
-                      >
-                        {item.showOntoFoot ?? '—'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="px-3 pb-2.5 text-[13px] font-medium text-[#1f2c36] leading-[1.6]">
-                    {item.reason}
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            {/* Concise FM26 Replication Reminder */}
-            <div className="p-3 rounded-xl bg-[#ede8de] border border-[#d1cabd] space-y-1">
-              <div className="flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#142029]">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
-                <span>实机临场同步微调</span>
+            {/* FM26 Client Replication Notes */}
+            <section className="pt-2.5 border-t border-[#c8c2b4] space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#142029]">
+                <Lightbulb className="w-3.5 h-3.5 text-[#047857] shrink-0" aria-hidden="true" />
+                <span>FM26 实机复刻要点</span>
               </div>
-              <p className="text-[13px] font-medium text-[#1f2c36] leading-[1.6]">
+              <p className="text-[13px] font-medium text-[#1f2c36] leading-[1.65]">
                 {brief.fm26ReplicateNote}
               </p>
-            </div>
+              <p className="text-[13px] font-medium text-[#2d3b47] leading-[1.65]">
+                {brief.prestonTip}
+              </p>
+            </section>
           </div>
         ) : (
-          /* TAB 3: STRICT DIFF ONLY vs 1st Base Formation (正统 3-2-4-1 美丽传控) */
+          /* TAB 2: STRICT DIFF ONLY vs 1st Base Formation (正统 3-2-4-1 美丽传控) */
           <div className="space-y-3 animate-fade-slide">
             <div className="flex items-center justify-between pb-2 border-b border-[#c8c2b4] text-[11.5px] font-bold text-[#1e293b]">
               <span>对比基准：3-2-4-1「美丽传控」</span>

@@ -1,5 +1,4 @@
 import type {
-  Fm26OppositionInstruction,
   HighPressModelId,
   InPossessionInstructions,
   OpponentBlockHeight,
@@ -237,291 +236,206 @@ export const BLOCK_HEIGHT_META: Record<
   low: {
     label: '低位收缩',
     short: '低位',
-    desc: '对手全员深缩禁区铁桶大巴，我方切 2-2-5-1（OCB+IWB+DM）配无球 5-2-3 高位反抢围城',
+    desc: '对手深缩禁区铁桶大巴，按对手锋线人数自动选用 2-2-5-1（单锋五卫）/ 3-1-5-1（单锋四卫）/ 3-2-5（双锋或三叉戟）破密防',
   },
 };
 
-/**
- * Authentic FM26 Opposition Instructions (针对性指令 — 对应游戏内四列:
- * 贴身防守 | 触发紧逼 | 铲抢 | 迫使使用弱势脚/特定脚) for all 12 opponent formations.
- */
-const BASE_OI_BY_FORMATION: Record<OpponentFormationId, Fm26OppositionInstruction[]> = {
-  '4-2-3-1': [
-    {
-      targetPos: 'AM(C) 前腰',
-      tightMarking: '始终',
-      triggerPress: '始终',
-      tackling: '凶狠',
-      showOntoFoot: '弱势脚',
-      reason: '切断对手 10 号转身接球与给双边锋送直塞的枢纽',
-    },
-    {
-      targetPos: 'AM(L/R) 双边锋',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '逆足边锋逼向外线/弱势脚，消除内切弧线射门威胁',
-    },
-    {
-      targetPos: 'DM 拖后发牌腰',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '限制其从容抬头长传转移，配合我方高位压迫制造失误',
-    },
-  ],
-  '4-3-3': [
-    {
-      targetPos: 'DM 单后腰',
-      tightMarking: '始终',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '4-3-3 出球总开关！掐死单后腰即可让前后场彻底脱节',
-    },
-    {
-      targetPos: 'AM(L/R) 内锋三叉戟',
-      tightMarking: '从不',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '禁紧贴防被速度生吃，逼向边线弱势脚配合 CWCB 协防',
-    },
-    {
-      targetPos: 'CM 组织型中前卫',
-      triggerPress: '始终',
-      tackling: '凶狠',
-      reason: '打乱其肋部撞墙节奏，削弱强队中场控球稳定性',
-    },
-  ],
-  '4-4-2': [
-    {
-      targetPos: 'M(L/R) 双边前卫',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '封堵 45° 传中起球点，切断给双前锋喂高空球的生命线',
-    },
-    {
-      targetPos: 'CM 主力出球中场',
-      triggerPress: '始终',
-      tackling: '凶狠',
-      reason: '向平行双中场施压，迫使其仓促回传或盲目开大脚',
-    },
-    {
-      targetPos: 'ST 支点/站桩锋',
-      tightMarking: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '干扰其背身停球摆渡，由居中 SCB 贴身对抗限制做墙',
-    },
-  ],
-  '4-4-2-diamond': [
-    {
-      targetPos: 'AM(C) 菱形顶端前腰',
-      tightMarking: '始终',
-      triggerPress: '始终',
-      tackling: '凶狠',
-      reason: '菱形唯一进攻大脑，死锁后对手双前锋立刻断粮',
-    },
-    {
-      targetPos: 'D(L/R) 双助攻边后卫',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '菱形唯一宽度来源，逼其回传中路落入我方中场包围圈',
-    },
-    {
-      targetPos: 'DM 菱形底端后腰',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '干扰第一脚向前出球，阻断中路撞墙推进',
-    },
-  ],
-  '4-1-4-1': [
-    {
-      targetPos: 'DM 屏障单后腰',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '逼迫对手在低位由防反发起点出现出球失误',
-    },
-    {
-      targetPos: 'M(L/R) 反击边前卫',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '限制丢球后沿边线带球推反击的速度通道',
-    },
-    {
-      targetPos: 'ST(C) 孤立单箭头',
-      tightMarking: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '阻止其背身护球等队友压上，第一时间回收二次球',
-    },
-  ],
-  '4-2-2-2': [
-    {
-      targetPos: 'AM(CL/CR) 双肋前腰',
-      tightMarking: '始终',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '红牛系 4-2-2-2 核心传球节点，封死转身即可拆解中路撞墙',
-    },
-    {
-      targetPos: 'ST(L/R) 快马双锋',
-      tightMarking: '从不',
-      showOntoFoot: '弱势脚',
-      reason: '低位防反切忌紧贴快马被一脚过，保持身位防直塞身后',
-    },
-    {
-      targetPos: 'D(L/R) 套上边后卫',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '限制其外线套上提供宽度支援',
-    },
-  ],
-  '3-4-2-1': [
-    {
-      targetPos: 'WB(L/R) 双边翼卫',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '镜像局决胜边路！压迫对手翼卫起球与推进线路',
-    },
-    {
-      targetPos: 'AM(CL/CR) 双 10 号',
-      tightMarking: '始终',
-      triggerPress: '始终',
-      tackling: '凶狠',
-      reason: '不给对方肋部双前腰在夹缝中轻松转身直塞的时间',
-    },
-    {
-      targetPos: 'DM 拖后节拍器',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '破坏对手横向调度，打乱其 3-2 出球节奏',
-    },
-  ],
-  '3-5-2': [
-    {
-      targetPos: 'WB(L/R) 双边翼卫',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '3-5-2 全队唯一边路起球点，必须持续紧逼防传中',
-    },
-    {
-      targetPos: 'DM 拖后单后腰',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '切断三中场向两翼转移的大范围斜长传源头',
-    },
-    {
-      targetPos: 'ST 双锋组合',
-      tightMarking: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '限制双锋互相做墙二过一，阻止背身护球',
-    },
-  ],
-  '5-2-3': [
-    {
-      targetPos: 'AM(L/R) 逆足双边锋',
-      tightMarking: '从不',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '切忌紧贴快马边锋被转身抹过，始终压迫并逼走弱势脚防内切',
-    },
-    {
-      targetPos: 'WB(L/R) 助攻边翼卫',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '阻止翼卫与边锋在边路形成叠瓦 2v1 下底传中',
-    },
-    {
-      targetPos: 'DM 拖后出球后腰',
-      triggerPress: '始终',
-      tackling: '凶狠',
-      reason: '5-2-3 中路仅双腰，重压其出球点极易夺回前场球权',
-    },
-  ],
-  '5-2-2-1': [
-    {
-      targetPos: 'AM(CL/CR) 双内收前腰',
-      tightMarking: '始终',
-      triggerPress: '始终',
-      tackling: '凶狠',
-      reason: '5-2-2-1 反击生命线全在双 10 号转身直塞，必须贴身锁死',
-    },
-    {
-      targetPos: 'WB(L/R) 边翼卫',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '防止其低位解围后沿边线带球突进缓解压力',
-    },
-    {
-      targetPos: 'DM 双后腰出球手',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '配合无球 5-2-3 高位反抢把对手死死按在禁区 30 米内',
-    },
-  ],
-  '5-3-2': [
-    {
-      targetPos: 'WB(L/R) 双翼卫',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '掐断铁桶 5-3-2 由守转攻的边路出球通道',
-    },
-    {
-      targetPos: 'ST(L/R) 反击双前锋',
-      tightMarking: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '贴身干扰其争顶摆渡，防止对手大脚长传打成双锋快反',
-    },
-    {
-      targetPos: 'DM 居中拖后腰',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '破坏对手抢断后第一脚斜长传找前锋的调度',
-    },
-  ],
-  '5-4-1': [
-    {
-      targetPos: 'ST(C) 唯一反击单锋',
-      tightMarking: '始终',
-      tackling: '凶狠',
-      showOntoFoot: '弱势脚',
-      reason: '全场唯一反击支点，死缠烂打彻底断绝对手长传偷鸡',
-    },
-    {
-      targetPos: 'M(L/R) 边中场',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '封堵其抢断后第一时间沿边线带球反击的通道',
-    },
-    {
-      targetPos: 'D(C) 出球中卫',
-      triggerPress: '始终',
-      showOntoFoot: '弱势脚',
-      reason: '配合无球 5-2-3 高位围抢逼其仓促盲目解围，回收球权继续围城',
-    },
-  ],
-};
+export interface SuggestedPiTip {
+  slotIndex: number;
+  targetLabel: string;
+  phase: 'ip' | 'oop';
+  instruction: string;
+  reason: string;
+}
 
-export function getOppositionInstructions(
+export type LowBlockAttackMode = '2-2-5-1' | '3-1-5-1' | '3-2-5';
+
+/**
+ * Splits low-block setups realistically by opponent striker count & back line:
+ *   - 5-4-1 / 5-2-2-1 (1-striker back-5 cement wall) -> 2-2-5-1 (OCB + IWB + DLP + DM)
+ *   - 4-1-4-1 / 4-2-3-1 / 4-3-3 (1-striker back-4 shell) -> 3-1-5-1 (3 CB + DLP + BBM)
+ *   - 5-3-2 / 3-5-2 / 4-4-2 / 4-2-2-2 / 4-4-2-diamond / 5-2-3 / 3-4-2-1 -> 3-2-5 (3 CB + DLP + DM + Dual AWB)
+ */
+export function getLowBlockAttackMode(id: OpponentFormationId): LowBlockAttackMode {
+  if (id === '5-4-1' || id === '5-2-2-1') return '2-2-5-1';
+  if (id === '4-1-4-1' || id === '4-2-3-1' || id === '4-3-3') return '3-1-5-1';
+  return '3-2-5';
+}
+
+function buildSuggestedPIs(
   opponentId: OpponentFormationId,
   blockHeight: OpponentBlockHeight
-): Fm26OppositionInstruction[] {
-  const base = BASE_OI_BY_FORMATION[opponentId].map((item) => ({ ...item }));
-  if (blockHeight === 'high') {
-    const profile = FM26_HIGH_PRESS_PROFILES[opponentId];
-    if (profile.model === 'mirror-m2m' || opponentId === '4-3-3' || opponentId === '4-2-2-2') {
-      base.push({
-        targetPos: 'GK 对手门将',
-        triggerPress: '始终',
-        showOntoFoot: '弱势脚',
-        reason: '面对高位紧逼球队同步压迫对方门将出球，逼其仓促长传交回球权',
-      });
-    } else if (opponentId === '4-2-3-1') {
-      base.push({
-        targetPos: 'AM(C) 前场压迫手',
-        triggerPress: '始终',
-        showOntoFoot: '弱势脚',
-        reason: '抢断转换瞬间立刻压迫对手前腰，阻止其就地反抢切断我方出球节奏',
-      });
+): SuggestedPiTip[] {
+  if (blockHeight === 'low') {
+    const mode = getLowBlockAttackMode(opponentId);
+    if (opponentId === '5-4-1') {
+      return [
+        {
+          slotIndex: 6,
+          targetLabel: 'WB(L) AWB',
+          phase: 'ip',
+          instruction: '传中策略：找站桩中锋',
+          reason: '配 TF 立体轰炸九人水泥墙，传中优先砸向中锋头顶争顶摆渡',
+        },
+        {
+          slotIndex: 3,
+          targetLabel: 'D(CR) OCB',
+          phase: 'ip',
+          instruction: '传中策略：找站桩中锋',
+          reason: '右中卫套边起球同样瞄准 TF，最大化禁区高空对抗优势',
+        },
+        {
+          slotIndex: 4,
+          targetLabel: 'DM(L) DLP',
+          phase: 'ip',
+          instruction: '射门：减少射门',
+          reason: '避免破铁桶时在 30 米外盲目浪射丢掉围攻球权',
+        },
+      ];
     }
+    if (mode === '2-2-5-1') {
+      return [
+        {
+          slotIndex: 4,
+          targetLabel: 'DM(L) DLP',
+          phase: 'ip',
+          instruction: '射门：减少射门',
+          reason: '稳住围城二点球权分配，不打无把握远射',
+        },
+        {
+          slotIndex: 7,
+          targetLabel: 'AM(CL) AP',
+          phase: 'ip',
+          instruction: '进攻宽度：跑肋部空间接球',
+          reason: '拉扯五后卫中肋结合部，帮两翼套边撕开传球角度',
+        },
+        {
+          slotIndex: 6,
+          targetLabel: 'WB(L) AWB',
+          phase: 'ip',
+          instruction: '传中点：下底传中',
+          reason: '低位密集防线提前传中易被顶出，下底倒三角更致命',
+        },
+      ];
+    }
+    if (mode === '3-1-5-1') {
+      return [
+        {
+          slotIndex: 4,
+          targetLabel: 'DM(L) DLP',
+          phase: 'ip',
+          instruction: '射门：减少射门',
+          reason: '单枢轴坐镇弧顶外梳理球权，把终结权交给前插 BBM 与 SS',
+        },
+        {
+          slotIndex: 8,
+          targetLabel: 'AM(CR) AP',
+          phase: 'ip',
+          instruction: '进攻宽度：跑肋部空间接球',
+          reason: '与前插 BBM 错开纵深走廊，避免在弧顶挤成一团',
+        },
+        {
+          slotIndex: 5,
+          targetLabel: 'DM(R) BBM',
+          phase: 'ip',
+          instruction: '向前插上：增加插上',
+          reason: '体能充足时加强冲禁区频率，多点抢点打破单锋四卫铁桶',
+        },
+      ];
+    }
+    return [
+      {
+        slotIndex: 6,
+        targetLabel: 'WB(L/R) AWB',
+        phase: 'ip',
+        instruction: '传中点：下底传中',
+        reason: '双 AWB 拉满边线后压到底线起低平球，避开对方中卫正面高空球',
+      },
+      {
+        slotIndex: 4,
+        targetLabel: 'DM(L) DLP',
+        phase: 'ip',
+        instruction: '射门：减少射门',
+        reason: '耐心调度双边换位拉扯低位防线，少打远射送回反击机会',
+      },
+      {
+        slotIndex: 7,
+        targetLabel: 'AM(CL) SS',
+        phase: 'ip',
+        instruction: '进攻宽度：跑肋部空间接球',
+        reason: '斜插对手边卫与中卫结合部接倒三角推射',
+      },
+    ];
   }
-  return base;
+
+  if (opponentId === '4-4-2-diamond' || opponentId === '3-5-2' || opponentId === '5-3-2') {
+    return [
+      {
+        slotIndex: 6,
+        targetLabel: 'WB(L/R) AWB',
+        phase: 'ip',
+        instruction: '进攻宽度：抱紧边路',
+        reason: '把对方单边卫/翼卫拉到极限边线，扩大强弱侧换边收益',
+      },
+      {
+        slotIndex: 4,
+        targetLabel: 'DM(L) DLP',
+        phase: 'ip',
+        instruction: '射门：减少射门',
+        reason: '优先通过大范围转移调度两翼，而非强行中路起脚',
+      },
+    ];
+  }
+
+  if (opponentId === '5-2-3' || opponentId === '3-4-2-1') {
+    return [
+      {
+        slotIndex: 10,
+        targetLabel: 'ST(C) CHF',
+        phase: 'ip',
+        instruction: '盘带频率：增加盘带',
+        reason: '球员盘带/爆发力过关时，靠 1v1 突破更容易打乱镜像人盯人',
+      },
+      {
+        slotIndex: 7,
+        targetLabel: 'AM(CL) SS',
+        phase: 'ip',
+        instruction: '进攻宽度：跑肋部空间接球',
+        reason: '斜插三中卫结合部制造换防错位，避免被中卫原位盯死',
+      },
+      {
+        slotIndex: 1,
+        targetLabel: 'D(CL/CR) 中卫',
+        phase: 'oop',
+        instruction: '抢断：谨慎抢断',
+        reason: '若边中卫速度偏慢或已背黄牌，改谨慎防被对手快马反击造牌',
+      },
+    ];
+  }
+
+  return [
+    {
+      slotIndex: 4,
+      targetLabel: 'DM(L) DLP',
+      phase: 'ip',
+      instruction: '射门：减少射门',
+      reason: '减少低收益远射，保持耐心把球渗透进对手线间与肋部',
+    },
+    {
+      slotIndex: 7,
+      targetLabel: 'AM(CL) SS',
+      phase: 'ip',
+      instruction: '进攻宽度：跑肋部空间接球',
+      reason: '主动寻找对手边卫与中卫之间的空当接应直塞或倒三角',
+    },
+    {
+      slotIndex: 1,
+      targetLabel: 'D(CL/CR) 中卫',
+      phase: 'oop',
+      instruction: '抢断：谨慎抢断',
+      reason: '视临场黄牌与球员防守属性按需开启，避免禁区前送定位球',
+    },
+  ];
 }
 
 export interface DynamicMatchupBrief {
@@ -543,7 +457,7 @@ export interface DynamicMatchupBrief {
   }[];
   prestonTip: string;
   fm26ReplicateNote: string;
-  oppositionInstructions: Fm26OppositionInstruction[];
+  suggestedPIs: SuggestedPiTip[];
 }
 
 /**
@@ -559,46 +473,97 @@ export function resolveDynamicMatchupTactic(
   const isBack5 = isBackFiveOpponent(opponentId);
   const guide = MATCHUP_GUIDES[opponentId];
 
-  // ==================== CASE 1: LOW BLOCK (低位收缩 → 2-2-5-1 围城 + 无球 5-2-3 高位反抢) ====================
+  // ==================== CASE 1: LOW BLOCK (按对手锋线与后防线细分 2-2-5-1 / 3-1-5-1 / 3-2-5 + 无球 5-2-3 反抢) ====================
   if (blockHeight === 'low') {
     const nextTactic = cloneTactic(PRESTON_TACTICS['pne-breaker']);
     const ip = nextTactic.instructions.inPossession;
     const oop = nextTactic.instructions.outOfPossession;
+    const mode = getLowBlockAttackMode(opponentId);
 
-    // Right flank: OCB + IWB + DM (guaranteed 5 rest defenders, zero overlap!)
-    nextTactic.slots[3].ipRole = 'OCB';
-    nextTactic.slots[4].ipRole = 'DLP';
-    nextTactic.slots[5].ipRole = 'DM';
-    nextTactic.slots[6].ipRole = 'AWB';
-    nextTactic.slots[9].ipRole = 'IWB';
+    if (mode === '2-2-5-1') {
+      // Single-striker back-5 cement wall (5-4-1 / 5-2-2-1): OCB + IWB + DM (5 rest defenders)
+      nextTactic.slots[1].ipRole = 'WCB';
+      nextTactic.slots[2].ipRole = 'BCB';
+      nextTactic.slots[3].ipRole = 'OCB';
+      nextTactic.slots[4].ipRole = 'DLP';
+      nextTactic.slots[5].ipRole = 'DM';
+      nextTactic.slots[6].ipRole = 'AWB';
+      nextTactic.slots[9].ipRole = 'IWB';
 
-    if (opponentId === '5-4-1') {
-      // 9-man cement wall: Target Forward + whipped crosses + standard patience
-      nextTactic.slots[10].ipRole = 'TF';
-      ip.patience = 'standard';
-      ip.crossingStyle = 'whipped';
-      ip.supportingRuns = 'overlap-l';
-      ip.passReception = 'balanced';
-    } else if (
-      opponentId === '5-2-2-1' ||
-      opponentId === '4-4-2-diamond' ||
-      opponentId === '3-5-2'
-    ) {
-      // Packed middle low block: CHF + wide flank switches + low crosses
-      nextTactic.slots[10].ipRole = 'CHF';
-      ip.progressThrough = 'flanks';
-      ip.attackingWidth = 5;
-      ip.supportingRuns = 'overlap-l';
-      ip.patience = 'standard';
-      ip.crossingStyle = 'low';
-      ip.passReception = 'balanced';
-    } else {
-      // Standard low block (5-3-2, 4-1-4-1, low 4-4-2 / 4-2-3-1 / 5-2-3 / 3-4-2-1): Poacher pins CBs
-      nextTactic.slots[10].ipRole = 'P';
+      if (opponentId === '5-4-1') {
+        nextTactic.slots[10].ipRole = 'TF';
+        ip.patience = 'standard';
+        ip.crossingStyle = 'whipped';
+        ip.supportingRuns = 'overlap-l';
+        ip.passReception = 'balanced';
+      } else {
+        // 5-2-2-1 packed middle
+        nextTactic.slots[10].ipRole = 'CHF';
+        ip.progressThrough = 'flanks';
+        ip.attackingWidth = 5;
+        ip.supportingRuns = 'overlap-l';
+        ip.patience = 'standard';
+        ip.crossingStyle = 'low';
+        ip.passReception = 'balanced';
+      }
+    } else if (mode === '3-1-5-1') {
+      // Single-striker back-4 shell (4-1-4-1 / 4-2-3-1 / 4-3-3): keep 3 CBs + BBM box crasher!
+      nextTactic.slots[1].ipRole = 'BCB';
+      nextTactic.slots[2].ipRole = 'CB';
+      nextTactic.slots[3].ipRole = 'WCB';
+      nextTactic.slots[4].ipRole = 'DLP';
+      nextTactic.slots[5].ipRole = 'BBM';
+      nextTactic.slots[6].ipRole = 'AWB';
+      nextTactic.slots[9].ipRole = 'WB';
+      nextTactic.slots[10].ipRole = opponentId === '4-3-3' ? 'CHF' : 'P';
+      ip.progressThrough = 'middle';
+      ip.attackingWidth = 4;
       ip.patience = 'work-box';
       ip.crossingStyle = 'low';
       ip.passReception = 'balanced';
       ip.supportingRuns = 'balanced';
+    } else {
+      // Dual-striker / front-3 counter low blocks (5-3-2 / 3-5-2 / 4-4-2 / 4-2-2-2 / 4-4-2-diamond / 5-2-3 / 3-4-2-1)
+      // Keep 3 CBs + double pivot DLP + DM (3+2 rest defence!) + dual AWB width
+      nextTactic.slots[1].ipRole = 'BCB';
+      nextTactic.slots[2].ipRole = 'CB';
+      nextTactic.slots[3].ipRole = 'WCB';
+      nextTactic.slots[4].ipRole = 'DLP';
+      nextTactic.slots[5].ipRole = 'DM';
+      nextTactic.slots[6].ipRole = 'AWB';
+      nextTactic.slots[9].ipRole = 'AWB';
+
+      if (opponentId === '3-5-2' || opponentId === '4-4-2-diamond') {
+        nextTactic.slots[1].ipRole = 'WCB';
+        nextTactic.slots[10].ipRole = 'CHF';
+        ip.progressThrough = 'flanks';
+        ip.attackingWidth = 5;
+        ip.supportingRuns = 'overlap-both';
+        ip.patience = 'standard';
+        ip.crossingStyle = 'low';
+        ip.passReception = 'balanced';
+      } else if (opponentId === '5-2-3' || opponentId === '3-4-2-1') {
+        nextTactic.slots[10].ipRole = 'CHF';
+        ip.progressThrough = 'middle';
+        ip.attackingWidth = 4;
+        ip.supportingRuns = 'balanced';
+        ip.patience = 'work-box';
+        ip.crossingStyle = 'low';
+        ip.passReception = 'balanced';
+        if (opponentId === '5-2-3') {
+          nextTactic.slots[9].oopRole = 'HFB';
+          oop.crossEngagement = 'stop';
+        }
+      } else {
+        // 5-3-2 / 4-4-2 / 4-2-2-2
+        nextTactic.slots[10].ipRole = 'P';
+        ip.progressThrough = opponentId === '5-3-2' ? 'flanks' : 'middle';
+        ip.attackingWidth = opponentId === '5-3-2' ? 5 : 4;
+        ip.supportingRuns = opponentId === '5-3-2' ? 'overlap-both' : 'balanced';
+        ip.patience = 'work-box';
+        ip.crossingStyle = 'low';
+        ip.passReception = 'balanced';
+      }
     }
 
     oop.lineOfEngagement = 'high';
@@ -771,7 +736,7 @@ export function buildDynamicMatchupBrief(
 ): DynamicMatchupBrief {
   const opp = OPPONENT_FORMATIONS[opponentId];
   const baseGuide = MATCHUP_GUIDES[opponentId];
-  const oi = getOppositionInstructions(opponentId, blockHeight);
+  const suggestedPIs = buildSuggestedPIs(opponentId, blockHeight);
   const backLineLabel = getBackLineLabel(opponentId);
   const weaknessLabel = getOpponentWeaknessTag(opponentId);
   const isBack5 = isBackFiveOpponent(opponentId);
@@ -854,20 +819,49 @@ export function buildDynamicMatchupBrief(
       ],
       prestonTip: `当前按「高位逼抢 × ${backLineLabel} × ${weaknessLabel}」自动锁住双后腰（DLP+DM）确保出球与余防；若比赛中发现对手不再压上而退守中圈，切到上方「中位封锁」即可评估解锁 BBM（3-1-5-1）。`,
       fm26ReplicateNote: profile.fm26Note,
-      oppositionInstructions: oi,
+      suggestedPIs,
     };
   }
 
   if (blockHeight === 'low') {
+    const mode = getLowBlockAttackMode(opponentId);
     const is541 = opponentId === '5-4-1';
     const isWideFocus =
       opponentId === '5-2-2-1' || opponentId === '4-4-2-diamond' || opponentId === '3-5-2';
+    const buildupTitle =
+      mode === '2-2-5-1'
+        ? '零压推进切 2-2-5-1：OCB 套边 + IWB 内收稳控二点'
+        : mode === '3-1-5-1'
+          ? '零压推进切 3-1-5-1：三中卫守单锋，解放 BBM 前插'
+          : '零压推进切 3-2-5：保三中卫 + 双腰防反，双 AWB 拉满边线';
+    const buildupDetail =
+      mode === '2-2-5-1'
+        ? '对手前场仅留 1 名前锋且深缩 30 米区！后场 2 中卫看 1 锋很从容，右中卫 OCB 套边制造 2v1，右翼卫 IWB 内收配合 DLP + DM 牢控解围二点球。'
+        : mode === '3-1-5-1'
+          ? '面对单箭头四后卫铁桶，保留三中卫 + DLP 单枢轴即可稳防单锋反击，无需强行抽中卫套边——直接让右后腰 BBM 冲进禁区增加抢点人数！'
+          : '这类低位反击阵型前场常留双前锋或三叉戟！不要抽中卫变 2 中卫硬扛，而是保留 3 中卫 + 双后腰（3+2 余防），靠双 AWB 撑满两翼撕扯防线。';
     return {
       headline: is541
-        ? `攻坚 ${opp.label} 九人低位铁桶：OCB + IWB 围城 + TF 高空轰炸`
-        : `撬开 ${opp.label} 低位大巴：2-2-5-1 五走廊围攻 + 无球 5-2-3 高位反抢`,
-      midfieldBattle: is541 ? '30 米区高空立体轰炸' : '2-2-5-1 五走廊满编围攻',
-      buildupBattle: '零压推进·三腰控二点',
+        ? `攻坚 ${opp.label} 九人铁桶：2-2-5-1 围城 + TF 高空轰炸`
+        : mode === '2-2-5-1'
+          ? `撬开 ${opp.label} 单锋五卫低位：2-2-5-1 错位围城 + 无球 5-2-3 反抢`
+          : mode === '3-1-5-1'
+            ? `撬开 ${opp.label} 单锋四卫低位：3-1-5-1（BBM 冲禁区）+ 5-2-3 反抢`
+            : `撬开 ${opp.label} 反击型低位：3-2-5 保三中卫 + 双 AWB 拉宽`,
+      midfieldBattle:
+        mode === '2-2-5-1'
+          ? is541
+            ? '30 米区高空立体轰炸'
+            : '2-2-5-1 五走廊错位围攻'
+          : mode === '3-1-5-1'
+            ? '3-1-5-1 BBM 后插上超载'
+            : '3-2-5 保 3+2 余防拉宽',
+      buildupBattle:
+        mode === '2-2-5-1'
+          ? '零压推进·三腰控二点'
+          : mode === '3-1-5-1'
+            ? '零压推进·BBM 前插'
+            : '零压推进·保三中卫防反',
       flankRisk: '低',
       counterThreat: is541 ? '低' : '中',
       adaptFactors: {
@@ -878,9 +872,8 @@ export function buildDynamicMatchupBrief(
       keyPoints: [
         {
           tag: '破逼抢',
-          title: '对手全员退守 30 米区：零压推进直接进入阵地围城',
-          detail:
-            '对手几乎不施压第一道出球线，三中卫直接带球过中线！右中卫 OCB 压上独占右边线，右翼卫改 IWB 内收后腰位协同 DLP + DM 牢控解围二点球。',
+          title: buildupTitle,
+          detail: buildupDetail,
         },
         {
           tag: '阵地破局',
@@ -888,25 +881,31 @@ export function buildDynamicMatchupBrief(
             ? '站桩中锋 TF + 弧线传中 + 标准耐心，立体破水泥墙'
             : isWideFocus
               ? '肋部前锋 CHF + 大幅拉开两翼转移，撕扯密集防线横向间距'
-              : '抢点中锋 P 钉死低位防线，AP 左肋发牌 + SS 吃低平球倒三角',
+              : mode === '3-1-5-1'
+                ? '抢点中锋 P 钉死四后卫，BBM 与 SS 交替后插上冲击禁区'
+                : '双 AWB 压到底线起低平球，避开密集正面硬碰硬',
           detail: is541
             ? '九人缩壳防线地面穿透空间极窄，起用 TF 争顶摆渡配合「弧线传中」与「标准耐心」，让左路 AWB 与右路 OCB 持续轰炸禁区。'
             : isWideFocus
-              ? '避开拥挤中路，由 DLP 反复调动弱侧 AWB/OCB 横扫门前，CHF 扯开中卫与边卫缝隙让 SS 迎球推射。'
-              : `低位大巴绝不再用回撤中锋挤占弧顶！抢点型前锋 P 把${backLineLabel}死死钉在小禁区线，为 AP 渗透直塞与 SS 后排插上清空禁区前沿。`,
+              ? '避开拥挤中路，由 DLP 反复调动弱侧边翼卫/套边中卫横扫门前，CHF 扯开中卫与边卫缝隙让 SS 迎球推射。'
+              : mode === '3-1-5-1'
+                ? '抢点前锋 P 把四后卫死死钉在禁区线，BBM 从后腰线纵深插上配合 SS 抢点，比强行抽中卫套边更直接也更不吃边中卫能力。'
+                : `面对低位反击阵型，保持${mode}的防线稳健性，前场靠双 AWB 反复调动对方防线横移，再由肋部 AP/SS 抓倒三角或二点球终结。`,
         },
         {
           tag: '防守要点',
           title: '无球 5-2-3 高位反抢 + 干扰门将短传，把铁桶按死半场',
           detail:
-            '丢球瞬间前场 TW + TCF + W 三人一线直接封锁对手后卫与门将出球，居中 CCB 兜底看死对方唯一反击单锋，不给对手喘息机会。',
+            '丢球瞬间前场 TW + TCF + W 三人一线直接封锁对手后卫与门将出球，居中 CCB 兜底看死对方反击前锋，不给对手喘息机会。',
         },
       ],
-      prestonTip: `当前按「低位收缩 × ${backLineLabel} × ${weaknessLabel}」启用 2-2-5-1 围城态；若 70 分钟仍未破门，可手动把右腰 DM 提为 BBM 增加禁区抢点人数。`,
+      prestonTip: `当前按「低位收缩 × ${backLineLabel} × 对手锋线反击人数」自动选用 ${mode} 破密防；若比赛末段久攻不下，可手动微调中场/前锋角色进一步加码。`,
       fm26ReplicateNote: is541
         ? 'FM26 实机配 TF 时务必关闭「尝试把球做入禁区」，设为「耐心：标准」+「传中：弧线传中」+ 无球「干扰门将短传」。'
-        : 'FM26 实机设「心态：进攻」+「大幅拉开」+「接球：平衡」+「做入禁区」+ 无球「5-2-3 高位反抢 + 干扰门将短传」。',
-      oppositionInstructions: oi,
+        : mode === '3-1-5-1'
+          ? 'FM26 实机设「心态：进攻」+「DM(R) BBM」+「做入禁区」+ 无球「5-2-3 高位反抢 + 干扰门将短传」。'
+          : 'FM26 实机设「心态：进攻」+「双 AWB」+「大幅拉开/相对拉开」+ 无球「5-2-3 高位反抢 + 干扰门将短传」。',
+      suggestedPIs,
     };
   }
 
@@ -951,45 +950,11 @@ export function buildDynamicMatchupBrief(
     fm26ReplicateNote: unlocksBbm
       ? `当前按「中位封锁 × ${backLineLabel} × ${weaknessLabel}」已解锁右腰 BBM 演化 3-1-5-1，制造中路人数压制。`
       : `当前按「中位封锁 × ${backLineLabel} × ${weaknessLabel}」保持 DLP+DM 双腰稳固余防，优先用宽度与角色错位攻破防线。`,
-    oppositionInstructions: oi,
+    suggestedPIs,
   };
 }
 
-// ==================== FM26 OI MECHANICS GUIDE & OOP SOLIDITY AUDIT ====================
-
-export interface OiMechanicEntry {
-  key: 'tightMarking' | 'triggerPress' | 'tackling' | 'showOntoFoot';
-  label: string;
-  effect: string;
-  caution: string;
-}
-
-export const OI_MECHANICS_GUIDE: OiMechanicEntry[] = [
-  {
-    key: 'tightMarking',
-    label: '贴身防守',
-    effect: '对方无球时就提前贴住其接球肩位，限制前腰/单后腰/支点中锋轻松转身接球。',
-    caution: '切忌对速度型边锋或快马前锋开「始终」，否则容易被反跑一脚生吃。',
-  },
-  {
-    key: 'triggerPress',
-    label: '触发紧逼',
-    effect: '球一旦传向该位置球员就立刻发动扑抢，是我方高位逼抢的「点火开关」。',
-    caution: '对多名对手同时拉满容易拉散阵型，建议只点出球枢纽与边线陷阱位。',
-  },
-  {
-    key: 'tackling',
-    label: '铲抢强度',
-    effect: '「凶狠」提升五五开球权断球率与对抗压迫感，打乱对手节拍器出球节奏。',
-    caution: '对手强队过人王多时易吃牌送定位球，领先阶段可改回正常。',
-  },
-  {
-    key: 'showOntoFoot',
-    label: '迫使使用',
-    effect: '强行调整防守站位角度封死惯用脚，把对手赶进弱势脚与我方边线「压迫陷阱」。',
-    caution: '逆足内锋逼向弱势脚（外线）可消内切射门，单后腰逼弱脚可封转移斜传。',
-  },
-];
+// ==================== OOP SOLIDITY AUDIT ====================
 
 export interface OopSolidityReport {
   formationCode: string;
@@ -1076,7 +1041,7 @@ export function computeOopSolidity(
     weakSpots.push('阵地极稳但前场仅留 COCF 单锋，长时间挨打会降低持球反压能力');
   }
   if (fName === '5-2-2-1' && weakSpots.length === 0) {
-    weakSpots.push('边路走廊靠双 HWB + 边腰横补，遇到对手连续叠瓦强吃时需配合「逼走弱脚」OI');
+    weakSpots.push('边路走廊靠双 HWB + 边腰横补，遇到对手连续叠瓦强吃时需注意边翼卫体能与协防间距');
   }
   if (weakSpots.length === 0) {
     weakSpots.push('高位三叉戟一旦体能下降或回防脱节，中场纵深会被对手长传直塞拉长');
@@ -1095,7 +1060,7 @@ export function computeOopSolidity(
           ? '当前双翼已配妥防守保护；5-2-3 偏重主动压迫抢开局，体能下降或领先阶段建议切 5-2-2-1 / 5-4-1 锁胜。'
           : fName === '5-2-2-1'
             ? '阵地平衡度最佳；如需反抢抢开局可切 5-2-3 高位逼抢，守领先直接切 5-4-1。'
-            : '5-4-1 阵地铁桶非常牢固，配合对核心出球手的「迫使弱势脚」OI 即可稳守反击。';
+            : '5-4-1 阵地铁桶非常牢固，稳守禁区正面与两翼通道即可等待反击。';
 
   return {
     formationCode: fName,
@@ -1105,92 +1070,4 @@ export function computeOopSolidity(
     weakSpot: weakSpots[0],
     upgradeTip,
   };
-}
-
-/**
- * Maps concise OI pitch badges directly onto exact opponent player indices
- * so the user sees opposition instructions working LIVE on the 2D board!
- */
-export function resolveOpponentOiBadges(
-  opponentId: OpponentFormationId
-): { awayIdx: number; text: string }[] {
-  switch (opponentId) {
-    case '4-2-3-1':
-      return [
-        { awayIdx: 8, text: '贴·逼·弱' }, // AM
-        { awayIdx: 5, text: '紧逼·弱' },  // RDM
-        { awayIdx: 7, text: '逼·弱脚' },  // RW
-        { awayIdx: 9, text: '逼·弱脚' },  // LW
-      ];
-    case '4-3-3':
-      return [
-        { awayIdx: 5, text: '贴·逼·弱' }, // single DM
-        { awayIdx: 6, text: '紧逼·凶' },  // RCM
-        { awayIdx: 8, text: '禁贴·逼弱' }, // RW
-        { awayIdx: 9, text: '禁贴·逼弱' }, // LW
-      ];
-    case '4-4-2':
-      return [
-        { awayIdx: 5, text: '紧逼·弱' },  // RM
-        { awayIdx: 6, text: '紧逼·凶' },  // RCM
-        { awayIdx: 10, text: '贴防·弱' }, // TF
-      ];
-    case '4-4-2-diamond':
-      return [
-        { awayIdx: 8, text: '贴·逼·凶' }, // AM tip
-        { awayIdx: 5, text: '紧逼·弱' },  // single DM
-        { awayIdx: 1, text: '紧逼·弱' },  // RB
-        { awayIdx: 4, text: '紧逼·弱' },  // LB
-      ];
-    case '4-1-4-1':
-      return [
-        { awayIdx: 5, text: '紧逼·弱' },  // SDM
-        { awayIdx: 6, text: '逼·弱脚' },  // RM
-        { awayIdx: 10, text: '贴防·弱' }, // CFD
-      ];
-    case '4-2-2-2':
-      return [
-        { awayIdx: 7, text: '贴·逼·弱' }, // RAM
-        { awayIdx: 8, text: '贴·逼·弱' }, // LAM
-        { awayIdx: 9, text: '禁贴·弱' },  // RST
-      ];
-    case '3-4-2-1':
-      return [
-        { awayIdx: 4, text: '紧逼·弱' },  // RWB
-        { awayIdx: 7, text: '紧逼·弱' },  // LWB
-        { awayIdx: 8, text: '贴·逼·凶' }, // RAM
-        { awayIdx: 9, text: '贴·逼·凶' }, // LAM
-      ];
-    case '3-5-2':
-      return [
-        { awayIdx: 4, text: '紧逼·弱' },  // RWB
-        { awayIdx: 8, text: '紧逼·弱' },  // LWB
-        { awayIdx: 5, text: '紧逼·弱' },  // DM
-      ];
-    case '5-2-3':
-      return [
-        { awayIdx: 6, text: '紧逼·凶' },  // RDM
-        { awayIdx: 8, text: '禁贴·逼弱' }, // RW
-        { awayIdx: 9, text: '禁贴·逼弱' }, // LW
-        { awayIdx: 1, text: '紧逼·弱' },  // RWB
-      ];
-    case '5-2-2-1':
-      return [
-        { awayIdx: 8, text: '贴·逼·凶' }, // RAM
-        { awayIdx: 9, text: '贴·逼·凶' }, // LAM
-        { awayIdx: 6, text: '紧逼·弱' },  // RDM
-      ];
-    case '5-3-2':
-      return [
-        { awayIdx: 1, text: '紧逼·弱' },  // RWB
-        { awayIdx: 7, text: '紧逼·弱' },  // DM
-        { awayIdx: 9, text: '贴防·弱' },  // RST
-      ];
-    case '5-4-1':
-      return [
-        { awayIdx: 10, text: '贴·凶·弱' }, // lone ST
-        { awayIdx: 6, text: '紧逼·弱' },   // RM
-        { awayIdx: 3, text: '紧逼·弱' },   // CCB
-      ];
-  }
 }

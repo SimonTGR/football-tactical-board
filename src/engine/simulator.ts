@@ -1,4 +1,4 @@
-import { getHighPressProfile, isBackFiveOpponent, resolveOpponentOiBadges } from '../data/modernPressing';
+import { getHighPressProfile, isBackFiveOpponent } from '../data/modernPressing';
 import { OPPONENT_FORMATIONS } from '../data/opponents';
 import type {
   CoverShadowOverlay,
@@ -925,8 +925,12 @@ export function buildSimulationFrames(
       durationMs: dur(1650),
       commentary: rcbOverlaps
         ? `第 2 步（边中卫套上）：右中卫 ${r[3]} 压过中线独占右边线，右翼卫 ${r[9]} 内收后腰线锁定解围二点`
-        : `第 2 步（拉宽防线）：${r[2]} 分球 ${r[4]} 梳理节奏，双翼卫 ${r[6]}/${r[9]} 压满边线迫使低位防线横向拉扯`,
-      subHint: `球后稳留 5 名余防球员，彻底扼杀铁桶阵偷鸡长传反击的可能`,
+        : rdmSurges
+          ? `第 2 步（后腰前插）：三中卫稳守防线，右腰 ${r[5]} 前插肋部增加禁区压迫点，${r[4]} 居中调度控制二点`
+          : `第 2 步（拉宽防线）：${r[2]} 分球 ${r[4]} 梳理节奏，双翼卫 ${r[6]}/${r[9]} 压满边线迫使低位防线横向拉扯`,
+      subHint: rdmSurges
+        ? `余防保持 3+1（对单箭头低位足够稳妥），前场五走廊各司其职`
+        : `球后稳留 5 名余防球员，有效遏制铁桶阵长传反击的可能`,
       isOopPhase: false,
       homePos: b2Home,
       awayPos: b2Away,
@@ -1789,7 +1793,6 @@ export function buildSimulationFrames(
           ro[8] === 'W' && (ro[9] === 'PFB' || ro[9] === 'PWB')
             ? [{ center: { x: 0.86, y: 0.31 }, rx: 0.09, ry: 0.075, label: '右 W+PFB 警戒', tone: 'amber' }]
             : undefined,
-        oiBadges: resolveOpponentOiBadges(opponentId),
       },
       {
         id: 'd3',
@@ -1807,7 +1810,6 @@ export function buildSimulationFrames(
         awayPos: d3Away,
         ball: trapBall,
         pressTarget: trapBall,
-        oiBadges: resolveOpponentOiBadges(opponentId),
       },
       ...buildOurHighPressFrames(tactic, opponentId, dur),
     ];
@@ -2106,7 +2108,6 @@ export function buildSimulationFrames(
       awayPos: d3Away,
       ball: trapBall,
       pressTarget: trapBall,
-      oiBadges: resolveOpponentOiBadges(opponentId),
     },
     ...buildOurHighPressFrames(tactic, opponentId, dur),
   ];
@@ -2115,7 +2116,7 @@ export function buildSimulationFrames(
 /**
  * Builds 4 smooth, zero-teleport, exact-ball-target 2D frames choreographing
  * OUR OOP 5-2-3 / 5-2-2-1 / 5-4-1 High Press against ALL 12 opponent formations' goal-kick buildup!
- * Uses sky-blue home Cover Shadows (tone: 'home'), live OI badges, and honest vulnerability overlays
+ * Uses sky-blue home Cover Shadows (tone: 'home') and honest vulnerability overlays
  * (e.g., 2v3 central midfield risk vs 4-3-3, W+PFB right-flank exposure).
  */
 function buildOurHighPressFrames(
@@ -2126,7 +2127,6 @@ function buildOurHighPressFrames(
   const opp = OPPONENT_FORMATIONS[opponentId];
   const ro = tactic.slots.map((s) => s.oopRole);
   const fCode = tactic.oopFormationName.split(' ')[0];
-  const oiBadges = resolveOpponentOiBadges(opponentId);
   const isBack5 = isBackFiveOpponent(opponentId);
   const isSinglePivot4 = opponentId === '4-3-3' || opponentId === '4-1-4-1';
   const isDualFront4 =
@@ -2234,7 +2234,7 @@ function buildOurHighPressFrames(
         restDefenceNote: `${ro[10]} 斜压封左中卫`,
         durationMs: dur(1750),
         commentary: `第 1 步（镜像对位起手）：我方前场三叉戟（${ro[7]}/${ro[10]}/${ro[8]}）天然 3v3 贴防对手三中卫！${ro[10]} 斜压 GK 并影子封死左中卫，逼球发向右中卫`,
-        subHint: `蓝色扇形 = 我方逼抢影子（区别于对手红影）；小徽章 = 针对性 OI 实时生效位置`,
+        subHint: `蓝色扇形 = 我方逼抢影子（区别于对手红影），用于封堵对手向中路出球`,
         isOopPhase: true,
         homePos: h1,
         awayPos: a1,
@@ -2242,7 +2242,6 @@ function buildOurHighPressFrames(
         passArrow: { from: a1[0], to: a1[rcbIdx] },
         pressVectors: [{ from: h1[10], to: a1[0], tone: 'home' }],
         coverShadows: [blueShadow(h1, a1, 10, lcbIdx, '封 LCB', 0.16, 17)],
-        oiBadges,
       },
       {
         id: 'ohp2',
@@ -2254,7 +2253,7 @@ function buildOurHighPressFrames(
         restDefenceNote: isThreeMid ? '注意：中场 2v3 警戒弧顶' : '双腰 1v1 贴死出球点',
         durationMs: dur(1800),
         commentary: `第 2 步（封死中路诱入边线）：球到对手右中卫，我方 ${ro[7]} 从内侧弧线扑抢并用影子切断回传后腰路线，逼对手只能塞给边线翼卫！`,
-        subHint: `OI「触发紧逼 + 逼走弱脚」已把对手出球角度锁死在边线通道`,
+        subHint: `无球角色与「逼走边路」陷阱共同把对手出球角度锁死在边线通道`,
         isOopPhase: true,
         homePos: h2,
         awayPos: a2,
@@ -2267,7 +2266,6 @@ function buildOurHighPressFrames(
             ? [{ center: { x: 0.50, y: 0.62 }, rx: 0.085, ry: 0.06, label: '2v3 中场警戒', tone: 'amber' as const, labelPos: 'bottom' as const }]
             : []),
         ],
-        oiBadges,
       },
       {
         id: 'ohp3',
@@ -2293,7 +2291,6 @@ function buildOurHighPressFrames(
         spaceZones: [
           { center: { x: 0.13, y: 0.62 }, rx: 0.085, ry: 0.095, label: '边线绞杀圈', tone: 'emerald', labelPos: 'bottom' },
         ],
-        oiBadges,
       },
       {
         id: 'ohp4',
@@ -2402,7 +2399,6 @@ function buildOurHighPressFrames(
         spaceZones: [
           { center: { x: 0.69, y: 0.57 }, rx: 0.08, ry: 0.065, label: '弱侧 2v3 空位', tone: 'amber' },
         ],
-        oiBadges,
       },
       {
         id: 'ohp2',
@@ -2411,7 +2407,7 @@ function buildOurHighPressFrames(
         stepInPhase: 2,
         phaseTotalSteps: 4,
         liveShapeBadge: `${ro[7]} 扑抢 · ${ro[10]} 影子死封 DM`,
-        restDefenceNote: 'OI 触发：单后腰「贴·逼·弱」',
+        restDefenceNote: `${ro[10]} 影子封锁单后腰`,
         durationMs: dur(1800),
         commentary: `第 2 步（锁死中枢逼走边路）：球到右中卫，${ro[7]} 扑抢封死横传，${ro[10]} 继续影子遮死单后腰 DM！${ro[4]} 上顶右侧中场，逼球强行塞向边线 RB`,
         subHint: rightExposure
@@ -2427,7 +2423,6 @@ function buildOurHighPressFrames(
           { center: { x: 0.12, y: 0.66 }, rx: 0.075, ry: 0.085, label: '边线压迫陷阱', tone: 'sky', labelPos: 'top' },
           { center: { x: 0.69, y: 0.57 }, rx: 0.08, ry: 0.065, label: '弱侧 2v3 警戒', tone: 'amber', labelPos: 'bottom' },
         ],
-        oiBadges,
       },
       {
         id: 'ohp3',
@@ -2439,7 +2434,7 @@ function buildOurHighPressFrames(
         restDefenceNote: `${ro[1]} 内收补住肋部`,
         durationMs: dur(1800),
         commentary: `第 3 步（陷阱触发）：RB 接球落入边线，${ro[6]} 前冲贴死、${ro[7]} 回夹封死回传，迫使其只能仓促大脚或丢球！`,
-        subHint: `OI 对边锋「禁贴·逼弱」发挥作用：即使被迫长传边锋，我方 CWCB 也有身位不吃生吃`,
+        subHint: `即使被迫长传边锋，我方 CWCB 也有身位兜底保护`,
         isOopPhase: true,
         homePos: h3,
         awayPos: a3,
@@ -2453,7 +2448,6 @@ function buildOurHighPressFrames(
         spaceZones: [
           { center: { x: 0.13, y: 0.65 }, rx: 0.08, ry: 0.085, label: '边线绞杀圈', tone: 'emerald', labelPos: 'bottom' },
         ],
-        oiBadges,
       },
       {
         id: 'ohp4',
@@ -2544,7 +2538,7 @@ function buildOurHighPressFrames(
         restDefenceNote: '三中卫天然多 1 名自由人！',
         durationMs: dur(1750),
         commentary: `第 1 步（最大结构红利）：对手 ${opp.label} 双锋只牵制我方两人，后场三中卫始终坐拥 3v2 +1 优势，前场 ${ro[10]} 放心斜压门将封死左中卫！`,
-        subHint: opponentId === '4-4-2-diamond' ? 'OI 死锁顶端前腰 AM，切断菱形唯一供弹点' : '双中场锁死对手中路传球点，逼球走边线',
+        subHint: opponentId === '4-4-2-diamond' ? '中路重点盯防顶端前腰 AM，切断菱形唯一供弹点' : '双中场锁死对手中路传球点，逼球走边线',
         isOopPhase: true,
         homePos: h1,
         awayPos: a1,
@@ -2555,7 +2549,6 @@ function buildOurHighPressFrames(
         spaceZones: [
           { center: { x: 0.50, y: 0.36 }, rx: 0.24, ry: 0.06, label: '后场 3v2 安全优势', tone: 'sky' },
         ],
-        oiBadges,
       },
       {
         id: 'ohp2',
@@ -2577,7 +2570,6 @@ function buildOurHighPressFrames(
         spaceZones: [
           { center: { x: 0.12, y: 0.66 }, rx: 0.08, ry: 0.09, label: '边线压迫陷阱', tone: 'sky', labelPos: 'bottom' },
         ],
-        oiBadges,
       },
       {
         id: 'ohp3',
@@ -2603,7 +2595,6 @@ function buildOurHighPressFrames(
         spaceZones: [
           { center: { x: 0.13, y: 0.66 }, rx: 0.085, ry: 0.09, label: '边线绞杀圈', tone: 'emerald', labelPos: 'bottom' },
         ],
-        oiBadges,
       },
       {
         id: 'ohp4',
@@ -2695,7 +2686,7 @@ function buildOurHighPressFrames(
       restDefenceNote: `${ro[4]} 锁死 AM · ${ro[2]} 盯 CFD`,
       durationMs: dur(1750),
       commentary: `第 1 步（我方主动布网）：${ro[10]} 斜线逼向对手 GK 并用蓝色影子封死左中卫 LCB，故意把对手引导向我方左翼 ${ro[7]}+${ro[6]} 强侧陷阱！`,
-      subHint: `小徽章显示正在生效的 OI：AM(贴·逼·弱)、RDM(紧逼·弱)、双边锋(逼·弱脚)`,
+      subHint: `蓝色扇形 = 我方前场逼抢影子，配合无球角色完成「逼走边路」陷阱`,
       isOopPhase: true,
       homePos: h1,
       awayPos: a1,
@@ -2703,7 +2694,6 @@ function buildOurHighPressFrames(
       passArrow: { from: a1[0], to: a1[2] },
       pressVectors: [{ from: h1[10], to: a1[0], tone: 'home' }],
       coverShadows: [blueShadow(h1, a1, 10, 3, '封 LCB', 0.16, 17)],
-      oiBadges,
     },
     {
       id: 'ohp2',
@@ -2728,7 +2718,6 @@ function buildOurHighPressFrames(
           ? [{ center: { x: 0.85, y: 0.44 }, rx: 0.085, ry: 0.08, label: '右路 W+PFB 警戒', tone: 'amber' as const, labelPos: 'bottom' as const }]
           : []),
       ],
-      oiBadges,
     },
     {
       id: 'ohp3',
@@ -2754,7 +2743,6 @@ function buildOurHighPressFrames(
       spaceZones: [
         { center: { x: 0.13, y: 0.66 }, rx: 0.085, ry: 0.09, label: '边线绞杀圈', tone: 'emerald', labelPos: 'bottom' },
       ],
-      oiBadges,
     },
     {
       id: 'ohp4',

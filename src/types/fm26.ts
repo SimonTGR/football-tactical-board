@@ -233,15 +233,6 @@ export type HighPressModelId =
   | 'front-m2m'       // 4-3-3 / 4-4-2 / 4-2-2-2 / 4-4-2 菱形 前场紧逼（BGK 自由人/绕边）
   | 'midfield-screen'; // 5-3-2 / 3-5-2 / 5-4-1 双锋/单锋封腰 + 中场横向挤压
 
-export interface Fm26OppositionInstruction {
-  targetPos: string; // e.g. 'AM(C) 前腰', 'AM(L/R) 双边锋'
-  tightMarking?: '始终' | '从不';
-  triggerPress?: '始终' | '从不';
-  tackling?: '凶狠' | '正常' | '谨慎';
-  showOntoFoot?: '弱势脚' | '左脚' | '右脚';
-  reason: string;
-}
-
 export interface CoverShadowOverlay {
   from: Point;
   toward: Point;
@@ -249,11 +240,6 @@ export interface CoverShadowOverlay {
   halfAngleDeg?: number;
   label?: string;
   tone?: 'away' | 'home';
-}
-
-export interface PitchOiBadge {
-  awayIdx: number;
-  text: string;
 }
 
 export interface SpaceZoneOverlay {
@@ -301,7 +287,6 @@ export interface SimFrame {
   pressVectors?: { from: Point; to: Point; label?: string; tone?: 'away' | 'home' }[];
   coverShadows?: CoverShadowOverlay[];
   spaceZones?: SpaceZoneOverlay[];
-  oiBadges?: PitchOiBadge[];
   highlightBoxIndices?: number[];
   pressTarget?: Point;
   isShot?: boolean;

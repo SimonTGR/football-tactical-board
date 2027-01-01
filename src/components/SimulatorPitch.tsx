@@ -10,7 +10,6 @@ import {
   Route,
 } from 'lucide-react';
 import { getRoleDef } from '../data/fm26Roles';
-import { resolveOpponentOiBadges } from '../data/modernPressing';
 import { OPPONENT_FORMATIONS } from '../data/opponents';
 import { computeArrowHead, normToSvg, PITCH } from '../engine/pitchCoords';
 import {
@@ -38,7 +37,6 @@ export const SimulatorPitch: React.FC = () => {
   const showZones = useSimulatorStore((s) => s.showZones);
   const showOpponent = useSimulatorStore((s) => s.showOpponent);
   const showTrails = useSimulatorStore((s) => s.showTrails);
-  const showOiOverlay = useSimulatorStore((s) => s.showOiOverlay);
   const selectedSlotIndex = useSimulatorStore((s) => s.selectedSlotIndex);
   const isPlaying = useSimulatorStore((s) => s.isPlaying);
   const playbackSpeed = useSimulatorStore((s) => s.playbackSpeed);
@@ -837,41 +835,6 @@ export const SimulatorPitch: React.FC = () => {
                       >
                         {op.role}
                       </text>
-                      {showOiOverlay &&
-                        isDisplayingOop &&
-                        (() => {
-                          const badges =
-                            boardMode === 'simulate'
-                              ? simSample.frame.oiBadges
-                              : resolveOpponentOiBadges(opponentId);
-                          const hit = badges?.find((b) => b.awayIdx === i);
-                          if (!hit) return null;
-                          const bw = Math.max(46, hit.text.length * 10.2 + 12);
-                          return (
-                            <g transform="translate(0, -31)">
-                              <rect
-                                x={-bw / 2}
-                                y={-9}
-                                width={bw}
-                                height={18}
-                                rx={9}
-                                fill="rgba(12, 74, 110, 0.94)"
-                                stroke="#7DD3FC"
-                                strokeWidth={1.1}
-                              />
-                              <text
-                                y={0.5}
-                                textAnchor="middle"
-                                dominantBaseline="central"
-                                fill="#E0F2FE"
-                                fontSize={10}
-                                fontWeight={700}
-                              >
-                                {hit.text}
-                              </text>
-                            </g>
-                          );
-                        })()}
                     </g>
                   );
                 })}

@@ -49,7 +49,6 @@ export interface SimulatorStore {
   showZones: boolean;
   showOpponent: boolean;
   showTrails: boolean;
-  showOiOverlay: boolean;
 
   selectedSlotIndex: number | null;
   editingSlotIndex: number | null;
@@ -92,7 +91,6 @@ export interface SimulatorStore {
   toggleZones: () => void;
   toggleOpponent: () => void;
   toggleTrails: () => void;
-  toggleOiOverlay: () => void;
 
   setMentality: (m: MentalityLevel) => void;
   patchInPossession: (patch: Partial<InPossessionInstructions>) => void;
@@ -149,7 +147,6 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   showZones: true,
   showOpponent: true,
   showTrails: true,
-  showOiOverlay: true,
 
   selectedSlotIndex: null,
   editingSlotIndex: null,
@@ -289,7 +286,6 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   toggleZones: () => set((s) => ({ showZones: !s.showZones })),
   toggleOpponent: () => set((s) => ({ showOpponent: !s.showOpponent })),
   toggleTrails: () => set((s) => ({ showTrails: !s.showTrails })),
-  toggleOiOverlay: () => set((s) => ({ showOiOverlay: !s.showOiOverlay })),
 
   setMentality: (mentality) =>
     set((s) => ({
