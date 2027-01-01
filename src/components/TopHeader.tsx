@@ -11,7 +11,6 @@ import {
   Zap,
 } from 'lucide-react';
 import { DefenseLineIcon, FootballIcon } from './TacticPhaseIcons';
-import { COMMON_DUAL_PHASE_COMBOS } from '../data/modernPressing';
 import { OPPONENT_FORMATIONS, OPPONENT_LIST } from '../data/opponents';
 import { TACTIC_PRESET_LIST } from '../data/prestonTactics';
 import { describeDynamicAttackShape } from '../engine/simulator';
@@ -96,7 +95,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const boardMode = useSimulatorStore((s) => s.boardMode);
   const selectPreset = useSimulatorStore((s) => s.selectPreset);
   const setOpponentId = useSimulatorStore((s) => s.setOpponentId);
-  const setOpponentDual = useSimulatorStore((s) => s.setOpponentDual);
   const toggleAutoAdaptOpponent = useSimulatorStore((s) => s.toggleAutoAdaptOpponent);
   const setBoardMode = useSimulatorStore((s) => s.setBoardMode);
   const resetCurrentPreset = useSimulatorStore((s) => s.resetCurrentPreset);
@@ -361,32 +359,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#e6e1d7] text-[#586472] font-bold">
                       ESC 关闭
                     </span>
-                  </div>
-
-                  {/* Common Dual-Phase FM26 Pairings */}
-                  <div className="flex flex-wrap items-center gap-1 pb-2 mb-2 border-b border-[#dfd9cc]">
-                    <span className="text-[10px] font-bold text-[#64707d] mr-0.5">常见双轨：</span>
-                    {COMMON_DUAL_PHASE_COMBOS.map((combo) => {
-                      const active = opponentId === combo.ip && opponentOopId === combo.oop;
-                      return (
-                        <button
-                          key={combo.label}
-                          type="button"
-                          title={combo.desc}
-                          onClick={() => {
-                            setOpponentDual(combo.ip, combo.oop);
-                            setOppMenuOpen(false);
-                          }}
-                          className={`font-display px-2 py-0.5 rounded-md text-[10.5px] font-bold border cursor-pointer transition-colors ${
-                            active
-                              ? 'bg-[#1e293b] text-[#faf8f4] border-[#1e293b]'
-                              : 'bg-[#fbf9f5] text-[#4e5b69] border-[#d3cdc0] hover:bg-[#e8e3d9]'
-                          }`}
-                        >
-                          {combo.label}
-                        </button>
-                      );
-                    })}
                   </div>
 
                   <div className="grid grid-cols-2 gap-1.5 max-h-[66vh] overflow-y-auto panel-scroll pr-0.5">
