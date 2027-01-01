@@ -841,6 +841,113 @@ export function resolveDynamicMatchupTactic(
 }
 
 /**
+ * Always links the user's manually chosen base style (美丽传控 / 务实抗强 / 低位防反)
+ * with the selected opponent IP/OOP formation and manually chosen block height:
+ *   - 'pne-possession': proactive FM26 counter-adaptations (5-2-3 / high 5-2-2-1 / 3-1-5-1 / 3-2-5 / 2-2-5-1)
+ *   - 'pne-pragmatic':  preserves 攻守平衡 + 5-2-2-1 中位锁肋 + DLP/DM while adapting IP attacking roles & width
+ *   - 'pne-counter':    preserves 小心谨慎 + 5-4-1 低位铁桶 while adapting striker & flank escape nuances
+ */
+export function resolveStyleMatchupTactic(
+  baseStyleId: TacticPresetId,
+  opponentIpId: OpponentFormationId,
+  blockHeight: OpponentBlockHeight,
+  opponentOopId: OpponentFormationId = opponentIpId
+): { nextPresetId: TacticPresetId; nextTactic: TacticConfig } {
+  if (baseStyleId === 'pne-possession' || baseStyleId === 'pne-breaker') {
+    const res = resolveDynamicMatchupTactic(opponentIpId, blockHeight, opponentOopId);
+    return { nextPresetId: 'pne-possession', nextTactic: res.nextTactic };
+  }
+
+  const isBack5 = isBackFiveOpponent(opponentOopId);
+  const isNarrow =
+    opponentOopId === '4-4-2-diamond' ||
+    opponentOopId === '3-5-2' ||
+    opponentOopId === '5-3-2';
+
+  if (baseStyleId === 'pne-pragmatic') {
+    const nextTactic = cloneTactic(PRESTON_TACTICS['pne-pragmatic']);
+    const ip = nextTactic.instructions.inPossession;
+    const oop = nextTactic.instructions.outOfPossession;
+
+    if (blockHeight === 'low') {
+      if (opponentOopId === '5-4-1') {
+        nextTactic.slots[6].ipRole = 'AWB';
+        nextTactic.slots[10].ipRole = 'TF';
+        ip.crossingStyle = 'whipped';
+        ip.patience = 'standard';
+        ip.attackingWidth = 5;
+        ip.progressThrough = 'flanks';
+      } else if (isBack5 || isNarrow) {
+        nextTactic.slots[6].ipRole = 'AWB';
+        nextTactic.slots[9].ipRole = 'AWB';
+        nextTactic.slots[10].ipRole = 'CHF';
+        ip.attackingWidth = 5;
+        ip.progressThrough = 'flanks';
+        ip.patience = 'work-box';
+        ip.crossingStyle = 'low';
+      } else {
+        nextTactic.slots[10].ipRole = opponentOopId === '4-3-3' ? 'CHF' : 'P';
+        ip.attackingWidth = 4;
+        ip.progressThrough = 'middle';
+        ip.patience = 'work-box';
+        ip.crossingStyle = 'low';
+      }
+    } else {
+      nextTactic.slots[10].ipRole =
+        isBack5 ||
+        opponentOopId === '4-1-4-1' ||
+        opponentOopId === '4-3-3' ||
+        opponentOopId === '4-2-2-2'
+          ? 'CHF'
+          : 'DLF';
+
+      if (isNarrow) {
+        nextTactic.slots[6].ipRole = 'AWB';
+        nextTactic.slots[9].ipRole = 'AWB';
+        ip.attackingWidth = 5;
+        ip.progressThrough = 'flanks';
+        ip.supportingRuns = 'overlap-both';
+      } else if (opponentOopId === '5-2-2-1') {
+        ip.attackingWidth = 5;
+        ip.progressThrough = 'flanks';
+        ip.supportingRuns = 'overlap-l';
+      } else if (blockHeight === 'high' && opponentOopId === '4-2-2-2') {
+        ip.buildUpStrategy = 'bypass';
+        ip.passingDirectness = 4;
+        ip.passReception = 'space';
+        ip.progressThrough = 'flanks';
+      } else {
+        ip.progressThrough = 'middle';
+        ip.attackingWidth = 4;
+        ip.buildUpStrategy = 'play-through';
+      }
+
+      if (blockHeight === 'high' && opponentIpId === '5-2-3') {
+        nextTactic.slots[9].oopRole = 'HFB';
+        oop.crossEngagement = 'stop';
+      }
+    }
+
+    return { nextPresetId: 'pne-pragmatic', nextTactic };
+  }
+
+  // 'pne-counter': preserve 小心谨慎 + 5-4-1 低位铁桶 while linking key IP nuances
+  const nextTactic = cloneTactic(PRESTON_TACTICS['pne-counter']);
+  const ip = nextTactic.instructions.inPossession;
+  nextTactic.slots[10].ipRole =
+    blockHeight === 'low' && opponentOopId === '5-4-1' ? 'TF' : 'CHF';
+  if (isNarrow || opponentOopId === '5-2-2-1') {
+    ip.attackingWidth = 4;
+    ip.progressThrough = 'flanks';
+  }
+  if (blockHeight === 'low' && opponentOopId === '5-4-1') {
+    ip.crossingStyle = 'whipped';
+    ip.patience = 'standard';
+  }
+  return { nextPresetId: 'pne-counter', nextTactic };
+}
+
+/**
  * Generates an honest, positional-play-first tactical breakdown synthesized from
  * (opponentIpId × opponentOopId × blockHeight):
  *   - 01 破逼抢 & 02 阵地破局 read opponentOopId (the press/defense we attack)

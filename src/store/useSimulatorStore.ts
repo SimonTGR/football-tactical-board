@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import {
   BLOCK_HEIGHT_META,
-  resolveDynamicMatchupTactic,
+  resolveStyleMatchupTactic,
 } from '../data/modernPressing';
 import { cloneTactic, PRESTON_TACTICS } from '../data/prestonTactics';
 import { buildStaticTokens } from '../data/staticFormations';
@@ -24,14 +24,6 @@ import type {
   TacticPresetId,
 } from '../types/fm26';
 
-export function buildMatchupKey(
-  opponentId: OpponentFormationId,
-  block: OpponentBlockHeight,
-  opponentOopId: OpponentFormationId = opponentId
-): string {
-  return `${opponentId}|${opponentOopId}|${block}`;
-}
-
 export interface SimulatorStore {
   appMode: AppMode;
 
@@ -44,8 +36,6 @@ export interface SimulatorStore {
   opponentOopId: OpponentFormationId; // Opponent Out of Possession (defending/pressing shape)
   opponentOopLinked: boolean; // True when OOP mirrors IP automatically
   opponentBlock: OpponentBlockHeight;
-  autoAdaptOpponent: boolean;
-  lastAutoAdaptedKey: string | null;
   boardMode: BoardMode;
 
   showZones: boolean;
@@ -90,7 +80,6 @@ export interface SimulatorStore {
   setOpponentOopId: (id: OpponentFormationId) => void;
   setOpponentDual: (ipId: OpponentFormationId, oopId: OpponentFormationId) => void;
   setOpponentBlock: (block: OpponentBlockHeight) => void;
-  toggleAutoAdaptOpponent: () => void;
   setBoardMode: (mode: BoardMode) => void;
   toggleZones: () => void;
   toggleOpponent: () => void;
@@ -101,7 +90,6 @@ export interface SimulatorStore {
   patchOutOfPossession: (patch: Partial<OutOfPossessionInstructions>) => void;
   updateSlotRole: (slotIndex: number, phase: 'ip' | 'oop', roleCode: string) => void;
   updateSlotPI: (slotIndex: number, phase: 'ip' | 'oop', key: string, value: string) => void;
-  applyQuickMatchupCounter: () => void;
 
   setSelectedSlotIndex: (idx: number | null) => void;
   setEditingSlotIndex: (idx: number | null, phase?: 'ip' | 'oop') => void;
@@ -139,15 +127,13 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   appMode: 'fm26',
 
   activePresetId: 'pne-possession',
-  tactic: resolveDynamicMatchupTactic('4-2-3-1', 'high').nextTactic,
+  tactic: resolveStyleMatchupTactic('pne-possession', '4-2-3-1', 'high', '4-2-3-1').nextTactic,
   previousTactic: null,
   previousOpponentId: null,
   opponentId: '4-2-3-1',
   opponentOopId: '4-2-3-1',
   opponentOopLinked: true,
   opponentBlock: 'high',
-  autoAdaptOpponent: true,
-  lastAutoAdaptedKey: buildMatchupKey('4-2-3-1', 'high', '4-2-3-1'),
   boardMode: 'ip',
 
   showZones: true,
@@ -191,180 +177,160 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   },
 
   selectPreset: (id) => {
-    const prev = cloneTactic(get().tactic);
-    const next = cloneTactic(PRESTON_TACTICS[id]);
+    const s = get();
+    const prev = cloneTactic(s.tactic);
+    const { nextPresetId, nextTactic } = resolveStyleMatchupTactic(
+      id,
+      s.opponentId,
+      s.opponentBlock,
+      s.opponentOopId
+    );
+    const baseName = PRESTON_TACTICS[nextPresetId].shortName;
     set({
-      activePresetId: id,
-      tactic: next,
+      activePresetId: nextPresetId,
+      tactic: nextTactic,
       previousTactic: prev,
-      previousOpponentId: get().opponentId,
-      autoAdaptOpponent: false,
-      lastAutoAdaptedKey: null,
+      previousOpponentId: s.opponentId,
       selectedSlotIndex: null,
       editingSlotIndex: null,
     });
+    const oppTag =
+      s.opponentOopId === s.opponentId ? s.opponentId : `攻${s.opponentId}/防${s.opponentOopId}`;
     get().notify(
-      `已切换「${next.shortName}」· 已暂停自动适配（切对手或高/中/低位将保持此方案）`
+      `已切换「${baseName}」· 已联动 ${oppTag}（${BLOCK_HEIGHT_META[s.opponentBlock].short}）`
     );
   },
 
   resetCurrentPreset: () => {
-    const id = get().activePresetId;
-    const next = cloneTactic(PRESTON_TACTICS[id]);
-    set({ tactic: next, lastAutoAdaptedKey: null, selectedSlotIndex: null, editingSlotIndex: null });
-    get().notify('已恢复当前方案默认 FM26 角色与指令配置');
+    const s = get();
+    const { nextPresetId, nextTactic } = resolveStyleMatchupTactic(
+      s.activePresetId,
+      s.opponentId,
+      s.opponentBlock,
+      s.opponentOopId
+    );
+    set({
+      activePresetId: nextPresetId,
+      tactic: nextTactic,
+      selectedSlotIndex: null,
+      editingSlotIndex: null,
+    });
+    get().notify(
+      `已复位「${PRESTON_TACTICS[nextPresetId].shortName}」对当前对手的联动配置`
+    );
   },
 
   setOpponentId: (opponentId) => {
     const s = get();
-    const block = s.opponentBlock; // Always preserve user's manually chosen block height!
-    if (s.autoAdaptOpponent) {
-      const prevSnap = cloneTactic(s.tactic);
-      const prevOpp = s.opponentId;
-      const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(
-        opponentId,
-        block,
-        opponentId
-      );
-      set({
-        opponentId,
-        opponentOopId: opponentId,
-        opponentOopLinked: true,
-        activePresetId: nextPresetId,
-        tactic: nextTactic,
-        previousTactic: prevSnap,
-        previousOpponentId: prevOpp,
-        lastAutoAdaptedKey: buildMatchupKey(opponentId, block, opponentId),
-        selectedSlotIndex: null,
-        editingSlotIndex: null,
-      });
-      const blockLabel = BLOCK_HEIGHT_META[block].label;
-      get().notify(`对手 → ${opponentId}（保持「${blockLabel}」）：已联动调整克制战术`);
-    } else {
-      set({
-        opponentId,
-        opponentOopId: opponentId,
-        opponentOopLinked: true,
-        lastAutoAdaptedKey: null,
-      });
-      get().notify(`已切换对手阵型：${opponentId}（保持当前逼抢高度与手动角色配置）`);
-    }
+    const block = s.opponentBlock; // Pure manual block height
+    const prevSnap = cloneTactic(s.tactic);
+    const prevOpp = s.opponentId;
+    const { nextPresetId, nextTactic } = resolveStyleMatchupTactic(
+      s.activePresetId,
+      opponentId,
+      block,
+      opponentId
+    );
+    set({
+      opponentId,
+      opponentOopId: opponentId,
+      opponentOopLinked: true,
+      activePresetId: nextPresetId,
+      tactic: nextTactic,
+      previousTactic: prevSnap,
+      previousOpponentId: prevOpp,
+      selectedSlotIndex: null,
+      editingSlotIndex: null,
+    });
+    const baseName = PRESTON_TACTICS[nextPresetId].shortName;
+    get().notify(
+      `「${baseName}」联动 → ${opponentId}（保持「${BLOCK_HEIGHT_META[block].short}」）`
+    );
   },
 
   setOpponentOopId: (opponentOopId) => {
     const s = get();
-    const block = s.opponentBlock; // Always preserve user's manually chosen block height!
+    const block = s.opponentBlock; // Pure manual block height
     const linked = opponentOopId === s.opponentId;
-    if (s.autoAdaptOpponent) {
-      const prevSnap = cloneTactic(s.tactic);
-      const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(
-        s.opponentId,
-        block,
-        opponentOopId
-      );
-      set({
-        opponentOopId,
-        opponentOopLinked: linked,
-        activePresetId: nextPresetId,
-        tactic: nextTactic,
-        previousTactic: prevSnap,
-        previousOpponentId: s.opponentId,
-        lastAutoAdaptedKey: buildMatchupKey(s.opponentId, block, opponentOopId),
-        selectedSlotIndex: null,
-        editingSlotIndex: null,
-      });
-      get().notify(
-        linked
-          ? `对手无球已同步同有球 ${opponentOopId}（保持「${BLOCK_HEIGHT_META[block].short}」）`
-          : `双轨对位：攻破对手无球 ${opponentOopId}（保持「${BLOCK_HEIGHT_META[block].short}」）· 防对手有球 ${s.opponentId}`
-      );
-    } else {
-      set({
-        opponentOopId,
-        opponentOopLinked: linked,
-        lastAutoAdaptedKey: null,
-      });
-      get().notify(
-        linked
-          ? `对手无球已同步同有球 ${opponentOopId}`
-          : `已切换对手无球阵型：${opponentOopId}（保持当前逼抢高度与手动角色配置）`
-      );
-    }
+    const prevSnap = cloneTactic(s.tactic);
+    const { nextPresetId, nextTactic } = resolveStyleMatchupTactic(
+      s.activePresetId,
+      s.opponentId,
+      block,
+      opponentOopId
+    );
+    set({
+      opponentOopId,
+      opponentOopLinked: linked,
+      activePresetId: nextPresetId,
+      tactic: nextTactic,
+      previousTactic: prevSnap,
+      previousOpponentId: s.opponentId,
+      selectedSlotIndex: null,
+      editingSlotIndex: null,
+    });
+    const baseName = PRESTON_TACTICS[nextPresetId].shortName;
+    get().notify(
+      linked
+        ? `「${baseName}」对手无球已同步同有球 ${opponentOopId}（${BLOCK_HEIGHT_META[block].short}）`
+        : `「${baseName}」双轨联动：攻破无球 ${opponentOopId}（${BLOCK_HEIGHT_META[block].short}）· 防有球 ${s.opponentId}`
+    );
   },
 
   setOpponentDual: (ipId, oopId) => {
     const s = get();
-    const block = s.opponentBlock; // Always preserve user's manually chosen block height!
+    const block = s.opponentBlock; // Pure manual block height
     const linked = ipId === oopId;
-    if (s.autoAdaptOpponent) {
-      const prevSnap = cloneTactic(s.tactic);
-      const prevOpp = s.opponentId;
-      const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(ipId, block, oopId);
-      set({
-        opponentId: ipId,
-        opponentOopId: oopId,
-        opponentOopLinked: linked,
-        activePresetId: nextPresetId,
-        tactic: nextTactic,
-        previousTactic: prevSnap,
-        previousOpponentId: prevOpp,
-        lastAutoAdaptedKey: buildMatchupKey(ipId, block, oopId),
-        selectedSlotIndex: null,
-        editingSlotIndex: null,
-      });
-      get().notify(
-        linked
-          ? `对手已切回单阵型 ${ipId}（保持「${BLOCK_HEIGHT_META[block].short}」）`
-          : `已切换双轨对手：攻 ${ipId} / 防 ${oopId}（保持「${BLOCK_HEIGHT_META[block].short}」）`
-      );
-    } else {
-      set({
-        opponentId: ipId,
-        opponentOopId: oopId,
-        opponentOopLinked: linked,
-        lastAutoAdaptedKey: null,
-      });
-      get().notify(`已切换对手：攻 ${ipId} / 防 ${oopId}（保持当前逼抢高度与手动角色配置）`);
-    }
+    const prevSnap = cloneTactic(s.tactic);
+    const prevOpp = s.opponentId;
+    const { nextPresetId, nextTactic } = resolveStyleMatchupTactic(
+      s.activePresetId,
+      ipId,
+      block,
+      oopId
+    );
+    set({
+      opponentId: ipId,
+      opponentOopId: oopId,
+      opponentOopLinked: linked,
+      activePresetId: nextPresetId,
+      tactic: nextTactic,
+      previousTactic: prevSnap,
+      previousOpponentId: prevOpp,
+      selectedSlotIndex: null,
+      editingSlotIndex: null,
+    });
+    const baseName = PRESTON_TACTICS[nextPresetId].shortName;
+    get().notify(
+      linked
+        ? `「${baseName}」已切回单阵型 ${ipId}（${BLOCK_HEIGHT_META[block].short}）`
+        : `「${baseName}」双轨联动：攻 ${ipId} / 防 ${oopId}（${BLOCK_HEIGHT_META[block].short}）`
+    );
   },
 
   setOpponentBlock: (opponentBlock) => {
     const s = get();
-    if (s.autoAdaptOpponent) {
-      const prevSnap = cloneTactic(s.tactic);
-      const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(
-        s.opponentId,
-        opponentBlock,
-        s.opponentOopId
-      );
-      set({
-        opponentBlock,
-        activePresetId: nextPresetId,
-        tactic: nextTactic,
-        previousTactic: prevSnap,
-        previousOpponentId: s.opponentId,
-        lastAutoAdaptedKey: buildMatchupKey(s.opponentId, opponentBlock, s.opponentOopId),
-        selectedSlotIndex: null,
-        editingSlotIndex: null,
-      });
-      const oppTag =
-        s.opponentOopId === s.opponentId ? s.opponentId : `防${s.opponentOopId}`;
-      get().notify(
-        `${oppTag} 切至「${BLOCK_HEIGHT_META[opponentBlock].label}」：已综合阵型与防线调整角色和指令`
-      );
-    } else {
-      set({ opponentBlock, lastAutoAdaptedKey: null });
-      get().notify(`对手防守姿态已切换为「${BLOCK_HEIGHT_META[opponentBlock].label}」`);
-    }
-  },
-
-  toggleAutoAdaptOpponent: () => {
-    const next = !get().autoAdaptOpponent;
-    set({ autoAdaptOpponent: next });
+    const prevSnap = cloneTactic(s.tactic);
+    const { nextPresetId, nextTactic } = resolveStyleMatchupTactic(
+      s.activePresetId,
+      s.opponentId,
+      opponentBlock,
+      s.opponentOopId
+    );
+    set({
+      opponentBlock,
+      activePresetId: nextPresetId,
+      tactic: nextTactic,
+      previousTactic: prevSnap,
+      previousOpponentId: s.opponentId,
+      selectedSlotIndex: null,
+      editingSlotIndex: null,
+    });
+    const oppTag =
+      s.opponentOopId === s.opponentId ? s.opponentId : `防${s.opponentOopId}`;
+    const baseName = PRESTON_TACTICS[nextPresetId].shortName;
     get().notify(
-      next
-        ? '已开启「智能对位适配」：切换对手将自动调整克制角色与战术指令'
-        : '已关闭「智能对位适配」：切换对手将保留你的自定义角色与指令'
+      `「${baseName}」联动 ${oppTag}「${BLOCK_HEIGHT_META[opponentBlock].label}」`
     );
   },
 
@@ -445,33 +411,6 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
         }),
       },
     })),
-
-  applyQuickMatchupCounter: () => {
-    const s = get();
-    const prevSnap = cloneTactic(s.tactic);
-    const prevOpp = s.opponentId;
-    const { nextPresetId, nextTactic } = resolveDynamicMatchupTactic(
-      s.opponentId,
-      s.opponentBlock,
-      s.opponentOopId
-    );
-    set({
-      activePresetId: nextPresetId,
-      tactic: nextTactic,
-      previousTactic: prevSnap,
-      previousOpponentId: prevOpp,
-      autoAdaptOpponent: true,
-      lastAutoAdaptedKey: buildMatchupKey(s.opponentId, s.opponentBlock, s.opponentOopId),
-      isPlaying: false,
-    });
-    const oppTag =
-      s.opponentOopId === s.opponentId
-        ? s.opponentId
-        : `攻 ${s.opponentId} / 防 ${s.opponentOopId}`;
-    get().notify(
-      `已恢复自动适配，并套用克制 ${oppTag}（${BLOCK_HEIGHT_META[s.opponentBlock].label}）方案！`
-    );
-  },
 
   setSelectedSlotIndex: (selectedSlotIndex) => set({ selectedSlotIndex }),
   setEditingSlotIndex: (editingSlotIndex, phase) =>

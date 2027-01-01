@@ -8,7 +8,6 @@ import {
   Play,
   RotateCcw,
   Trash2,
-  Zap,
 } from 'lucide-react';
 import { DefenseLineIcon, FootballIcon } from './TacticPhaseIcons';
 import { OPPONENT_FORMATIONS, OPPONENT_LIST } from '../data/opponents';
@@ -92,12 +91,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const tactic = useSimulatorStore((s) => s.tactic);
   const opponentId = useSimulatorStore((s) => s.opponentId);
   const opponentOopId = useSimulatorStore((s) => s.opponentOopId);
-  const autoAdaptOpponent = useSimulatorStore((s) => s.autoAdaptOpponent);
   const boardMode = useSimulatorStore((s) => s.boardMode);
   const selectPreset = useSimulatorStore((s) => s.selectPreset);
   const setOpponentId = useSimulatorStore((s) => s.setOpponentId);
   const setOpponentOopId = useSimulatorStore((s) => s.setOpponentOopId);
-  const toggleAutoAdaptOpponent = useSimulatorStore((s) => s.toggleAutoAdaptOpponent);
   const setBoardMode = useSimulatorStore((s) => s.setBoardMode);
   const resetCurrentPreset = useSimulatorStore((s) => s.resetCurrentPreset);
 
@@ -267,22 +264,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {/* Smart Auto-Adapt Toggle */}
-            <button
-              type="button"
-              aria-pressed={autoAdaptOpponent}
-              onClick={toggleAutoAdaptOpponent}
-              title="开启后，切换对手阵型会自动调整克制角色、无球阵型与 FM26 指令"
-              className={`hidden xl:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-all ${
-                autoAdaptOpponent
-                  ? 'bg-[#dff3ea] border-[#99d1b8] text-[#046c4e]'
-                  : 'bg-[#e8e3d9] border-[#cfc9be] text-[#586472] hover:text-[#1c252c]'
-              }`}
-            >
-              <Zap className="w-3 h-3" aria-hidden="true" />
-              <span>{autoAdaptOpponent ? '自动适配' : '手动'}</span>
-            </button>
-
             {/* Unified Dual-Phase Opponent Pickers (IP Attacking & OOP Defending) sharing one visual popover */}
             <div
               ref={oppPickerRef}
@@ -382,7 +363,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                           <>
                             影响我方无球防守与逼抢演练 · 当前{' '}
                             <strong className="text-[#1e293b]">{activeOpp.label}</strong> ·{' '}
-                            {activeOpp.styleTag}（{autoAdaptOpponent ? '点击即联动克制战术' : '手动保留角色'}）
+                            {activeOpp.styleTag}（点击即按当前打法联动角色与指令）
                           </>
                         )}
                       </div>
