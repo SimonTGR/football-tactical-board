@@ -777,15 +777,21 @@ export function resolveDynamicMatchupTactic(
     };
   }
 
-  // Against mid-block 4-2-3-1 / 4-4-2 / 5-2-3 / 3-4-2-1, BBM safely creates 3-1-5-1 midfield overload!
+  // Against mid-block single-striker / flat-double-CM shapes (4-2-3-1 / 4-4-2 / 4-1-4-1 / 3-4-2-1),
+  // BBM creates a 3-1-5-1 overload; ALWAYS pair with pinning CHF (never dropping DLF) so AP/SS/BBM don't crowd!
+  // Against mid-block 5-2-3 (front-3 counters), keep double pivot DM + DLP (3-2-5).
+  // Against mid-block 5-3-2 (2 strikers), keep 3 CBs + DLP + DM (3-2-5), never strip a CB to 2-2-5-1!
   if (
     opponentId === '4-2-3-1' ||
     opponentId === '4-4-2' ||
-    opponentId === '5-2-3' ||
+    opponentId === '4-1-4-1' ||
     opponentId === '3-4-2-1'
   ) {
     nextTactic.slots[5].ipRole = 'BBM';
-    nextTactic.slots[10].ipRole = isBack5 ? 'CHF' : 'DLF';
+    nextTactic.slots[10].ipRole = 'CHF';
+  } else if (opponentId === '5-2-3' || opponentId === '5-3-2') {
+    nextTactic.slots[5].ipRole = 'DM';
+    nextTactic.slots[10].ipRole = 'CHF';
   }
 
   return finalize(presetId, nextTactic);
@@ -1042,7 +1048,7 @@ export function buildDynamicMatchupBrief(
   const unlocksBbm =
     opponentId === '4-2-3-1' ||
     opponentId === '4-4-2' ||
-    opponentId === '5-2-3' ||
+    opponentId === '4-1-4-1' ||
     opponentId === '3-4-2-1';
 
   return applyDualPhaseDefense({
@@ -1075,7 +1081,7 @@ export function buildDynamicMatchupBrief(
     ],
     prestonTip: baseGuide.prestonTip,
     fm26ReplicateNote: unlocksBbm
-      ? `当前按「中位封锁 × ${backLineLabel} × ${weaknessLabel}」已解锁右腰 BBM 演化 3-1-5-1，制造中路人数压制。`
+      ? `当前按「中位封锁 × ${backLineLabel} × ${weaknessLabel}」已解锁右腰 BBM 演化 3-1-5-1，同时将中锋切为 CHF 钉深防线避免弧顶扎堆。`
       : `当前按「中位封锁 × ${backLineLabel} × ${weaknessLabel}」保持 DLP+DM 双腰稳固余防，优先用宽度与角色错位攻破防线。`,
     suggestedPIs,
   });

@@ -88,6 +88,14 @@ export function auditTactic(
       title: `10号位严重堵车（${st} + BBP + AP）`,
       detail: '前锋回撤、后腰前插、前腰滞留三线聚在同一点！改用 CHF / P / TF 钉住对方防线并释放弧顶空间。',
     });
+  } else if (hasDroppingSt && hasHighCreator && hasArcSurger) {
+    issues.push({
+      id: 'arc-traffic-jam-bbm',
+      severity: 'warn',
+      category: '纵深撞车',
+      title: `弧顶纵深偏挤（${st} + BBM + AP）`,
+      detail: `前锋 ${st} 回撤后与 AP、前插 BBM 同时挤在防线身前，无人钉退对方中卫！建议将 ST 改为 CHF / P 钉深防线，或将右腰拉回 DM 保留 3-2-4-1。`,
+    });
   } else if (
     hasDroppingSt &&
     opponentId &&
