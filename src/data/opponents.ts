@@ -650,7 +650,7 @@ export const MATCHUP_GUIDES: Record<OpponentFormationId, MatchupAdvice> = {
         detail: '4-4-1-1 转换极依赖前腰接球转身串联两翼边前卫，丢球后 SDM 卡死前腰转身角度，PDM 积极压迫出球点即可遏制反击。',
       },
     ],
-    prestonTip: 'FM26 里大量 4-2-3-1 球队无球会切「4-4-1-1 2后腰」；用顶栏双轨选「有球 4-2-3-1 / 无球 4-4-1-1」即可精准对位演练！',
+    prestonTip: '4-4-1-1 2后腰的核心弱点在「前腰与双后腰之间的无 CM 空层」；中位放 BBM 冲该空层，低位则切抢点 P 钉死四后卫。',
     quickApplyLabel: '立即套用破 4-4-1-1 2后腰方案',
     quickAdjustments: {
       oopFormationOverride: 'pne-possession',
