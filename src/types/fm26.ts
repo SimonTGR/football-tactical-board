@@ -12,6 +12,7 @@ export type OpponentFormationId =
   | '4-4-2'
   | '4-4-2-diamond'
   | '4-1-4-1'
+  | '4-4-1-1'
   | '4-2-2-2'
   | '3-4-2-1'
   | '3-5-2'

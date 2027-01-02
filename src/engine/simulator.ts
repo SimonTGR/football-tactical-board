@@ -893,6 +893,33 @@ function buildStaggeredGoalKickSetup(
       startingNote: '4-1-4-1 前压紧逼：单中锋斜压门将并影子封右中卫，诱导球发左侧后由强侧 8 号扑抢',
     };
   }
+  if (opponentId === '4-4-1-1') {
+    // Authentic 4-4-1-1 2后腰 high press vs triangle back-3:
+    // ST curves BGK sealing WCB(3), AM(9) poised to jump BCB(1) shielding DLP(4),
+    // WMs(7,8) pin wing-backs, double DMs(5,6) sit deep protecting box arc!
+    const away: Point[] = [
+      { x: 0.50, y: 0.91 },  // o0 GK
+      { x: 0.25, y: 0.60 },  // o1 RB tucks compact ball-side beside RCB
+      { x: 0.38, y: 0.63 },  // o2 RCB -> SS
+      { x: 0.50, y: 0.75 },  // o3 LCB -> ST
+      { x: 0.66, y: 0.63 },  // o4 LB -> AP
+      { x: 0.40, y: 0.45 },  // o5 RDM sits deep protecting central lane
+      { x: 0.61, y: 0.48 },  // o6 LDM sits deep shielding arc
+      { x: 0.14, y: 0.33 },  // o7 RM (WM) -> AWB(L)
+      { x: 0.85, y: 0.38 },  // o8 LM (WM) -> WB(R)
+      { x: 0.42, y: 0.31 },  // o9 AM -> poised to arc onto BCB shielding DLP
+      { x: 0.60, y: 0.135 }, // o10 CFD curves BGK sealing WCB
+    ];
+    return {
+      homeGk: triangleHome,
+      awayGk: separateAwayFromHome(away, triangleHome, 0.068),
+      curverIdx: 10,
+      shadowTargetIdx: 3,
+      targetSideCbIdx: 1,
+      steppedUpCentralCb: false,
+      startingNote: '4-4-1-1 2后腰前场逼抢：单锋斜压门将封右中卫，诱球发左侧后由前腰 AM 弧线扑 BCB 并遮挡 DLP，双腰沉后护弧顶',
+    };
+  }
   if (opponentId === '5-2-2-1') {
     const away: Point[] = [
       { x: 0.50, y: 0.91 },  // o0 SK
@@ -1193,17 +1220,31 @@ export function buildSimulationFrames(
 
     const buildupFrames: SimFrame[] = [];
 
-    // Resolve exact role indices for 4-2-3-1 vs 4-1-4-1 / 5-2-2-1 (never overwrite curverIdx!)
+    // Resolve exact role indices for 4-2-3-1 vs 4-1-4-1 / 4-4-1-1 / 5-2-2-1 (never overwrite curverIdx!)
     const pinLeftWideIdx =
-      opponentId === '4-1-4-1' ? 6 : opponentId === '5-2-2-1' ? 1 : 7;
+      opponentId === '4-1-4-1'
+        ? 6
+        : opponentId === '4-4-1-1'
+          ? 7
+          : opponentId === '5-2-2-1'
+            ? 1
+            : 7;
     const presserAmIdx = is4231
       ? 8
       : opponentId === '4-1-4-1'
         ? 7
+        : opponentId === '4-4-1-1'
+          ? 9
+          : opponentId === '5-2-2-1'
+            ? 8
+            : findClosestAwayIdx(awayPress, 0.48, 0.44, [0, curverIdx]);
+    const presserLabel = is4231
+      ? '前腰 AM'
+      : opponentId === '4-4-1-1'
+        ? '前腰 AM'
         : opponentId === '5-2-2-1'
-          ? 8
-          : findClosestAwayIdx(awayPress, 0.48, 0.44, [0, curverIdx]);
-    const presserLabel = is4231 ? '前腰 AM' : opponentId === '5-2-2-1' ? '强侧前腰' : '强侧 8 号';
+          ? '强侧前腰'
+          : '强侧 8 号';
 
     if (pressModel === 'box-shadow') {
       // ==================== 常规前场弧线压迫 + 第三人脱困（4-2-3-1 / 4-1-4-1 / 5-2-2-1） ====================
@@ -1347,13 +1388,17 @@ export function buildSimulationFrames(
             ? '弱侧 DM 深留弧顶 · 一上一下'
             : opponentId === '4-1-4-1'
               ? '单锋封右中卫 · 强侧 8 号蓄势'
-              : '双腰平行盯防 · 强侧前腰蓄势',
+              : opponentId === '4-4-1-1'
+                ? '双腰沉后护弧顶 · 前腰 AM 蓄势'
+                : '双腰平行盯防 · 强侧前腰蓄势',
           durationMs: dur(1700),
           commentary: is4231
             ? `第 1 步（门球起始）：${curverRole} 斜压 ${r[0]} 影子封死 ${shadowCbCode}，迫使球分左路 ${targetCbCode}；对手中后场一上一下保持平衡`
             : opponentId === '4-1-4-1'
               ? `第 1 步（门球起始）：${curverRole} 斜压 ${r[0]} 影子封死 ${shadowCbCode}，迫使球分左路 ${targetCbCode}；对手单后腰留守、两 8 号准备前扑`
-              : `第 1 步（门球起始）：${curverRole} 斜压 ${r[0]} 影子封死 ${shadowCbCode}，迫使球分左路 ${targetCbCode}；对手双腰盯中路、双翼卫顶边线`,
+              : opponentId === '4-4-1-1'
+                ? `第 1 步（门球起始）：${curverRole} 斜压 ${r[0]} 影子封死 ${shadowCbCode}，迫使球分左路 ${targetCbCode}；对手双后腰沉后护弧顶、前腰 AM 伺机扑压`
+                : `第 1 步（门球起始）：${curverRole} 斜压 ${r[0]} 影子封死 ${shadowCbCode}，迫使球分左路 ${targetCbCode}；对手双腰盯中路、双翼卫顶边线`,
           subHint: startingNote,
           isOopPhase: false,
           homePos: s1Home,
@@ -2753,7 +2798,8 @@ function buildOurHighPressFrames(
     ];
   }
 
-  // ==================== ARCHETYPE 1: VS 4-2-3-1 (OUR DEFAULT FLAGSHIP HIGH-PRESS TRAP!) ====================
+  // ==================== ARCHETYPE 1: VS 4-2-3-1 / 4-4-1-1 (OUR DEFAULT FLAGSHIP HIGH-PRESS TRAP!) ====================
+  const isOpp4411 = opponentId === '4-4-1-1';
   const a1 = buildAway({
     0: { x: 0.50, y: 0.925 }, // GK
     1: { x: 0.13, y: 0.72 },  // RB
@@ -2762,9 +2808,10 @@ function buildOurHighPressFrames(
     4: { x: 0.87, y: 0.72 },  // LB
     5: { x: 0.38, y: 0.66 },  // RDM
     6: { x: 0.62, y: 0.66 },  // LDM
-    7: { x: 0.21, y: 0.50 },  // RW
-    8: { x: 0.50, y: 0.55 },  // AM (clean gap above SDM!)
-    9: { x: 0.79, y: 0.50 },  // LW
+    7: { x: 0.21, y: 0.50 },  // RW / RM
+    // 4-4-1-1 swaps o8 (LM) & o9 (AM) relative to 4-2-3-1 (o8=AM, o9=LW)
+    [isOpp4411 ? 9 : 8]: { x: 0.50, y: 0.55 },  // AM (clean gap above SDM!)
+    [isOpp4411 ? 8 : 9]: { x: 0.79, y: 0.50 },  // LW / LM
     10: { x: 0.50, y: 0.41 }, // CFD
   });
   const h1: Point[] = [

@@ -82,6 +82,17 @@ export const FM26_HIGH_PRESS_PROFILES: Record<OpponentFormationId, Fm26HighPress
     buildupTag: '直塞 AP → 回做 DLP',
     fm26Note: '切忌急躁长传瞎打，耐心用「穿透压迫 + 平衡接球」把球送到线间 AP 脚下。',
   },
+  '4-4-1-1': {
+    model: 'box-shadow',
+    shortLabel: '单锋引流·前腰扑中卫',
+    title: '4-4-1-1 2后腰单锋引流 + 前腰 AM 扑 BCB 遮挡 DLP',
+    mechanism:
+      '单中锋斜压门将 BGK 并影子封死右中卫 WCB，诱球发向左中卫 BCB 后，前腰 AM 弧线扑上并遮挡后腰 DLP；双边前卫顶防翼卫，双后腰沉在双中卫身前护住弧顶。',
+    escapePlan:
+      '球到 BCB 后不硬传被遮死的 DLP，而是贴地直塞回撤到盲区的 AP，再由 AP 一脚回敲给正面解套的 DLP（第三人脱困），安全通过前腰与单锋第一道线，直指前腰与双后腰之间的空层。',
+    buildupTag: '直塞 AP → 回做 DLP',
+    fm26Note: '进攻启动设「穿透压迫」+ 球门球「短传找中后卫」，利用双腰沉后留出的中场空层稳定推进。',
+  },
   '4-2-2-2': {
     model: 'front-m2m',
     shortLabel: '四人前场疯抢',
@@ -171,6 +182,7 @@ export const BACK4_OPPONENTS = new Set<OpponentFormationId>([
   '4-4-2',
   '4-4-2-diamond',
   '4-1-4-1',
+  '4-4-1-1',
   '4-2-2-2',
 ]);
 
@@ -189,6 +201,7 @@ export function getOpponentWeaknessTag(id: OpponentFormationId): string {
     case '4-4-2': return '平行双中场偏薄';
     case '4-4-2-diamond': return '两翼绝对空虚';
     case '4-1-4-1': return '五中场怕拉宽钉深';
+    case '4-4-1-1': return '前腰与双腰脱节';
     case '4-2-2-2': return '中路疯抢身后空';
     case '3-4-2-1': return '镜像 1v1 靠错位';
     case '3-5-2': return '三中场厚·单翼卫弱';
@@ -238,7 +251,14 @@ export type LowBlockAttackMode = '2-2-5-1' | '3-1-5-1' | '3-2-5';
  */
 export function getLowBlockAttackMode(id: OpponentFormationId): LowBlockAttackMode {
   if (id === '5-4-1' || id === '5-2-2-1') return '2-2-5-1';
-  if (id === '4-1-4-1' || id === '4-2-3-1' || id === '4-3-3') return '3-1-5-1';
+  if (
+    id === '4-1-4-1' ||
+    id === '4-4-1-1' ||
+    id === '4-2-3-1' ||
+    id === '4-3-3'
+  ) {
+    return '3-1-5-1';
+  }
   return '3-2-5';
 }
 
@@ -451,6 +471,7 @@ export interface DualPhaseCombo {
 export const COMMON_DUAL_PHASE_COMBOS: DualPhaseCombo[] = [
   { ip: '4-2-3-1', oop: '4-4-2', label: '攻4231/防442', desc: '有球前腰组织，无球双锋平行压迫' },
   { ip: '4-3-3', oop: '4-1-4-1', label: '攻433/防4141', desc: '有球三叉戟控压，无球边锋回撤五中场' },
+  { ip: '4-2-3-1', oop: '4-4-1-1', label: '攻4231/防4411', desc: 'FM26 常见：有球 4-2-3-1 拉边，无球双腰后撤 4-4-1-1 2后腰' },
   { ip: '3-4-2-1', oop: '5-2-3', label: '攻3421/防523', desc: '有球双10号压肋，无球五后卫镜像逼抢' },
   { ip: '3-4-2-1', oop: '5-2-2-1', label: '攻3421/防5221', desc: '有球双10号压肋，无球收缩双腰盒形防线' },
 ];
@@ -697,7 +718,8 @@ export function resolveDynamicMatchupTactic(
     nextTactic.mentality = 5;
     nextTactic.slots[4].ipRole = 'DLP';
     nextTactic.slots[5].ipRole = 'DM'; // Keep double pivot against High Press!
-    nextTactic.slots[10].ipRole = isBack5 || opponentId === '4-1-4-1' ? 'CHF' : 'DLF';
+    nextTactic.slots[10].ipRole =
+      isBack5 || opponentId === '4-1-4-1' || opponentId === '4-4-1-1' ? 'CHF' : 'DLF';
     ip.buildUpStrategy = 'play-through';
 
     if (opponentId === '4-4-2-diamond' || opponentId === '3-5-2' || opponentId === '5-3-2') {
@@ -828,6 +850,7 @@ export function resolveDynamicMatchupTactic(
     opponentId === '4-2-3-1' ||
     opponentId === '4-4-2' ||
     opponentId === '4-1-4-1' ||
+    opponentId === '4-4-1-1' ||
     opponentId === '3-4-2-1'
   ) {
     nextTactic.slots[5].ipRole = 'BBM';
@@ -896,6 +919,7 @@ export function resolveStyleMatchupTactic(
       nextTactic.slots[10].ipRole =
         isBack5 ||
         opponentOopId === '4-1-4-1' ||
+        opponentOopId === '4-4-1-1' ||
         opponentOopId === '4-3-3' ||
         opponentOopId === '4-2-2-2'
           ? 'CHF'
@@ -1028,6 +1052,28 @@ function buildSettledAttackCopy(
       title: '低位 3-1-5-1：抢点 P 钉死四后卫，BBM + SS 交替冲禁区',
       detail:
         '对手弱点：单箭头四后卫铁桶反击兵力极弱，禁区前空间狭窄，但后排无球插上最难盯防。\n我方改法：保持三中卫 + DLP（4v1 守单锋），抢点中锋 P 死死钉在四后卫线上，释放 BBM 配合 SS 从不同通道交替冲进禁区抢点，配「做入禁区 + 低平球传中」连续围攻。\n实机提醒：相比强行抽中卫套边，3-1-5-1 的中路后插上人数直接打在禁区最痛处。',
+    };
+  }
+
+  if (opponentId === '4-4-1-1') {
+    if (blockHeight === 'high') {
+      return {
+        title: '对手落位 4-4-1-1 2后腰后：CHF 钉深四卫，打透前腰与双腰之间空层',
+        detail:
+          '对手弱点：4-4-1-1 2后腰把双 DM 沉在双中卫身前（2DM+2CB = 4 人堵正面），但边前卫 WM 站位稍高、中路没有专职 CM——前腰 AM 与双后腰之间天然留出一整片无压空层！硬用 DLF 回撤反而会撞进双腰人堆。\n我方改法：ST 禁用 DLF，改 CHF 斜插钉退双中卫与双腰；两翼 AWB/WB 撑开牵制边前卫不让内收，SS 与 AP 自由占据双腰身前的无 CM 空层接球转身；双腰留 DLP+DM 稳守转换。\n实机提醒：FM26 里大量 4-2-3-1 球队无球切 4-4-1-1 2后腰，记得顶栏配成「有球 4-2-3-1 / 无球 4-4-1-1」；对方退守中圈即可切「中位封锁」解锁 BBM。',
+      };
+    }
+    if (blockHeight === 'mid') {
+      return {
+        title: '3-1-5-1 稳守单锋解放 BBM：直插前腰与双后腰之间的无 CM 空层',
+        detail:
+          '对手弱点：双后腰深沉保护双中卫，中路缺少专职 CM 衔接前腰 AM；前场仅留 1 名前锋（单箭头反击兵力有限），中场纵深断层极大。\n我方改法：保留三中卫 + DLP（4v1 余防极稳），将右腰升级 BBM 面向球门直接冲入双腰身前空层（逼对方后腰上抢还是后撤二选一）；ST 切 CHF 钉退双中卫防止弧顶扎堆，两翼 AWB/WB 拉宽牵制边前卫。\n实机提醒：如若对手完全缩死 30 米铁桶，切至「低位收缩」会自动把 CHF 换为抢点前锋 P。',
+      };
+    }
+    return {
+      title: '低位 3-1-5-1：抢点 P 钉死四后卫，BBM + SS 冲垮双后腰防线',
+      detail:
+        '对手弱点：双后腰贴中卫在禁区前摆出 4+2 六人壳，正面地面渗透空间窄；但前场只留 1 名前锋，防线身前与后排无球插上难以兼顾。\n我方改法：保留三中卫 + DLP（4v1 守单锋），抢点 P 死钉四后卫线，解放 BBM 与 SS 从不同肋部交替冲禁区接低平球倒三角终结。\n实机提醒：无球保持 5-2-3 高位反抢，第一时间断下解围二点压制对方反击。',
     };
   }
 
@@ -1212,6 +1258,7 @@ export function buildDynamicMatchupBrief(
     const is4222 = opponentId === '4-2-2-2';
     const is433 = opponentId === '4-3-3';
     const is4141 = opponentId === '4-1-4-1';
+    const is4411 = opponentId === '4-4-1-1';
     const is523 = opponentId === '5-2-3';
     const isNarrow =
       opponentId === '4-4-2-diamond' || opponentId === '3-5-2' || opponentId === '5-3-2';
@@ -1255,7 +1302,9 @@ export function buildDynamicMatchupBrief(
             : `对阵 ${opp.label} 高位：3-2-4-1 稳健脱困 → 阵地战直指「${weaknessLabel}」`,
       midfieldBattle: is4141
         ? '3-2-4-1 夹击单后腰两侧'
-        : baseGuide.midfieldBattle.replace('3-1-5-1', '3-2-4-1'),
+        : is4411
+          ? '3-2-4-1 占领双腰身前空层'
+          : baseGuide.midfieldBattle.replace('3-1-5-1', '3-2-4-1'),
       buildupBattle: profile.buildupTag,
       flankRisk: baseGuide.flankRisk,
       counterThreat: is523 || is433 || is4222 || opponentId === '4-4-2-diamond' ? '高' : '中',
@@ -1378,6 +1427,7 @@ export function buildDynamicMatchupBrief(
     opponentId === '4-2-3-1' ||
     opponentId === '4-4-2' ||
     opponentId === '4-1-4-1' ||
+    opponentId === '4-4-1-1' ||
     opponentId === '3-4-2-1';
 
   const midIsThreeMid =
